@@ -27,7 +27,8 @@ export default defineConfig({
           // Must never change once the add-on is on AMO.
           id: 'grindstuck-sync@thetyai',
           strict_min_version: '140.0',
-          data_collection_permissions: { required: ['websiteContent', 'authenticationInfo'] },
+          // personallyIdentifyingInfo: the name and links of "Your profile", asked for when it is saved.
+          data_collection_permissions: { required: ['websiteContent', 'authenticationInfo'], optional: ['personallyIdentifyingInfo'] },
         },
         gecko_android: { strict_min_version: '142.0' },
       },

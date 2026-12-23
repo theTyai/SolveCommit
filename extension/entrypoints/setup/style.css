@@ -75,3 +75,8 @@ summary { cursor: pointer; padding: 4px 0; }
 #site-deploy ol { margin: 0 0 16px; padding-left: 22px; max-width: 34em; }
 #site-deploy li { margin: 7px 0; }
 #site-form { margin-top: 24px; }
+
+#profile-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 18px; margin-bottom: 8px; }
+#profile-links label { margin-top: 6px; }
+#profile-result { margin: 16px 0 0; }
+#profile-result:empty { display: none; }

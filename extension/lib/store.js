@@ -17,6 +17,7 @@ async function read(key) {
  *   leetcode: { enabled },
  *   codeforces: { enabled, handle, key, secret, importSince, username },
  *   codechef: { enabled, handle, importSince, username },
+ *   profile: { name },                                         set once a profile was saved to the repo, see profile.js
  *   siteAdded,                                                 whether the portfolio site was copied into the repo
  *   siteUrl,                                                   the person's own site, for View my site; '' without one
  * }

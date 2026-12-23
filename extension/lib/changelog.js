@@ -3,7 +3,10 @@ export const changelog = [
   {
     version: '1.3.2',
     date: '2026-12-23',
-    changes: ['The portfolio site is now named SolveCommit too. Press "Check for a newer version" on the setup page to update yours.'],
+    changes: [
+      'Add your name, picture and profile links to your portfolio site, under Your profile on the setup page.',
+      'The portfolio site is now named SolveCommit too. Press "Check for a newer version" on the setup page to update yours.',
+    ],
   },
   {
     version: '1.3.1',

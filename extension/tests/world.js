@@ -1,6 +1,5 @@
 /** A stand-in for LeetCode and GitHub. GitHub's side stores real trees and commits, so tests can check what ends up in the repo. */
 import { createHash } from 'node:crypto';
-import { SITE_TEMPLATE } from '../lib/config';
 
 const QUESTIONS = {
   'two-sum': [1, 'Two Sum', 'Easy'],
@@ -21,15 +20,6 @@ export class World {
   subs = [];
   token = 'github_pat_good';
   canWrite = true;
-  /** The public repo the site is copied from, at the pinned commit: path -> text. */
-  template = {
-    'site/package.json': '{ "name": "grindstuck-site" }\n',
-    'site/src/App.jsx': 'export const App = () => "GrindStuck Ünïcode ✓";\n',
-    'site/vercel.json': '{}\n',
-    'site/dist/old.js': 'built',
-    'leetcode/0001-two-sum/meta.json': '{ "private": "not yours" }',
-    LICENSE: 'MIT License\n',
-  };
   /** The one repo that exists. */
   repo = 'theTyai/GrindStuck';
   empty = false;
@@ -199,28 +189,6 @@ export class World {
     return { status: 404, body: { error: 'Not Found' } };
   }
 
-  siteTemplate(path) {
-    const git = `/repos/${SITE_TEMPLATE.repo}/git`;
-    const list = (tree) => ({ status: 200, body: { truncated: false, tree } });
-    const blob = ([p, text]) => ({ path: p, type: 'blob', sha: this.addBlob(text) });
-    if (path === `${git}/commits/${SITE_TEMPLATE.commit}`) return { status: 200, body: { tree: { sha: 'pinned' } } };
-    if (path === `${git}/trees/pinned`)
-      return list([
-        { path: 'site', type: 'tree', sha: 'pinnedsite' },
-        { path: 'leetcode', type: 'tree', sha: 'x' },
-        blob(['LICENSE', this.template.LICENSE]),
-      ]);
-    if (path === `${git}/trees/pinnedsite`)
-      return list(
-        Object.entries(this.template)
-          .filter(([p]) => p.startsWith('site/'))
-          .map(([p, text]) => blob([p.slice(5), text])),
-      );
-    const sha = path.startsWith(`${git}/blobs/`) && path.split('/').pop();
-    if (!sha || !this.blobs.has(sha)) return null;
-    return { status: 200, body: { encoding: 'base64', content: Buffer.from(this.blobs.get(sha)).toString('base64') } };
-  }
-
   github(method, u, headers, body) {
     const ok = (b, status = 200) => ({ status, body: b });
     const no = (status, message) => ({ status, body: { message } });
@@ -233,8 +201,6 @@ export class World {
         { full_name: 'theTyai/old', permissions: { push: true }, archived: true },
       ]);
     }
-    const pinned = this.siteTemplate(u.pathname);
-    if (pinned) return pinned;
     const path = u.pathname.replace(`/repos/${this.repo}`, '');
     if (path === u.pathname) return no(404, 'Not Found');
     if (method !== 'GET' && !this.canWrite) return no(403, 'Resource not accessible by personal access token');

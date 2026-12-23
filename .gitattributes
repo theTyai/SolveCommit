@@ -1,0 +1,2 @@
+# The site template is packed as it is, so it must read the same on every computer.
+extension/template/** text eol=lf

@@ -5,8 +5,9 @@ import { canSignIn, GITHUB_SCOPES } from '../lib/config';
 import { requestCode, waitForToken } from '../lib/device';
 import { GitHub } from '../lib/github';
 import { migrateConfig } from '../lib/migrate';
+import { cleanProfile, loadProfile, saveProfile } from '../lib/profile';
 import { listRepos, openRepo, parseRepo, parseSiteUrl } from '../lib/repos';
-import { addSite, rebrand } from '../lib/site';
+import { addSite, SITE_FILES } from '../lib/site';
 import { emptyState } from '../lib/state';
 import { strings, text } from '../lib/strings';
 import { latestPushes, overall, platformView } from '../lib/views';
@@ -126,19 +127,19 @@ describe('adding the portfolio site', () => {
     w.repo = 'me/solutions';
     hub = new GitHub(w.fetch, now, w.repo, w.token, 'oauth');
   });
-  const app = ['site/package.json', 'site/src/App.jsx', 'site/vercel.json'];
+  const app = Object.keys(SITE_FILES);
 
-  it('adds it in one commit, as pinned but named SolveCommit, with its license and a guide, and nothing else', async () => {
+  it('adds it in one commit, exactly as it is in the extension, with its license and a guide, and nothing else', async () => {
     const before = w.files();
     expect(await addSite(hub)).toEqual({ state: 'added' });
     const { ...after } = w.files();
-    for (const p of app) expect(after[p]).toBe(rebrand(w.template[p]));
-    expect(after['site/package.json']).toContain('solvecommit-site');
-    expect(after['site/src/App.jsx']).toBe('export const App = () => "SolveCommit Ünïcode ✓";\n');
-    expect(Object.values(after).join('\n').replace('# GrindStuck', '')).not.toMatch(/grind.?stuck/i);
-    expect(after['site/LICENSE']).toBe(w.template.LICENSE);
+    for (const p of app) expect(after[p]).toBe(SITE_FILES[p]);
+    expect(app).toEqual(
+      expect.arrayContaining(['site/LICENSE', 'site/package.json', 'site/index.html', 'site/src/App.jsx', 'site/vercel.json']),
+    );
+    expect(app.filter((p) => /node_modules|dist|public/.test(p))).toEqual([]);
     expect(after['site/DEPLOY.md']).toContain('import `me/solutions`');
-    expect(Object.keys(after).sort()).toEqual([...Object.keys(before), ...app, 'site/LICENSE', 'site/DEPLOY.md'].sort());
+    expect(Object.keys(after).sort()).toEqual([...Object.keys(before), ...app, 'site/DEPLOY.md'].sort());
     for (const p of Object.keys(before)) expect(after[p]).toBe(before[p]);
     expect(w.history()).toHaveLength(2);
     expect(w.history().at(-1)).toMatchObject({ message: strings.site.commit, author: { name: 'theTyai' } });
@@ -152,18 +153,20 @@ describe('adding the portfolio site', () => {
     expect(w.main).toBe(main);
   });
 
-  it('offers the new name to a site that was added under the old one, and leaves its other files alone', async () => {
-    for (const p of app) w.outsideCommit(p, w.template[p]);
-    const answer = await addSite(hub);
-    expect(answer).toMatchObject({ state: 'ask', replace: ['site/package.json', 'site/src/App.jsx'] });
-    await addSite(hub, answer.seen);
-    expect(w.files()['site/src/App.jsx']).toContain('SolveCommit');
-    expect(await addSite(hub)).toEqual({ state: 'same' });
+  it('is named SolveCommit everywhere, and is safe to pack on any computer', () => {
+    const all = Object.values(SITE_FILES).join('\n');
+    expect(all).not.toMatch(/grind.?(stuck|sync)/i);
+    expect(all).not.toContain('\r');
+    expect(SITE_FILES['site/index.html']).toContain('<title>SolveCommit</title>');
   });
 
-  it('puts the SolveCommit mark in the browser tab', () => {
-    const page = rebrand('<link rel="icon" href="data:old" />\n<title>GrindStuck</title>');
-    expect(page).toMatch(/^<link rel="icon" href="data:image\/svg\+xml,%3Csvg [^"<>#]+" \/>\n<title>SolveCommit<\/title>$/);
+  it('updates a site that was added by an older version, once the person agrees', async () => {
+    for (const p of app) w.outsideCommit(p, p === 'site/src/App.jsx' ? 'GrindStuck' : SITE_FILES[p]);
+    const answer = await addSite(hub);
+    expect(answer).toMatchObject({ state: 'ask', replace: ['site/src/App.jsx'], add: 1 });
+    await addSite(hub, answer.seen);
+    expect(w.files()['site/src/App.jsx']).toBe(SITE_FILES['site/src/App.jsx']);
+    expect(await addSite(hub)).toEqual({ state: 'same' });
   });
 
   it('asks before replacing anything, then replaces only those files', async () => {
@@ -171,10 +174,10 @@ describe('adding the portfolio site', () => {
     w.outsideCommit('site/my-page.html', 'mine too');
     const { main } = w;
     const answer = await addSite(hub);
-    expect(answer).toMatchObject({ state: 'ask', replace: ['site/package.json'], add: 4 });
+    expect(answer).toMatchObject({ state: 'ask', replace: ['site/package.json'], add: app.length });
     expect(w.main).toBe(main);
     expect(await addSite(hub, answer.seen)).toMatchObject({ state: 'added' });
-    expect(w.files()['site/package.json']).toBe(rebrand(w.template['site/package.json']));
+    expect(w.files()['site/package.json']).toBe(SITE_FILES['site/package.json']);
     expect(w.files()['site/my-page.html']).toBe('mine too');
   });
 
@@ -197,20 +200,87 @@ describe('adding the portfolio site', () => {
     await addSite(hub);
     expect(w.files()).toMatchObject({
       'leetcode/0001-two-sum/solution.cpp': 'new',
-      'site/package.json': rebrand(w.template['site/package.json']),
+      'site/package.json': SITE_FILES['site/package.json'],
     });
   });
 
-  it('writes nothing when a file is damaged, the site is gone, or the repo is read-only', async () => {
+  it('writes nothing when the repo is read-only', async () => {
     const { main } = w;
-    w.intercept = (method, url) => (/GrindStuck\/git\/blobs/.test(url) ? { status: 200, body: { content: btoa('other') } } : undefined);
-    await expect(addSite(hub)).rejects.toThrow("didn't arrive complete");
-    w.intercept = (method, url) => (/GrindStuck\/git\/commits/.test(url) ? { status: 404, body: { message: 'Not Found' } } : undefined);
-    await expect(addSite(hub)).rejects.toThrow(strings.site.missing);
-    w.intercept = () => {};
     w.canWrite = false;
     await expect(addSite(hub)).rejects.toMatchObject({ kind: 'repo' });
     expect(w.main).toBe(main);
+  });
+});
+
+describe('the profile', () => {
+  beforeEach(() => {
+    hub = new GitHub(w.fetch, now, w.repo, w.token, 'oauth');
+  });
+
+  it('takes usernames or the address of a profile, and leaves empty fields out', () => {
+    expect(
+      cleanProfile({
+        name: '  Ada   Lovelace ',
+        bio: '',
+        leetcode: 'https://leetcode.com/u/ada_l/',
+        codeforces: 'codeforces.com/profile/ada.l',
+        codechef: 'https://www.codechef.com/users/ada',
+        github: 'https://github.com/ada?tab=repositories',
+        x: '@ada',
+        linkedin: 'linkedin.com/in/ada?utm_source=share',
+        website: 'ada.dev',
+      }),
+    ).toEqual({
+      name: 'Ada Lovelace',
+      leetcode: 'ada_l',
+      codeforces: 'ada.l',
+      codechef: 'ada',
+      github: 'ada',
+      linkedin: 'https://linkedin.com/in/ada',
+      x: 'ada',
+      website: 'https://ada.dev/',
+    });
+  });
+
+  it('says which field is wrong', () => {
+    const wrong = {
+      leetcode: 'a b',
+      codeforces: 'https://evil.com/x',
+      github: '-x',
+      linkedin: 'https://notlinkedin.com/in/x',
+      website: 'javascript:alert(1)',
+      avatar: 'http://x.y/z.png',
+    };
+    for (const [field, value] of Object.entries(wrong)) {
+      let error;
+      try {
+        cleanProfile({ [field]: value });
+      } catch (e) {
+        error = e;
+      }
+      expect(error).toMatchObject({ name: field, message: strings.profile.bad[field] });
+    }
+  });
+
+  it('saves in one commit, only when something changed, and keeps what was added by hand', async () => {
+    const before = w.files();
+    expect(await loadProfile(hub)).toBeNull();
+    expect(await saveProfile(hub, { name: 'Ada', x: 'ada' })).toBe(true);
+    expect(w.files()).toEqual({ ...before, 'solvecommit.json': '{\n  "name": "Ada",\n  "x": "ada"\n}\n' });
+    expect(w.history().at(-1).message).toBe('Update my profile');
+    const { main } = w;
+    expect(await saveProfile(hub, { name: 'Ada', x: 'ada' })).toBe(false);
+    expect(w.main).toBe(main);
+    w.outsideCommit('solvecommit.json', '{"name":"Ada","x":"ada","note":"mine"}');
+    await saveProfile(hub, { name: 'Ada L' });
+    expect(await loadProfile(hub)).toEqual({ name: 'Ada L', note: 'mine' });
+  });
+
+  it('a file that is not valid JSON is replaced on saving', async () => {
+    w.outsideCommit('solvecommit.json', '{ broken');
+    expect(await loadProfile(hub)).toBeNull();
+    await saveProfile(hub, { name: 'Ada' });
+    expect(await loadProfile(hub)).toEqual({ name: 'Ada' });
   });
 });
 

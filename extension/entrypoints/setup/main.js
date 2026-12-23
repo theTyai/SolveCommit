@@ -6,6 +6,7 @@ import { canSignIn, GITHUB_CLIENT_ID } from '../../lib/config';
 import { requestCode, waitForToken } from '../../lib/device';
 import { $, clock, el, meter, now, send } from '../../lib/dom';
 import { GitHub } from '../../lib/github';
+import { cleanProfile, loadProfile, PROFILE_FIELDS, saveProfile } from '../../lib/profile';
 import { listRepos, openRepo, parseRepo, parseSiteUrl } from '../../lib/repos';
 import { addSite } from '../../lib/site';
 import { SyncError } from '../../lib/state';
@@ -15,8 +16,8 @@ import { platformView } from '../../lib/views';
 
 const t = strings.setup;
 const STEPS = ['connect', 'repo', 'platforms', 'history'];
-/** The optional part sits below the steps and doesn't count as one. */
-const PARTS = [...STEPS, 'site'];
+/** The optional parts sit below the steps and don't count as steps. */
+const PARTS = [...STEPS, 'profile', 'site'];
 const API = 'https://api.github.com/*';
 const ORIGINS = { leetcode: 'https://leetcode.com/*', codeforces: 'https://codeforces.com/*', codechef: 'https://www.codechef.com/*' };
 const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -101,6 +102,12 @@ function standing() {
         : older
           ? { status: 'todo', note: t.history.waiting(older) }
           : { status: 'done', note: t.history.done },
+    profile:
+      !token || !config.repo
+        ? locked
+        : config.profile
+          ? { status: 'done', note: t.profile.savedNote(config.profile.name) }
+          : { status: 'todo', note: t.profile.optional },
     site:
       !token || !config.repo
         ? locked
@@ -136,6 +143,7 @@ function render() {
   $('platforms-button').textContent ||= t.platforms.button;
   if (!$('platforms-button').disabled) $('platforms-button').textContent = config?.setupDone ? t.platforms.save : t.platforms.button;
   renderHistory(at.views);
+  $('profile-public').textContent = t.profile.public(config?.repo ?? '');
   renderSite();
 }
 
@@ -144,6 +152,7 @@ function goTo(step, focus = true) {
   open = step;
   if (step === 'repo') void fillRepos();
   render();
+  if (step === 'profile') void fillProfile();
   if (!focus) return;
   part(step, '.head').focus({ preventScroll: true });
   $(step).scrollIntoView({ block: 'start' });
@@ -291,6 +300,7 @@ async function useRepo(repo) {
       repo,
       siteUrl: '',
       siteAdded: false,
+      profile: undefined,
       ...start,
       ...Object.fromEntries(store.OTHER_SITES.filter((s) => old[s]).map((s) => [s, { ...old[s], ...start }])),
     }));
@@ -394,6 +404,58 @@ $('platforms-form').onsubmit = async (event) => {
     await refresh();
     goTo('history');
     if (note) say('platforms', note);
+  });
+};
+
+// --- Your profile (optional) ---
+
+/** The repo whose profile is in the form. Until it has been read there is no form, so saving can't wipe what is there. */
+let profileFor = null;
+
+async function fillProfile() {
+  const { repo } = config ?? {};
+  if (!repo || profileFor === repo) return;
+  $('profile-form').hidden = true;
+  $('profile-result').textContent = t.profile.reading;
+  await attempt('profile', $('profile-save'), t.profile.reading, async () => {
+    const hub = hubFor(config);
+    const saved = await loadProfile(hub);
+    const me = saved ? null : await hub.me();
+    if (config.repo !== repo) return;
+    const values = saved ?? {
+      name: me.name,
+      github: me.login,
+      leetcode: store.leetcodeOn(config) ? config.username : '',
+      ...Object.fromEntries(store.OTHER_SITES.filter((s) => store.siteOn(config, s)).map((s) => [s, config[s].handle])),
+    };
+    for (const field of PROFILE_FIELDS) $(`profile-${field}`).value = typeof values[field] === 'string' ? values[field] : '';
+    profileFor = repo;
+    $('profile-form').hidden = false;
+  });
+  $('profile-result').textContent = '';
+}
+
+$('profile-form').onsubmit = async (event) => {
+  event.preventDefault();
+  $('profile-result').textContent = '';
+  // Firefox asks before an extension sends a name anywhere, and only while the click still counts.
+  const access = import.meta.env.FIREFOX
+    ? browser.permissions.request({ data_collection: ['personallyIdentifyingInfo'] }).catch(() => false)
+    : true;
+  await attempt('profile', $('profile-save'), t.working, async () => {
+    const { repo } = config;
+    let profile;
+    try {
+      profile = cleanProfile(Object.fromEntries(new FormData($('profile-form'))));
+    } catch (e) {
+      throw mistake(e.message, $(`profile-${e.name}`));
+    }
+    if (!(await access)) throw new SyncError('access', t.profile.needAccess);
+    const changed = await saveProfile(hubFor(config), profile);
+    if (config.repo !== repo) return;
+    await save({ profile: { name: profile.name ?? '' } });
+    for (const field of PROFILE_FIELDS) $(`profile-${field}`).value = profile[field] ?? '';
+    $('profile-result').textContent = changed ? t.profile.saved : t.profile.same;
   });
 };
 

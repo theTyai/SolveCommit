@@ -136,8 +136,20 @@ export const strings = {
 
   site: {
     commit: 'Add the portfolio site',
-    missing: "The site's files can't be found on GitHub right now. Nothing was added. Try again later.",
-    damaged: (path) => `${path} didn't arrive complete, so nothing was added. Try again.`,
+  },
+
+  profile: {
+    commit: 'Update my profile',
+    bad: {
+      avatar: 'Write the full https:// address of a picture, or leave it empty to use your GitHub picture.',
+      leetcode: "That doesn't look like a LeetCode username.",
+      codeforces: "That doesn't look like a Codeforces handle.",
+      codechef: "That doesn't look like a CodeChef username.",
+      github: "That doesn't look like a GitHub username.",
+      linkedin: 'Write the address of your LinkedIn profile, for example linkedin.com/in/your-name.',
+      x: "That doesn't look like an X username.",
+      website: 'Write the full address of your website, for example https://your-name.com.',
+    },
   },
 
   repo: {
@@ -197,6 +209,32 @@ export const strings = {
       done: (repo) => repo,
       trouble: (repo) => `Can't save to ${repo}`,
       changeNote: 'Changing the repo starts a fresh record there. The old repo stays as it is.',
+    },
+
+    profile: {
+      title: 'Your profile',
+      optional: 'Optional',
+      text: 'Shown at the top of your portfolio site. Every field is optional, and you can clear any you do not want shown.',
+      public: (repo) => `Saved as solvecommit.json in ${repo}. If that repo or your site is public, everyone can see it.`,
+      name: 'Name',
+      bio: 'About you, in one line',
+      avatar: 'Picture address',
+      avatarHint: 'Leave it empty to use your GitHub picture.',
+      links: 'Profiles',
+      linksHint: 'Your username, or the address of your profile.',
+      leetcode: 'LeetCode',
+      codeforces: 'Codeforces',
+      codechef: 'CodeChef',
+      github: 'GitHub',
+      linkedin: 'LinkedIn',
+      x: 'X',
+      website: 'Website',
+      reading: 'Reading…',
+      button: 'Save profile',
+      needAccess: 'Firefox needs your OK to save your name and profile links to GitHub. Press Save profile again and allow it.',
+      saved: 'Saved. Your site shows it once it has rebuilt, usually within a minute or two.',
+      same: 'Nothing to change: this is what your repo already has.',
+      savedNote: (name) => name || 'Saved',
     },
 
     site: {
@@ -288,9 +326,9 @@ export const strings = {
       q2: 'A solve is missing',
       a2: 'Open the popup: it says what is being waited for. Usually you are signed out of the platform. Solves from a contest that is still running are held until it ends.',
       q3: 'Where is my data?',
-      a3: 'Your token and settings stay in this browser. Solutions go only to your GitHub repo. There is no SolveCommit server and no tracking.',
+      a3: 'Your token and settings stay in this browser. Solutions, and your profile if you save one, go only to your GitHub repo. There is no SolveCommit server and no tracking.',
       q4: 'What does it change in my repo?',
-      a4: 'Only the folders leetcode/, codeforces/ and codechef/. An empty repo also gets a README. The site folder is only written when you add the site.',
+      a4: 'Only the folders leetcode/, codeforces/ and codechef/. An empty repo also gets a README. The site folder is only written when you add the site, and solvecommit.json when you save your profile.',
       changes: "What's new",
     },
   },

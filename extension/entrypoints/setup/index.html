@@ -120,6 +120,37 @@
           </div>
         </section>
 
+        <section class="step" id="profile">
+          <h2><button class="head" aria-controls="profile-body"><i class="cell"></i><span data-t="setup.profile.title"></span><span class="state"></span></button></h2>
+          <div class="body" id="profile-body" hidden>
+            <p data-t="setup.profile.text"></p>
+            <p class="hint" id="profile-public"></p>
+            <form id="profile-form" novalidate hidden>
+              <label for="profile-name" data-t="setup.profile.name"></label>
+              <input id="profile-name" name="name" autocomplete="off" maxlength="60" />
+              <label for="profile-bio" data-t="setup.profile.bio"></label>
+              <input id="profile-bio" name="bio" autocomplete="off" maxlength="160" />
+              <label for="profile-avatar" data-t="setup.profile.avatar"></label>
+              <p class="hint" id="avatar-hint" data-t="setup.profile.avatarHint"></p>
+              <input id="profile-avatar" name="avatar" type="url" aria-describedby="avatar-hint" autocomplete="off" spellcheck="false" />
+              <h3 data-t="setup.profile.links"></h3>
+              <p class="hint" data-t="setup.profile.linksHint"></p>
+              <div id="profile-links">
+                <div><label for="profile-leetcode" data-t="setup.profile.leetcode"></label><input id="profile-leetcode" name="leetcode" autocomplete="off" spellcheck="false" /></div>
+                <div><label for="profile-codeforces" data-t="setup.profile.codeforces"></label><input id="profile-codeforces" name="codeforces" autocomplete="off" spellcheck="false" /></div>
+                <div><label for="profile-codechef" data-t="setup.profile.codechef"></label><input id="profile-codechef" name="codechef" autocomplete="off" spellcheck="false" /></div>
+                <div><label for="profile-github" data-t="setup.profile.github"></label><input id="profile-github" name="github" autocomplete="off" spellcheck="false" /></div>
+                <div><label for="profile-linkedin" data-t="setup.profile.linkedin"></label><input id="profile-linkedin" name="linkedin" autocomplete="off" spellcheck="false" /></div>
+                <div><label for="profile-x" data-t="setup.profile.x"></label><input id="profile-x" name="x" autocomplete="off" spellcheck="false" /></div>
+                <div><label for="profile-website" data-t="setup.profile.website"></label><input id="profile-website" name="website" autocomplete="off" spellcheck="false" /></div>
+              </div>
+              <button id="profile-save" class="main" data-t="setup.profile.button"></button>
+            </form>
+            <p id="profile-result" role="status"></p>
+            <p class="problem" role="alert"></p>
+          </div>
+        </section>
+
         <section class="step" id="site">
           <h2><button class="head" aria-controls="site-body"><i class="cell"></i><span data-t="setup.site.title"></span><span class="state"></span></button></h2>
           <div class="body" id="site-body" hidden>

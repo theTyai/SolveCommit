@@ -232,6 +232,29 @@ async function checkWizard(setup, base) {
     Object.keys(w.files()).every((p) => !p.startsWith('site')),
     'the site is not added unasked',
   );
+  await setup.click('#profile .head');
+  await until('the profile form is filled in from what is known', async () => (await setup.inputValue('#profile-leetcode')) === w.user);
+  assert.equal(await setup.inputValue('#profile-github'), 'theTyai');
+  assert(!w.files()['solvecommit.json'], 'nothing is saved unasked');
+  await setup.fill('#profile-name', 'Ada Lovelace');
+  await setup.fill('#profile-bio', 'Solving one problem a day.');
+  await setup.fill('#profile-website', 'nope');
+  await setup.click('#profile-save');
+  await until(
+    'a wrong address is explained, with the cursor in it',
+    async () => (await setup.evaluate('document.activeElement.id')) === 'profile-website',
+  );
+  await setup.fill('#profile-website', 'ada.dev');
+  await setup.click('#profile-save');
+  await until('profile saved', async () => /^Saved/.test(await setup.textContent('#profile-result')));
+  assert.deepEqual(JSON.parse(w.files()['solvecommit.json']), {
+    name: 'Ada Lovelace',
+    bio: 'Solving one problem a day.',
+    leetcode: w.user,
+    github: 'theTyai',
+    website: 'https://ada.dev/',
+  });
+  await shot(setup, 'profile-saved');
   w.outsideCommit('site/package.json', 'mine');
   await setup.click('#site .head');
   await setup.click('#site-add');
@@ -241,7 +264,7 @@ async function checkWizard(setup, base) {
   await shot(setup, 'site-ask');
   await setup.click('#site-replace');
   await until('site added, and the Vercel steps are shown', () => setup.isVisible('#site-deploy'));
-  assert.equal(w.files()['site/package.json'], w.template['site/package.json'].replace('grindstuck', 'solvecommit'));
+  assert.match(w.files()['site/package.json'], /solvecommit-site/);
   await shot(setup, 'site-added');
   await setup.fill('#site-url', 'nope');
   await setup.click('#site-form button');
@@ -249,7 +272,7 @@ async function checkWizard(setup, base) {
   await setup.fill('#site-url', 'grind-stuck.vercel.app');
   await setup.click('#site-form button');
   await until('site address saved', async () => (await setup.textContent('#site .state')) === 'grind-stuck.vercel.app');
-  const added = Object.keys(w.files()).filter((p) => !/^(README\.md$|0747-|leetcode\/|site\/)/.test(p));
+  const added = Object.keys(w.files()).filter((p) => !/^(README\.md$|solvecommit\.json$|0747-|leetcode\/|site\/)/.test(p));
   assert.deepEqual(added, [], 'only solutions are added to the repo');
   await popup.bringToFront();
   assert.equal(await popup.getAttribute('#site', 'href'), 'https://grind-stuck.vercel.app/');

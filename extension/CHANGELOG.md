@@ -2,6 +2,9 @@
 
 ## 1.3.2 (23 December 2026)
 
+Added
+- Your profile: a name, a line about you, a picture and links to your LeetCode, Codeforces, CodeChef, GitHub, LinkedIn, X and website, shown at the top of your portfolio site. It is optional and saved to your own repo.
+
 Changed
 - The portfolio site now says SolveCommit everywhere and has its icon. If you added the site before, press "Check for a newer version" under Your site on the setup page.
 
