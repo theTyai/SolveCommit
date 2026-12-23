@@ -10,22 +10,22 @@ import { marked } from "marked";
 /** The pages: title, description, and the script each one needs besides site.js. */
 const PAGES = {
   index: {
-    title: "GrindSync: your coding solutions, on your GitHub",
+    title: "SolveCommit: your coding solutions, on your GitHub",
     about: "Saves your accepted LeetCode, Codeforces and CodeChef solutions to your own GitHub repo, and turns them into a portfolio.",
     script: "home",
   },
   guide: {
-    title: "Setup guide · GrindSync",
+    title: "Setup guide · SolveCommit",
     about: "Connect GitHub, choose a repo, pick your platforms and import your history.",
     script: "guide",
   },
   faq: {
-    title: "Questions · GrindSync",
-    about: "Answers about installing GrindSync, GitHub, syncing, platforms and privacy.",
+    title: "Questions · SolveCommit",
+    about: "Answers about installing SolveCommit, GitHub, syncing, platforms and privacy.",
     script: "faq",
   },
-  changelog: { title: "Changelog · GrindSync", about: "What changed in each version of GrindSync." },
-  privacy: { title: "Privacy policy · GrindSync", about: "What GrindSync reads, where it goes and what is stored.", script: "toc" },
+  changelog: { title: "Changelog · SolveCommit", about: "What changed in each version of SolveCommit." },
+  privacy: { title: "Privacy policy · SolveCommit", about: "What SolveCommit reads, where it goes and what is stored.", script: "toc" },
 };
 
 /** Keeps {{#if name}}…{{else}}…{{/if}} blocks that apply, then puts the values in. A missing value stops the build. */
@@ -100,7 +100,8 @@ export function build(root) {
   mkdirSync(out);
   cpSync(join(root, "public"), out, { recursive: true });
 
-  const shared = { version, ...config };
+  // Vercel says which address the site gets. Link previews need the full address of their picture.
+  const shared = { version, host: process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "", ...config };
   const policy = withContents(marked.parse(read("content/PRIVACY.md")) + read("pages/parts/website-privacy.html"));
   const values = {
     ...shared,

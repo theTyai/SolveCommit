@@ -10,7 +10,30 @@ export function el(tag, { style = {}, aria = {}, ...props } = {}, ...children) {
   return node;
 }
 
-export const still = matchMedia("(prefers-reduced-motion: reduce)");
+/** Whether motion is off: see motion.js. */
+export const still = {
+  get matches() {
+    return document.documentElement.classList.contains("still");
+  },
+};
+
+/** Runs `work(true)` when the element comes on screen and `work(false)` when it leaves. */
+export function whileSeen(element, work) {
+  new IntersectionObserver((entries) => work(entries.at(-1).isIntersecting)).observe(element);
+}
+
+/** Counts a number up in place. It ends on exactly `to`. */
+export function countUp(node, to, from = 0, time = 1100) {
+  if (still.matches) return void (node.textContent = to);
+  const start = performance.now();
+  const step = (now) => {
+    const part = Math.min(1, Math.max(0, (now - start) / time));
+    node.textContent = Math.round(from + (to - from) * (1 - (1 - part) ** 3));
+    if (part < 1 && node.isConnected) requestAnimationFrame(step);
+  };
+  node.textContent = from;
+  requestAnimationFrame(step);
+}
 
 /** Runs `work` once, when enough of the element is on screen. */
 export function whenSeen(element, work, threshold = 0.4) {

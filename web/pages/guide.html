@@ -1,4 +1,4 @@
-<div class="wrap doc-head"><h1>Set up GrindSync</h1><p class="lead">Install it, then four short steps in the extension. This page shows each one, what you should see, and what to do if you don't.</p></div>
+<div class="wrap doc-head"><h1>Set up SolveCommit</h1><p class="lead">Install it, then four short steps in the extension. This page shows each one, what you should see, and what to do if you don't.</p></div>
 <div class="wrap guide">
 <nav class="rail" aria-label="Steps"><ol id="rail"><li><a href="#install">Install</a></li><li><a href="#connect">Connect GitHub</a></li><li><a href="#choose">Choose your repo</a></li><li><a href="#platforms">Pick your platforms</a></li><li><a href="#history">Import your history</a></li><li class="extra"><a href="#site">Add your portfolio</a></li></ol><p class="fine" id="rail-note" role="status"></p></nav>
 <div class="steps">
@@ -6,7 +6,7 @@
 <section class="step" id="install">
 <div class="step-text"><h2>Install the extension</h2>
 {{install}}
-<p>In your browser it is called <b>GrindStuck Sync</b>. The setup page opens by itself after installing. To open it later, press the extension's icon, then <b>Settings</b>.</p>
+<p>The setup page opens by itself after installing. To open it later, press the extension's icon, then <b>Settings</b>.</p>
 <details><summary>Try it before it is in the stores</summary><p>You need Node.js 22 or newer. <a href="https://github.com/{{statsRepo}}">Get the code from GitHub</a>, open a terminal in its <code>extension</code> folder and run:</p><pre class="code"><code>npm ci
 npm run build</code></pre><p>In Firefox, open <code>about:debugging#/runtime/this-firefox</code>, press <b>Load Temporary Add-on</b> and choose <code>build/firefox-mv3/manifest.json</code>. Firefox removes it again when it closes.</p><p>In Chrome, Edge or Brave, open the extensions page, turn on <b>Developer mode</b>, press <b>Load unpacked</b> and choose <code>build/chrome-mv3</code>.</p></details></div>
 </section>
@@ -40,7 +40,7 @@ npm run build</code></pre><p>In Firefox, open <code>about:debugging#/runtime/thi
 </section>
 
 <section class="step" id="site">
-<div class="step-text"><h2>Add your portfolio <small>optional</small></h2><p>Below the four steps, open <b>Your site</b> and press <b>Add the GrindStuck site</b>. It copies the site into the <code>site</code> folder of your repo, and asks first if there is one. Then put it online:</p><ol><li>Open <a href="https://vercel.com/new">vercel.com/new</a>, sign in with GitHub and import your repo.</li><li>Set Root Directory to <code>site</code>. Leave the other settings as they are.</li><li>Press <b>Deploy</b>, then enter the address on the setup page. The popup links to it.</li></ol><p class="expect"><b>You should see</b> your own heatmap at that address. It updates with every solution.</p>
+<div class="step-text"><h2>Add your portfolio <small>optional</small></h2><p>Below the four steps, open <b>Your site</b> and press <b>Add the portfolio site</b>. It copies the site into the <code>site</code> folder of your repo, and asks first if there is one. Then put it online:</p><ol><li>Open <a href="https://vercel.com/new">vercel.com/new</a>, sign in with GitHub and import your repo.</li><li>Set Root Directory to <code>site</code>. Leave the other settings as they are.</li><li>Press <b>Deploy</b>, then enter the address on the setup page. The popup links to it.</li></ol><p class="expect"><b>You should see</b> your own heatmap at that address. It updates with every solution.</p>
 <details><summary>The site says there are no solutions yet</summary><p>Import your history first. If your repo already has solutions, check that <b>Include files outside the root directory in the Build Step</b> is on in Vercel, as it is by default.</p></details></div>
 <div class="shot" role="img" aria-label="Vercel's import form with Root Directory set to site"><p class="shot-head"><b>Vercel: New Project</b></p><p>Import</p><p class="field">your-name/solutions</p><p>Root Directory</p><p class="field">site</p><p><span class="fake main">Deploy</span></p></div>
 </section>

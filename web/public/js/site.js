@@ -1,7 +1,6 @@
 /** On every page: the menu on small screens, the bar's background once the page moves, and the visitor's own browser first. */
 import { $ } from "./dom.js";
-
-document.documentElement.classList.add("js");
+import { reveal } from "./reveal.js";
 
 const top = $("#top");
 const menu = $(".menu");
@@ -26,3 +25,5 @@ if (!/firefox/i.test(navigator.userAgent)) {
   const own = $('[data-for="chrome"]');
   own?.parentElement.prepend(own);
 }
+
+if (!document.body.classList.contains("page-index")) reveal(".step-text, .shot, .faq section, .release-head, .group, .text h2, .text ul");

@@ -5,7 +5,7 @@
   color-scheme: dark;
   --bg: #101312; --panel: #161a18; --raise: #1d2220; --line: #272d2a; --edge: #59635e;
   --ink: #eef1ef; --soft: #a5aea9;
-  --green: #56d364; --on-green: #06210c;
+  --green: #4be673; --on-green: #06210c;
   /* The products themselves are black, so the demos are too. */
   --black: #050606;
   --lc: #e2a640; --cf: #6ba6ea; --cc: #c08f6c;
@@ -38,10 +38,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .skip { position: absolute; left: -999px; z-index: 20; }
 .skip:focus { left: 16px; top: 12px; padding: 10px 14px; background: var(--ink); color: #000; border-radius: 6px; }
 
-.button { display: inline-flex; align-items: center; justify-content: center; font-weight: 550; line-height: 1.2; padding: 13px 20px; border: 1px solid var(--edge); border-radius: 8px; background: transparent; text-decoration: none; transition: background .15s, border-color .15s; }
+.button { display: inline-flex; align-items: center; justify-content: center; font-weight: 550; line-height: 1.2; padding: 13px 20px; border: 1px solid var(--edge); border-radius: 8px; background: transparent; text-decoration: none; transition: background .15s, border-color .15s, transform .25s var(--ease), box-shadow .25s; }
 .button:hover { background: var(--raise); border-color: var(--soft); }
 .button.main { background: var(--green); border-color: var(--green); color: var(--on-green); }
-.button.main:hover { background: #74e081; border-color: #74e081; }
+a.button:hover, button.button:not(:disabled):hover { transform: translateY(-2px); } .button:active { transform: scale(.97) !important; }
+.button.main:hover { box-shadow: 0 8px 28px -8px rgb(75 230 115 / .55); background: #7bf39a; border-color: #7bf39a; }
 .button.small { padding: 9px 14px; font-size: 14px; }
 .button.soon { color: var(--soft); border-style: dashed; cursor: default; }
 .button.soon:hover { background: none; border-color: var(--edge); }
@@ -51,7 +52,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .top.moved, .top.open { background: var(--bg); border-color: var(--line); }
 .top-in { max-width: 1240px; margin: 0 auto; padding: 14px var(--gutter); display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; letter-spacing: -.02em; text-decoration: none; }
-.brand img { border-radius: 5px; }
+.brand img { display: block; } .brand img:first-child { transition: transform .5s var(--ease); } .brand:hover img:first-child { transform: rotate(-8deg) scale(1.12); }
 .top nav { display: flex; align-items: center; gap: 4px; }
 .top nav a:not(.button) { padding: 8px 12px; font-size: 15px; color: var(--soft); text-decoration: none; border-radius: 7px; transition: color .15s; }
 .top nav a:not(.button):hover, .top nav a[aria-current] { color: var(--ink); }
@@ -88,4 +89,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .foot-in { grid-template-columns: repeat(3, minmax(0, 1fr)); } .foot-about { grid-column: 1 / -1; }
 }
 @media (max-width: 520px) { .foot-in { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
+/* Motion. js/motion.js puts "motion" or "still" on the page: the visitor's own choice first, then what their system asks for. */
+.motion-switch { margin-top: 18px; padding: 7px 12px; font-size: 14px; color: var(--soft); background: none; border: 1px solid var(--edge); border-radius: 8px; } .motion-switch:hover { color: var(--ink); }
+.motion-ask { position: fixed; z-index: 12; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; width: max-content; max-width: calc(100vw - 32px); padding: 14px 16px 14px 20px; background: var(--raise); border: 1px solid var(--edge); border-radius: 12px; box-shadow: 0 18px 50px -12px #000; font-size: 15px; } .motion-ask p { margin: 0 8px 0 0; }
+.motion .reveal { opacity: 0; transform: translateY(28px); } .motion .reveal.in { opacity: 1; transform: none; transition: opacity .7s var(--wait, 0s) var(--ease), transform .7s var(--wait, 0s) var(--ease); }
+.motion details[open] > :not(summary) { animation: open .35s var(--ease); } @keyframes open { from { opacity: 0; transform: translateY(-8px); } }
+@view-transition { navigation: auto; }
+.still { scroll-behavior: auto; } .still *, .still *::before, .still *::after, .still::view-transition-group(*), .still::view-transition-old(*), .still::view-transition-new(*) { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) { html:not(.js) { scroll-behavior: auto; } html:not(.js) * { transition: none !important; animation: none !important; } }

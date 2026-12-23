@@ -1,5 +1,5 @@
 /** One solve followed through four stages. It starts with Submit, or by itself once it is on screen. */
-import { $, $$, el, script, still } from "./dom.js";
+import { $, $$, countUp, el, script, still, whileSeen } from "./dom.js";
 import { heat, perDay, streaks, weeks } from "./journey.js";
 
 const TIMES = [0, 4200, 4600, 0];
@@ -11,15 +11,20 @@ export function startTour(root, { today, solves, onSolved }) {
   const [title, where] = $$(".result > *", root);
   const { wait, stop } = script();
   let touched = false;
+  let seen = false;
+  whileSeen(root, (now) => (seen = now));
 
   function drawMini(list) {
     const days = perDay(list);
-    $("#mini-total").textContent = list.length;
+    countUp($("#mini-total"), list.length, list.length - 40, 900);
     $("#mini-streak").textContent = `${streaks(days.keys(), today).current} days`;
     $("#mini-map").replaceChildren(
-      ...weeks(today, 22).flatMap((week) =>
+      ...weeks(today, 22).flatMap((week, c) =>
         week.map((day) =>
-          el("i", { className: `${day ? `lv${heat(days.get(day)?.length ?? 0)}` : "later"}${day === today ? " today" : ""}` }),
+          el("i", {
+            style: { "--c": c },
+            className: `${day ? `lv${heat(days.get(day)?.length ?? 0)}` : "later"}${day === today ? " today" : ""}`,
+          }),
         ),
       ),
     );
@@ -42,17 +47,24 @@ export function startTour(root, { today, solves, onSolved }) {
   }
 
   const ready = () => {
-    scenes[0].classList.remove("accepted");
+    scenes[0].classList.remove("accepted", "typing");
     title.textContent = "Ready to submit";
     where.textContent = "LeetCode, in your browser";
     submit.disabled = false;
   };
 
-  async function play() {
+  /** `typed` starts with the code being written, for when it plays by itself. */
+  async function play(typed = false) {
     stop();
     ready();
     show(0);
     submit.disabled = true;
+    if (typed) {
+      scenes[0].classList.add("typing");
+      title.textContent = "You write a solution";
+      await wait(2300);
+      scenes[0].classList.remove("typing");
+    }
     title.textContent = "Judging…";
     await wait(1300);
     scenes[0].classList.add("accepted");
@@ -67,6 +79,10 @@ export function startTour(root, { today, solves, onSolved }) {
       await wait(TIMES[at]);
     }
     show(3);
+    // By itself it goes round, until someone takes over.
+    do await wait(7000);
+    while (!seen);
+    if (!touched && !still.matches) void play(true);
   }
 
   submit.onclick = () => {
@@ -83,6 +99,6 @@ export function startTour(root, { today, solves, onSolved }) {
   });
   show(0);
   return () => {
-    if (!touched && !still.matches) void play();
+    if (!touched && !still.matches) void play(true);
   };
 }

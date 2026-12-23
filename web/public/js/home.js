@@ -1,8 +1,10 @@
 /** The homepage. The demos share one list of solves, so the solve you submit shows up in the portfolio. */
-import { $, $$, el, script, whenSeen } from "./dom.js";
+import { $, $$, countUp, el, script, still, whenSeen, whileSeen } from "./dom.js";
+import { startField } from "./field.js";
 import { dayOf, describe, makeJourney } from "./journey.js";
 import { startPopup } from "./popup.js";
 import { startPortfolio } from "./portfolio.js";
+import { reveal } from "./reveal.js";
 import { readStats, show } from "./stats.js";
 import { startTour } from "./tour.js";
 
@@ -16,8 +18,24 @@ const solved = {
 };
 const after = [solved, ...before];
 
-const sync = startPopup($("#popup"), $("#popup-note"));
-whenSeen($("#popup"), () => !matchMedia("(prefers-reduced-motion: reduce)").matches && setTimeout(sync, 1400), 0.6);
+const popup = $("#popup");
+const ring = startField($("#field"));
+const sync = startPopup(popup, $("#popup-note"), () => ring(popup));
+whenSeen(popup, () => !still.matches && setTimeout(sync, 2400), 0.5);
+// The popup leans a little towards the pointer.
+const hero = $(".hero-band");
+const lean = (x, y) => {
+  popup.style.setProperty("--ry", `${x * 9}deg`);
+  popup.style.setProperty("--rx", `${y * -7}deg`);
+};
+hero.addEventListener("pointermove", (e) => {
+  if (still.matches || e.pointerType !== "mouse") return;
+  const box = popup.getBoundingClientRect();
+  // Straight while the pointer is on it, so its buttons hold still.
+  if (e.clientX > box.left && e.clientX < box.right && e.clientY > box.top && e.clientY < box.bottom) return lean(0, 0);
+  lean(e.clientX / innerWidth - 0.75, e.clientY / innerHeight - 0.5);
+});
+hero.addEventListener("pointerleave", () => lean(0, 0));
 
 const portfolio = startPortfolio($("#portfolio"), { today, solves: before });
 let added = false;
@@ -31,6 +49,7 @@ const play = startTour($("#tour"), {
   },
 });
 whenSeen($("#submit"), play, 1);
+whenSeen($("#portfolio"), () => portfolio.show(), 0.2);
 $("#see-it").onclick = () => portfolio.point(solved.id);
 
 // --- Features ---
@@ -42,9 +61,27 @@ const marks = [
   [1307, "sent"],
 ];
 for (let at = 1115; at <= 1380; at += 30) marks.push([at, ""]);
-$("#ticks").append(...marks.sort((a, b) => a[0] - b[0]).map(([, className]) => el("i", { className })));
+$("#ticks").append(
+  ...marks.sort((a, b) => a[0] - b[0]).map(([at, className]) => el("i", { className, style: { "--at": (at - 1085) / 295 } })),
+);
+// These only move while they are on screen.
+for (const part of [...$$(".features article"), $(".closing")]) whileSeen(part, (seen) => part.classList.toggle("live", seen));
+
+const hold = $("#hold");
+let over = false;
+setInterval(() => {
+  if (still.matches || !hold.closest(".live")) return;
+  over = !over;
+  hold.classList.toggle("over", over);
+  $("span", hold).textContent = over ? "Contest over. 1 problem pushed." : "1 problem held until the contest ends.";
+}, 4500);
 
 const box = $("#import");
+whenSeen(
+  box,
+  () => !still.matches && setTimeout(() => !$("button", box).disabled && !$("button", box).dataset.done && $("button", box).click(), 900),
+  1,
+);
 $("button", box).onclick = async (e) => {
   const { wait } = script();
   const { target } = e;
@@ -96,7 +133,12 @@ for (const button of files) button.onclick = () => openFile(button);
 openFile(files[0]);
 
 $("#closing-map").append(
-  ...Array.from({ length: 98 }, (_, i) => el("i", { className: `lv${(i * 7 + ((i * i) % 11)) % 13 < 5 ? ((i * 3) % 4) + 1 : 0}` })),
+  ...Array.from({ length: 98 }, (_, i) =>
+    el("i", {
+      style: { "--c": i % 14, "--r": Math.floor(i / 14) },
+      className: `lv${(i * 7 + ((i * i) % 11)) % 13 < 5 ? ((i * 3) % 4) + 1 : 0}`,
+    }),
+  ),
 );
 
 // --- Numbers from GitHub ---
@@ -108,7 +150,13 @@ whenSeen(
   stats,
   async () => {
     const found = await readStats(stats.dataset.repo, { fetch: (url) => fetch(url), store, now: Date.now() });
-    if (found) show($("dl", stats), found);
+    if (!found) return;
+    show($("dl", stats), found);
+    for (const dd of $$("dd", stats)) if (/^\d+$/.test(dd.textContent)) countUp(dd, Number(dd.textContent));
   },
   0,
+);
+
+reveal(
+  ".head > *, .stages li, .stage, .portfolio, .features article, .explorer, .route, .facts div, #stats .row, .closing h2, .closing .lead, .closing .row",
 );

@@ -9,7 +9,12 @@
     <meta property="og:description" content="{{about}}" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#101312" />
-    <link rel="icon" href="/icon.png" />
+    {{#if host}}<meta property="og:image" content="https://{{host}}/social.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />{{/if}}
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icon.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script src="/js/motion.js"></script>
     <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/css/base.css" />
     <link rel="stylesheet" href="/css/{{#if home}}home{{else}}docs{{/if}}.css" />
@@ -20,7 +25,7 @@
     <a class="skip" href="#main">Skip to content</a>
     <header class="top" id="top">
       <div class="top-in">
-        <a class="brand" href="/"><img src="/icon.png" width="24" height="24" alt="" />GrindSync</a>
+        <a class="brand" href="/"><img src="/brand/mark.png" width="43" height="32" alt="" /><img src="/brand/wordmark.png" width="136" height="21" alt="SolveCommit" /></a>
         <button class="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
         <nav id="nav" aria-label="Main">
           <a href="/#how">How it works</a>
@@ -39,14 +44,16 @@
     <footer class="foot">
       <div class="foot-in">
         <div class="foot-about">
-          <a class="brand" href="/"><img src="/icon.png" width="24" height="24" alt="" />GrindSync</a>
-          <p>A free, open-source browser extension. In your browser it is called GrindStuck Sync.</p>
+          <a class="brand" href="/"><img src="/brand/mark.png" width="43" height="32" alt="" /><img src="/brand/wordmark.png" width="136" height="21" alt="SolveCommit" /></a>
+          <p>Auto-commit your coding journey. A free, open-source browser extension.</p>
           <p class="fine">Not affiliated with LeetCode, Codeforces, CodeChef, GitHub or Vercel. Their names belong to their owners.</p>
+          <button class="motion-switch" type="button" data-motion hidden></button>
         </div>
         <nav aria-label="Product"><h2>Product</h2><a href="/#how">How it works</a><a href="/#product">Portfolio demo</a><a href="/#features">Features</a><a href="https://grind-stuck.vercel.app">A live portfolio</a></nav>
         <nav aria-label="Help"><h2>Help</h2><a href="/guide" data-page>Setup guide</a><a href="/faq" data-page>Questions</a><a href="/changelog" data-page>Changelog</a><a href="/privacy" data-page>Privacy</a></nav>
         <nav aria-label="Project"><h2>Project</h2><a href="https://github.com/{{statsRepo}}">GitHub</a><a href="https://github.com/{{statsRepo}}/issues">Report a problem</a><a href="https://github.com/{{statsRepo}}/blob/main/extension/LICENSE">MIT license</a></nav>
       </div>
     </footer>
+    <div class="motion-ask" id="motion-ask" role="region" aria-label="Animations" hidden><p>Animations are off, because your computer asks for less motion.</p><button class="button main small" type="button" data-motion-set="on">Play animations</button><button class="button small" type="button" data-motion-set="off">Keep them off</button></div>
   </body>
 </html>

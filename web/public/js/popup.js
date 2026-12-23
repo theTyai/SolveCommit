@@ -1,12 +1,13 @@
 /** The popup in the hero. It goes through the same steps, with the same words, as the real one. */
-import { $, $$, el, script } from "./dom.js";
+import { $, $$, countUp, el, script } from "./dom.js";
 
 const WAITING = [
   ["MARBLECOLL", "Marble Collection"],
   ["STSUM", "Subtree Sum"],
 ];
 
-export function startPopup(root, note) {
+/** `sent` is told when the two problems reach GitHub. */
+export function startPopup(root, note, sent) {
   const button = $(".pp-sync", root);
   const overall = $(".pp-overall", root);
   const recent = $(".pp-recent", root);
@@ -30,6 +31,7 @@ export function startPopup(root, note) {
       recent.replaceChildren(...first.map((li) => li.cloneNode(true)));
     }
     button.disabled = true;
+    row.classList.add("busy");
     button.textContent = "Syncing…";
     overall.textContent = "Syncing…";
     note.textContent = "A demo of the popup, with example data.";
@@ -44,9 +46,16 @@ export function startPopup(root, note) {
     for (const [number, title] of WAITING) {
       recent.prepend(el("li", { className: "new" }, el("span", {}, number), title));
       recent.lastElementChild.remove();
+      sent();
+      await wait(450);
     }
     say(58, "Up to date.");
-    overall.textContent = "516 problems saved on GitHub.";
+    row.classList.remove("busy");
+    const total = el("span", {}, "516");
+    overall.replaceChildren(total, " problems saved on GitHub.");
+    countUp(total, 516, 440, 900);
+    root.classList.add("sent");
+    setTimeout(() => root.classList.remove("sent"), 1500);
     button.disabled = false;
     button.textContent = "Sync now";
     button.dataset.done = "yes";

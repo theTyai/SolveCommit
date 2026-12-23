@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 (23 December 2026)
+
+Changed
+- New name and logo: GrindStuck Sync is now SolveCommit. Your settings, repo and progress stay as they are.
+- "Add the GrindStuck site" is now "Add the portfolio site". It adds the same site.
+
 ## 1.2.0 (23 December 2026)
 
 Added

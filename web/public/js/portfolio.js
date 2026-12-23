@@ -1,5 +1,5 @@
 /** The demo portfolio: four views over the same list of solves. */
-import { $, $$, el } from "./dom.js";
+import { $, $$, countUp, el } from "./dom.js";
 import { PLATFORMS, difficulty, heat, months, perDay, ratings, search, streaks, topTopics, weeks } from "./journey.js";
 
 const TABS = ["Overview", "Activity", "Problems", "Statistics"];
@@ -14,6 +14,7 @@ export function startPortfolio(root, { today, solves }) {
   const body = $("#pf-body", root);
   const at = { tab: "Overview", day: today, month: null, text: "", platform: null, limit: PAGE, open: null, fresh: null };
   let list = solves;
+  let playing = false;
 
   // --- Pieces ---
 
@@ -37,12 +38,12 @@ export function startPortfolio(root, { today, solves }) {
   const heading = (title, note) =>
     el("div", { className: "sub" }, el("h3", {}, title), note ? el(typeof note === "string" ? "p" : "div", {}, note) : null);
 
-  function heatmap(filling = false) {
+  function heatmap() {
     const days = perDay(list);
     let last = "";
     const grid = el(
       "div",
-      { className: `heat-grid${filling ? " filling" : ""}` },
+      { className: "heat-grid" },
       ...weeks(today).map((week, w) => {
         const month = week[0].slice(0, 7);
         // A name needs room, so the first, cut-off month only gets one if it is long enough.
@@ -50,7 +51,7 @@ export function startPortfolio(root, { today, solves }) {
         last = month;
         return el(
           "div",
-          { className: "week", style: { "animation-delay": `${w * 14}ms` } },
+          { className: "week", style: { "animation-delay": `${w * 16}ms` } },
           el("span", { className: "heat-months", aria: { "aria-hidden": "true" } }, name),
           ...week.map((day) => {
             if (!day) return el("i");
@@ -108,7 +109,7 @@ export function startPortfolio(root, { today, solves }) {
     return el(
       "div",
       { className: "months", role: "group", aria: { "aria-label": "Problems solved each month" } },
-      ...rows.map((r) =>
+      ...rows.map((r, i) =>
         el(
           "button",
           {
@@ -129,7 +130,7 @@ export function startPortfolio(root, { today, solves }) {
           String(r.total),
           el(
             "span",
-            { className: "stack", style: { "--w": r.total / most } },
+            { className: "stack", style: { "--w": r.total / most, "--wait": `${i * 45}ms` } },
             ...r.counts.map((n, p) => el("i", { className: FILL[p], style: { "--n": n } })),
           ),
           monthName(r.month, "short"),
@@ -178,7 +179,11 @@ export function startPortfolio(root, { today, solves }) {
     li.dataset.id = s.id;
     return li;
   }
-  const solveList = (some, folded) => el("ul", { className: "solves" }, ...some.map((s) => solveRow(s, folded)));
+  const solveList = (some, folded) => {
+    const rows = some.map((s) => solveRow(s, folded));
+    rows.forEach((li, i) => li.style.setProperty("--wait", `${Math.min(i, 12) * 55}ms`));
+    return el("ul", { className: "solves" }, ...rows);
+  };
 
   // --- Views ---
 
@@ -186,8 +191,11 @@ export function startPortfolio(root, { today, solves }) {
     Overview() {
       const days = perDay(list);
       const { current, longest } = streaks(days.keys(), today);
-      const figure = (name, value, unit) =>
-        el("p", {}, el("span", {}, name), el("b", {}, String(value), unit ? el("small", {}, unit) : null));
+      const figure = (name, value, unit) => {
+        const number = el("span", { className: "number" }, String(value));
+        if (playing) queueMicrotask(() => countUp(number, value));
+        return el("p", {}, el("span", {}, name), el("b", {}, number, unit ? el("small", {}, unit) : null));
+      };
       return [
         el(
           "div",
@@ -197,7 +205,7 @@ export function startPortfolio(root, { today, solves }) {
           figure("Longest streak", longest, "days"),
           figure("Active days", days.size),
         ),
-        el("section", {}, heading("Activity", legend()), heatmap(true)),
+        el("section", {}, heading("Activity", legend()), heatmap()),
         el(
           "div",
           { className: "pair" },
@@ -336,7 +344,7 @@ export function startPortfolio(root, { today, solves }) {
     const button = el("button", { type: "button", role: "tab", id: `tab-${name}`, aria: { "aria-controls": "pf-body" } }, name);
     button.onclick = () => {
       Object.assign(at, { tab: name, month: null });
-      draw();
+      draw(true);
     };
     return button;
   });
@@ -350,7 +358,10 @@ export function startPortfolio(root, { today, solves }) {
     next.focus();
   };
 
-  function draw() {
+  /** `play` lets the charts grow in: for a view that opens, not for every key typed into the search. */
+  function draw(play = false) {
+    playing = play;
+    body.classList.toggle("play", play);
     const from = $(".heat", body)?.scrollLeft;
     tabs.forEach((t, i) => {
       t.setAttribute("aria-selected", String(TABS[i] === at.tab));
@@ -366,6 +377,11 @@ export function startPortfolio(root, { today, solves }) {
   draw();
 
   return {
+    /** The first time it is on screen. */
+    show() {
+      root.classList.add("seen");
+      draw(true);
+    },
     /** Puts in the list with the tour's solve. */
     update(next) {
       list = next;
@@ -374,7 +390,8 @@ export function startPortfolio(root, { today, solves }) {
     /** Opens the first view and points the new solve out. */
     point(id) {
       Object.assign(at, { tab: "Overview", day: today, month: null, fresh: id });
-      draw();
+      root.classList.add("seen");
+      draw(true);
     },
   };
 }
