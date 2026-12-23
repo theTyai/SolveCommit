@@ -1,0 +1,38 @@
+# Changelog
+
+## 1.2.0 (23 December 2026)
+
+Added
+- Setup in four steps (connect GitHub, choose a repo, pick platforms, import history), each showing its status.
+- Connect GitHub with a short code (GitHub's OAuth device flow). A pasted token still works, under Advanced.
+- Pick the repo from a list. An empty repo gets a README.
+- Add the GrindStuck site to your repo from the setup page, and put it online with Vercel. The site shows all three platforms.
+- An optional address for your site, opened by "View my site" in the popup.
+- In the popup: a button that fixes each error, help, version and what's new.
+- Reconnect or disconnect GitHub without losing the repo, platforms or progress.
+
+Changed
+- The popup and the setup page share one dark design with the GrindStuck site. The popup shows every platform the same way.
+- Saving settings no longer reads your whole LeetCode history again, unless the repo changed.
+- Settings from 1.0 and 1.1 carry over. Nothing has to be set up again.
+- The browser is asked for access to github.com only when Connect GitHub is used.
+- Published versions no longer write to the browser console.
+
+Fixed
+- A first import from Codeforces or CodeChef was committed as "from LeetCode".
+- "Last pushed" lists all platforms. Before, five LeetCode solves hid the others.
+- Disconnecting, or choosing another repo or account, stops a sync that is under way.
+- A deleted or read-only repo is reported as that, with a button to the repo step, not as an ended GitHub sign-in. A renamed repo is followed.
+- Signed in to LeetCode with another account: Save under "Pick your platforms" switches to it.
+- Waiting because CodeChef asked us to slow down no longer shows as "Sync stopped".
+- An unexpected error on one platform no longer holds up the others, and shows even with LeetCode switched off.
+
+## 1.1.0 (22 December 2026)
+
+- Codeforces, with the user's own API key.
+- CodeChef (experimental), with the user's sign-in.
+- Each platform has its own record, folder and import button.
+
+## 1.0.0 (18 December 2026)
+
+- First release: LeetCode to GitHub, one folder per problem.
