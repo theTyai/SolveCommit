@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Set up GrindStuck Sync</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#steps" data-t="setup.skip"></a>
+    <header class="top"><span class="brand" data-t="app.brand"></span><span id="version"></span></header>
+    <main>
+      <h1 data-t="setup.title"></h1>
+      <p class="intro" data-t="setup.intro"></p>
+      <div id="progress"><span id="cells" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="progress-text" role="status"></span></div>
+
+      <div id="steps">
+        <section class="step" id="connect">
+          <h2><button class="head" aria-controls="connect-body"><i class="cell"></i><span data-t="setup.connect.title"></span><span class="state"></span></button></h2>
+          <div class="body" id="connect-body" hidden>
+            <div id="connected" hidden>
+              <p data-t="setup.connect.disconnectText"></p>
+              <div class="row">
+                <button id="disconnect" data-t="setup.connect.disconnect"></button>
+                <a id="revoke" target="_blank" rel="noreferrer" data-t="setup.connect.revoke"></a>
+              </div>
+            </div>
+            <div id="sign-in">
+              <p data-t="setup.connect.text"></p>
+              <p class="hint" data-t="setup.connect.scope"></p>
+              <button id="sign-in-button" class="main" data-t="setup.connect.button"></button>
+              <div id="code-box" hidden>
+                <p id="code-label" data-t="setup.connect.codeLabel"></p>
+                <output id="code" aria-labelledby="code-label"></output>
+                <p class="hint" data-t="setup.connect.codeHint"></p>
+                <div class="row">
+                  <button id="code-open" class="main" data-t="setup.connect.open"></button>
+                  <button id="code-cancel" data-t="setup.connect.cancel"></button>
+                </div>
+                <p id="code-state" role="status"></p>
+              </div>
+            </div>
+            <details id="advanced">
+              <summary data-t="setup.connect.advanced"></summary>
+              <form id="token-form" novalidate>
+                <p data-t="setup.connect.advancedText"></p>
+                <ol>
+                  <li><a class="new-repo" target="_blank" rel="noreferrer" data-t="setup.connect.makeRepo"></a></li>
+                  <li><a id="make-token" target="_blank" rel="noreferrer" data-t="setup.connect.makeToken"></a></li>
+                  <li data-t="setup.connect.list1"></li>
+                  <li data-t="setup.connect.list2"></li>
+                  <li data-t="setup.connect.list3"></li>
+                </ol>
+                <label for="token" data-t="setup.connect.tokenLabel"></label>
+                <p class="hint" id="token-hint" data-t="setup.connect.tokenNote"></p>
+                <input id="token" type="password" aria-describedby="token-hint" autocomplete="off" spellcheck="false" placeholder="github_pat_…" />
+                <button data-t="setup.connect.tokenButton"></button>
+              </form>
+            </details>
+            <p class="problem" role="alert"></p>
+          </div>
+        </section>
+
+        <section class="step" id="repo">
+          <h2><button class="head" aria-controls="repo-body"><i class="cell"></i><span data-t="setup.repo.title"></span><span class="state"></span></button></h2>
+          <div class="body" id="repo-body" hidden>
+            <p id="repo-change" class="hint" data-t="setup.repo.changeNote" hidden></p>
+            <form id="pick-form" novalidate>
+              <label for="repo-pick" data-t="setup.repo.pickLabel"></label>
+              <p class="hint" id="pick-hint" data-t="setup.repo.pickHint"></p>
+              <input id="repo-pick" list="repo-list" aria-describedby="pick-hint" autocomplete="off" spellcheck="false" placeholder="your-name/solutions" />
+              <datalist id="repo-list"></datalist>
+              <p class="hint"><a class="new-repo" target="_blank" rel="noreferrer" data-t="setup.repo.createLink"></a></p>
+              <button class="main" data-t="setup.repo.pick"></button>
+            </form>
+            <p class="problem" role="alert"></p>
+          </div>
+        </section>
+
+        <section class="step" id="platforms">
+          <h2><button class="head" aria-controls="platforms-body"><i class="cell"></i><span data-t="setup.platforms.title"></span><span class="state"></span></button></h2>
+          <div class="body" id="platforms-body" hidden>
+            <form id="platforms-form" novalidate>
+              <p data-t="setup.platforms.text"></p>
+              <label class="check"><input type="checkbox" id="on-leetcode" checked aria-describedby="lc-hint" /> <span data-t="setup.platforms.leetcode"></span></label>
+              <p class="hint under" id="lc-hint" data-t="setup.platforms.leetcodeHint"></p>
+              <label class="check"><input type="checkbox" id="on-codeforces" /> <span data-t="setup.platforms.codeforces"></span></label>
+              <div class="under" id="codeforces-fields" hidden>
+                <label for="cf-handle" data-t="setup.platforms.cfHandle"></label>
+                <input id="cf-handle" autocomplete="off" spellcheck="false" />
+                <p class="hint" id="cf-hint"><span data-t="setup.platforms.cfWhy"></span> <a href="https://codeforces.com/settings/api" target="_blank" rel="noreferrer" data-t="setup.platforms.cfMake"></a></p>
+                <label for="cf-key" data-t="setup.platforms.cfKey"></label>
+                <input id="cf-key" aria-describedby="cf-hint" autocomplete="off" spellcheck="false" />
+                <label for="cf-secret" data-t="setup.platforms.cfSecret"></label>
+                <input id="cf-secret" type="password" autocomplete="off" spellcheck="false" />
+              </div>
+              <label class="check"><input type="checkbox" id="on-codechef" /> <span data-t="setup.platforms.codechef"></span> <small data-t="popup.experimental"></small></label>
+              <div class="under" id="codechef-fields" hidden>
+                <label for="cc-handle" data-t="setup.platforms.ccHandle"></label>
+                <p class="hint" id="cc-hint" data-t="setup.platforms.ccHint"></p>
+                <input id="cc-handle" aria-describedby="cc-hint" autocomplete="off" spellcheck="false" />
+              </div>
+              <label for="zone" data-t="setup.platforms.zone"></label>
+              <p class="hint" id="zone-hint" data-t="setup.platforms.zoneHint"></p>
+              <select id="zone" aria-describedby="zone-hint"></select>
+              <button id="platforms-button" class="main"></button>
+            </form>
+            <p class="problem" role="alert"></p>
+          </div>
+        </section>
+
+        <section class="step" id="history">
+          <h2><button class="head" aria-controls="history-body"><i class="cell"></i><span data-t="setup.history.title"></span><span class="state"></span></button></h2>
+          <div class="body" id="history-body" hidden>
+            <p data-t="setup.history.text"></p>
+            <ul id="history-rows"></ul>
+            <button id="import-all" class="main" hidden></button>
+            <p class="hint" data-t="setup.history.close"></p>
+            <p class="hint" data-t="setup.history.leethub"></p>
+          </div>
+        </section>
+
+        <section class="step" id="site">
+          <h2><button class="head" aria-controls="site-body"><i class="cell"></i><span data-t="setup.site.title"></span><span class="state"></span></button></h2>
+          <div class="body" id="site-body" hidden>
+            <p><span data-t="setup.site.text"></span> <a href="https://grind-stuck.vercel.app" target="_blank" rel="noreferrer" data-t="setup.site.example"></a></p>
+            <button id="site-add"></button>
+            <div id="site-ask" role="group" aria-labelledby="site-ask-title" hidden>
+              <h3 id="site-ask-title" tabindex="-1" data-t="setup.site.askTitle"></h3>
+              <p id="site-ask-text"></p>
+              <ul id="site-files"></ul>
+              <div class="row">
+                <button id="site-replace" class="main" data-t="setup.site.replace"></button>
+                <button id="site-keep" data-t="setup.site.keep"></button>
+              </div>
+            </div>
+            <p id="site-result" role="status"></p>
+            <div id="site-deploy" hidden>
+              <h3 data-t="setup.site.deployTitle"></h3>
+              <ol>
+                <li data-t="setup.site.step1"></li>
+                <li data-t="setup.site.step2"></li>
+                <li data-t="setup.site.step3"></li>
+                <li data-t="setup.site.step4"></li>
+              </ol>
+              <a class="button" href="https://vercel.com/new" target="_blank" rel="noreferrer" data-t="setup.site.open"></a>
+            </div>
+            <form id="site-form" novalidate>
+              <label for="site-url" data-t="setup.site.label"></label>
+              <p class="hint" id="site-hint" data-t="setup.site.hint"></p>
+              <input id="site-url" type="url" aria-describedby="site-hint" autocomplete="off" spellcheck="false" placeholder="https://my-site.vercel.app" />
+              <button data-t="setup.site.save"></button>
+            </form>
+            <p class="problem" role="alert"></p>
+          </div>
+        </section>
+      </div>
+
+      <section id="about" aria-labelledby="about-title">
+        <h2 id="about-title" data-t="setup.about.title"></h2>
+        <details><summary data-t="setup.about.q1"></summary><p data-t="setup.about.a1"></p></details>
+        <details><summary data-t="setup.about.q2"></summary><p data-t="setup.about.a2"></p></details>
+        <details><summary data-t="setup.about.q3"></summary><p data-t="setup.about.a3"></p></details>
+        <details><summary data-t="setup.about.q4"></summary><p data-t="setup.about.a4"></p></details>
+        <details id="changes"><summary data-t="setup.about.changes"></summary><div id="changelog"></div></details>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

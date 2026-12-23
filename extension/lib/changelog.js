@@ -1,0 +1,24 @@
+/** What's new, as shown on the setup page. Newest first. The full story is in CHANGELOG.md. */
+export const changelog = [
+  {
+    version: '1.2.0',
+    date: '2026-12-23',
+    changes: [
+      'Setup is now four short steps, each showing whether it is done.',
+      'Connect GitHub with a short code. Pasting a token still works, under Advanced.',
+      'Pick your repo from a list, and add the GrindStuck site to it to put your solutions online.',
+      'The popup shows every platform the same way, with a button that fixes what went wrong.',
+      'Last pushed lists all platforms, and disconnecting stops a running sync.',
+    ],
+  },
+  {
+    version: '1.1.0',
+    date: '2026-12-22',
+    changes: [
+      'Codeforces, with your own API key.',
+      'CodeChef (experimental), with your sign-in.',
+      'Saves PostgreSQL and other new languages with the right file type.',
+    ],
+  },
+  { version: '1.0.0', date: '2026-12-18', changes: ['First release: LeetCode to GitHub, one folder per problem.'] },
+];

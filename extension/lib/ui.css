@@ -1,0 +1,49 @@
+@import '@fontsource-variable/hanken-grotesk/wght.css';
+@import '@fontsource-variable/martian-mono/wght.css';
+
+/* The same black, greens and type as the GrindStuck site, so the extension and the site read as one product. */
+:root {
+  color-scheme: dark;
+  --bg: #000;
+  --panel: #0a0a0a;
+  --raise: #161616;
+  --line: #262626;
+  --edge: #6b6b6b; /* control borders: 3:1 or more on --bg */
+  --ink: #f2f2f2;
+  --soft: #a8a8a8;
+  --easy: #1cbaba;
+  --medium: #ffb700;
+  --hard: #f63737;
+  --bad: #ff7b72;
+  --h0: #1c1c1c;
+  --h2: #196c2e;
+  --h3: #2ea043;
+  --h4: #56d364;
+  --sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --mono: 'Martian Mono Variable', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--ink); text-underline-offset: 3px; text-decoration-color: var(--edge); }
+a:hover { text-decoration-color: currentColor; }
+.brand { font: 600 14px/1 var(--mono); letter-spacing: .02em; }
+
+button, .button {
+  display: inline-block; font: 600 14px/1.2 var(--sans); padding: 10px 14px; border-radius: 8px; text-align: center; text-decoration: none;
+  border: 1px solid var(--edge); background: var(--bg); color: var(--ink); cursor: pointer;
+}
+button:hover, .button:hover { background: var(--raise); }
+button.main, .button.main { background: var(--ink); border-color: var(--ink); color: #000; }
+button.main:hover, .button.main:hover { background: #fff; }
+button.link { padding: 0; border: 0; background: none; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--edge); }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid var(--h4); outline-offset: 2px; border-radius: 4px; }
+button:focus-visible, .button:focus-visible { border-radius: 8px; }
+
+/* Progress as a row of heatmap cells. --part is the share that is done, 0 to 1. */
+.meter { height: 10px; background: var(--h0); -webkit-mask: var(--cells); mask: var(--cells); --cells: repeating-linear-gradient(90deg, #000 0 10px, transparent 10px 13px); }
+.meter i { display: block; height: 100%; width: calc(var(--part, 0) * 100%); background: var(--h3); transition: width .4s; }
+.meter.full i { background: var(--h4); }
+.bad { color: var(--bad); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
