@@ -1,24 +1,31 @@
 /**
- * Builds the landing page into dist/. Vercel runs this, and it needs nothing outside this folder:
+ * Builds the website into dist/. Vercel runs this, and it needs nothing outside this folder:
  * `npm run refresh` copies the changelog, the privacy policy and the version from ../extension into content/.
  */
-import {
-  cpSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { marked } from "marked";
 
+/** The pages: title, description, and the script each one needs besides site.js. */
 const PAGES = {
-  index: { title: "GrindStuck Sync: your solutions, on your GitHub", nav: "" },
-  guide: { title: "Setup guide: GrindStuck Sync", nav: "Setup guide" },
-  faq: { title: "Questions: GrindStuck Sync", nav: "Questions" },
-  changelog: { title: "Changelog: GrindStuck Sync", nav: "Changelog" },
-  privacy: { title: "Privacy policy: GrindStuck Sync", nav: "Privacy" },
+  index: {
+    title: "GrindSync: your coding solutions, on your GitHub",
+    about: "Saves your accepted LeetCode, Codeforces and CodeChef solutions to your own GitHub repo, and turns them into a portfolio.",
+    script: "home",
+  },
+  guide: {
+    title: "Setup guide · GrindSync",
+    about: "Connect GitHub, choose a repo, pick your platforms and import your history.",
+    script: "guide",
+  },
+  faq: {
+    title: "Questions · GrindSync",
+    about: "Answers about installing GrindSync, GitHub, syncing, platforms and privacy.",
+    script: "faq",
+  },
+  changelog: { title: "Changelog · GrindSync", about: "What changed in each version of GrindSync." },
+  privacy: { title: "Privacy policy · GrindSync", about: "What GrindSync reads, where it goes and what is stored.", script: "toc" },
 };
 
 /** Keeps {{#if name}}…{{else}}…{{/if}} blocks that apply, then puts the values in. A missing value stops the build. */
@@ -28,26 +35,60 @@ export function fill(html, values) {
     return values[key];
   };
   return html
-    .replace(
-      /\{\{#if (\w+)\}\}([\s\S]*?)(?:\{\{else\}\}([\s\S]*?))?\{\{\/if\}\}/g,
-      (_, key, yes, no = "") => (known(key) ? yes : no),
-    )
+    .replace(/\{\{#if (\w+)\}\}([\s\S]*?)(?:\{\{else\}\}([\s\S]*?))?\{\{\/if\}\}/g, (_, key, yes, no = "") => (known(key) ? yes : no))
     .replace(/\{\{(\w+)\}\}/g, (_, key) => known(key));
 }
 
-const STORES = {
-  firefoxUrl: "https://addons.mozilla.org/",
-  chromeUrl: "https://chromewebstore.google.com/",
-};
+const STORES = { firefoxUrl: "https://addons.mozilla.org/", chromeUrl: "https://chromewebstore.google.com/" };
 
 /** config.json, checked: a store link has to lead to that store. */
 export function checkConfig(config) {
   for (const [key, start] of Object.entries(STORES))
-    if (config[key] && !config[key].startsWith(start))
-      throw new Error(`config.json: ${key} must start with ${start}`);
-  if (!/^[\w.-]+\/[\w.-]+$/.test(config.statsRepo))
-    throw new Error("config.json: statsRepo must be owner/name");
+    if (config[key] && !config[key].startsWith(start)) throw new Error(`config.json: ${key} must start with ${start}`);
+  if (!/^[\w.-]+\/[\w.-]+$/.test(config.statsRepo)) throw new Error("config.json: statsRepo must be owner/name");
   return config;
+}
+
+/** CHANGELOG.md as a timeline. Every line has to be a version, a group (Added, Changed, Fixed) or an entry, so nothing gets lost. */
+export function timeline(markdown) {
+  const releases = [];
+  for (const line of markdown.split(/\r?\n/)) {
+    const version = /^## (\S+) \((.+)\)$/.exec(line);
+    if (version) releases.push({ version: version[1], date: version[2], groups: [] });
+    else if (line.startsWith("- ")) {
+      const { groups } = releases.at(-1);
+      if (!groups.length) groups.push({ name: "", entries: [] });
+      groups.at(-1).entries.push(line.slice(2));
+    } else if (/^[A-Z][a-z]+$/.test(line)) releases.at(-1).groups.push({ name: line, entries: [] });
+    else if (line.trim() && !line.startsWith("# ")) throw new Error(`CHANGELOG.md: don't know what to do with "${line}"`);
+  }
+  return releases
+    .map(
+      ({ version, date, groups }) => `<li class="release" id="v${version}">
+<div class="release-head"><h2>${version}</h2><time>${date}</time></div>
+<div class="release-body">${groups
+        .map(
+          ({ name, entries }) =>
+            `<section class="group ${name.toLowerCase()}">${name ? `<h3>${name}</h3>` : ""}<ul>${entries.map((e) => `<li>${marked.parseInline(e)}</li>`).join("")}</ul></section>`,
+        )
+        .join("")}</div>
+</li>`,
+    )
+    .join("\n");
+}
+
+/** HTML whose h2 headings can be linked to, and the list of those links. */
+export function withContents(html) {
+  const links = [];
+  const body = html.replace(/<h2>(.*?)<\/h2>/g, (_, name) => {
+    const id = name
+      .toLowerCase()
+      .replace(/<[^>]+>|&\w+;/g, "")
+      .replace(/[^a-z0-9]+/g, "-");
+    links.push(`<li><a href="#${id}">${name}</a></li>`);
+    return `<h2 id="${id}">${name}</h2>`;
+  });
+  return { body, links: links.join("") };
 }
 
 export function build(root) {
@@ -59,37 +100,28 @@ export function build(root) {
   mkdirSync(out);
   cpSync(join(root, "public"), out, { recursive: true });
 
-  // The picture is twice its shown size, for sharp screens. A PNG keeps its height at byte 20.
-  const popupHeight = Math.round(
-    readFileSync(join(root, "public/popup.png")).readUInt32BE(20) / 2,
-  );
+  const shared = { version, ...config };
+  const policy = withContents(marked.parse(read("content/PRIVACY.md")) + read("pages/parts/website-privacy.html"));
   const values = {
-    version,
-    ...config,
-    popupHeight,
-    changelog: marked.parse(read("content/CHANGELOG.md")),
-    policy: marked.parse(read("content/PRIVACY.md")),
+    ...shared,
+    install: fill(read("pages/parts/install.html"), shared),
+    changelog: timeline(read("content/CHANGELOG.md")),
+    policy: policy.body,
+    contents: policy.links,
   };
   const layout = read("pages/layout.html");
-  for (const [name, { title }] of Object.entries(PAGES)) {
-    const nav = Object.entries(PAGES)
-      .filter(([, page]) => page.nav)
-      .map(
-        ([key, page]) =>
-          `<a href="/${key}"${key === name ? ' aria-current="page"' : ""}>${page.nav}</a>`,
-      )
-      .join("");
+  for (const [name, { title, about, script = "" }] of Object.entries(PAGES)) {
     const body = fill(read(`pages/${name}.html`), values);
+    const page = fill(layout, { title, about, script, name, home: name === "index", body, ...shared });
+    // Marks the link to the page itself.
     writeFileSync(
       join(out, `${name}.html`),
-      fill(layout, { title, nav, body, statsRepo: config.statsRepo }),
+      page.replaceAll(`href="/${name}" data-page`, `href="/${name}" aria-current="page"`).replaceAll(" data-page", ""),
     );
   }
   return version;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  console.log(
-    `site: version ${build(dirname(fileURLToPath(import.meta.url)))}`,
-  );
+  console.log(`site: version ${build(dirname(fileURLToPath(import.meta.url)))}`);
 }

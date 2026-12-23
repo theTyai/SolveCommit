@@ -1,0 +1,91 @@
+/* The design system: colors, type, buttons, navigation and footer. Every page uses it. */
+@font-face { font-family: Geist; src: url("/fonts/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("/fonts/geist-mono.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root {
+  color-scheme: dark;
+  --bg: #101312; --panel: #161a18; --raise: #1d2220; --line: #272d2a; --edge: #59635e;
+  --ink: #eef1ef; --soft: #a5aea9;
+  --green: #56d364; --on-green: #06210c;
+  /* The products themselves are black, so the demos are too. */
+  --black: #050606;
+  --lc: #e2a640; --cf: #6ba6ea; --cc: #c08f6c;
+  --easy: #1cbaba; --medium: #ffb700; --hard: #ff6059;
+  --h0: #1a1e1c; --h1: #0c3f1d; --h2: #196c2e; --h3: #2ea043; --h4: #56d364;
+  --sans: Geist, system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace;
+  --gutter: clamp(20px, 4vw, 48px);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: 88px; background: var(--bg); }
+body { margin: 0; color: var(--ink); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--edge); }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; border-radius: 6px; }
+h1, h2, h3 { font-weight: 600; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(40px, 5.1vw, 66px); line-height: 1.02; letter-spacing: -.042em; }
+h2 { font-size: clamp(28px, 3.3vw, 42px); line-height: 1.1; letter-spacing: -.032em; }
+h3 { font-size: 18px; line-height: 1.35; letter-spacing: -.012em; }
+p { margin: 0 0 14px; text-wrap: pretty; }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+code { overflow-wrap: anywhere; }
+small { font-size: .82em; font-weight: 400; color: var(--soft); }
+button { font: inherit; color: inherit; cursor: pointer; }
+.lead { font-size: clamp(17px, 1.4vw, 19px); line-height: 1.55; color: var(--soft); max-width: 34em; }
+.fine { font-size: 14px; color: var(--soft); }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: var(--gutter); padding-right: var(--gutter); }
+.row { display: flex; flex-wrap: wrap; gap: 12px; }
+.skip { position: absolute; left: -999px; z-index: 20; }
+.skip:focus { left: 16px; top: 12px; padding: 10px 14px; background: var(--ink); color: #000; border-radius: 6px; }
+
+.button { display: inline-flex; align-items: center; justify-content: center; font-weight: 550; line-height: 1.2; padding: 13px 20px; border: 1px solid var(--edge); border-radius: 8px; background: transparent; text-decoration: none; transition: background .15s, border-color .15s; }
+.button:hover { background: var(--raise); border-color: var(--soft); }
+.button.main { background: var(--green); border-color: var(--green); color: var(--on-green); }
+.button.main:hover { background: #74e081; border-color: #74e081; }
+.button.small { padding: 9px 14px; font-size: 14px; }
+.button.soon { color: var(--soft); border-style: dashed; cursor: default; }
+.button.soon:hover { background: none; border-color: var(--edge); }
+.button:disabled { opacity: .55; cursor: default; }
+
+.top { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid transparent; transition: background .25s, border-color .25s; }
+.top.moved, .top.open { background: var(--bg); border-color: var(--line); }
+.top-in { max-width: 1240px; margin: 0 auto; padding: 14px var(--gutter); display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; letter-spacing: -.02em; text-decoration: none; }
+.brand img { border-radius: 5px; }
+.top nav { display: flex; align-items: center; gap: 4px; }
+.top nav a:not(.button) { padding: 8px 12px; font-size: 15px; color: var(--soft); text-decoration: none; border-radius: 7px; transition: color .15s; }
+.top nav a:not(.button):hover, .top nav a[aria-current] { color: var(--ink); }
+.top nav .button { margin-left: 10px; }
+.menu { display: none; padding: 9px 14px; font-size: 15px; background: none; border: 1px solid var(--edge); border-radius: 8px; }
+
+.foot { border-top: 1px solid var(--line); padding: 56px 0 64px; }
+.foot-in { max-width: 1240px; margin: 0 auto; padding: 0 var(--gutter); display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: 40px 32px; }
+.foot-about p { max-width: 30em; margin: 14px 0 0; color: var(--soft); font-size: 15px; }
+.foot h2 { font-size: 15px; letter-spacing: 0; margin-bottom: 8px; }
+.foot nav a { display: block; width: fit-content; padding: 5px 0; color: var(--soft); font-size: 15px; text-decoration: none; }
+.foot nav a:hover, .foot nav a[aria-current] { color: var(--ink); text-decoration: underline; }
+
+/* A window bar and code, for the demos. */
+.bar { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 8px 16px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.bar .end { margin-left: auto; color: var(--soft); }
+.tag { font-size: 13px; } .tag.easy { color: var(--easy); }
+.code { margin: 0; padding: 18px 20px; overflow-x: auto; font: 400 13.5px/1.75 var(--mono); tab-size: 2; }
+.code code { font-size: 1em; overflow-wrap: normal; }
+.code u { text-decoration: none; color: var(--cf); } .code s { text-decoration: none; color: var(--lc); }
+
+/* Progress as a row of heatmap cells, as in the extension. --part is the share that is done. */
+.meter { display: block; height: 10px; background: var(--h0); -webkit-mask: var(--cells); mask: var(--cells); --cells: repeating-linear-gradient(90deg, #000 0 10px, transparent 10px 13px); }
+.meter i { display: block; height: 100%; width: calc(var(--part, .966) * 100%); background: var(--h3); transition: width .6s var(--ease); }
+.meter.full i { width: 100%; background: var(--h4); } .meter.most i { width: 98%; } .meter.part i { width: 37.4%; }
+
+@media (max-width: 900px) {
+  .js .menu { display: block; }
+  .js .top nav { display: none; position: absolute; left: 0; right: 0; top: 100%; padding: 8px var(--gutter) 24px; flex-direction: column; align-items: stretch; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .js .top.open nav { display: flex; }
+  .js .top nav a:not(.button) { padding: 13px 0; font-size: 18px; border-bottom: 1px solid var(--line); border-radius: 0; }
+  .js .top nav .button { margin: 18px 0 0; padding: 14px; font-size: 16px; }
+  html:not(.js) .top-in, html:not(.js) .top nav { flex-wrap: wrap; }
+  .foot-in { grid-template-columns: repeat(3, minmax(0, 1fr)); } .foot-about { grid-column: 1 / -1; }
+}
+@media (max-width: 520px) { .foot-in { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
