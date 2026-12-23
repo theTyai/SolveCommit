@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.1 (23 December 2026)
+
+Changed
+- A new solve is committed as soon as it is read, in a commit of its own.
+- Older solves, such as an import, go up with at most 5 problems per commit. Before, it was 50.
+
+Fixed
+- A large import could stop because GitHub timed out. If GitHub is slow, the push is now made smaller and tried again.
+- Files that are already on GitHub with the same content are not committed again.
+
 ## 1.3.0 (23 December 2026)
 
 Changed

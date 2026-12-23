@@ -95,10 +95,11 @@ $("button", box).onclick = async (e) => {
     put(128);
   }
   target.disabled = true;
-  // The extension brings a big import in batches of 50.
-  for (const n of [178, 228, 278, 328, 342]) {
+  // The extension brings older solves in at most 5 at a time.
+  for (let n = 133; n < 347; n += 5) {
+    n = Math.min(n, 342);
     $(".fine", box).textContent = `Pushing ${n - 128} of 214 to GitHub`;
-    await wait(650);
+    await wait(90);
     put(n);
   }
   $(".fine", box).textContent = "Nothing left to import";
