@@ -1,19 +1,49 @@
-<div class="text">
-<h1>Questions</h1>
-<h2>When does it sync?</h2>
-<p>After each submission, every 30 minutes, and when the browser starts. The browser has to be open.</p>
-<h2>A solve is missing. What now?</h2>
-<p>Open the popup and press <b>Sync now</b>. If something went wrong, it says what, with a button that fixes it. Solves from a contest that is still running wait until it ends.</p>
-<h2>Does it save every attempt?</h2>
-<p>No, only your latest accepted solution to each problem. Solving a problem again replaces the file, and git keeps the older one.</p>
-<h2>Who can see my solutions?</h2>
-<p>Anyone, if the repo is public. For a private repo, connect with a token.</p>
-<h2>Who gets my GitHub token?</h2>
-<p>Only GitHub. It is stored in your browser. <b>Disconnect</b> on the setup page deletes it from there.</p>
-<h2>What does it cost?</h2>
-<p>Nothing. GitHub is free for this, and so is a Vercel account for the site.</p>
-<h2>Does the site show Codeforces and CodeChef?</h2>
-<p>Yes. One heatmap counts all three, and you can pick one platform to look at. Codeforces and CodeChef problems show their rating.</p>
-<h2>How do I remove it?</h2>
-<p>Remove it on your browser's extensions page. That also deletes its settings and token. Your repo stays as it is.</p>
+<div class="wrap doc-head"><h1>Questions</h1><p class="lead">Can't find yours? <a href="https://github.com/{{statsRepo}}/issues">Ask on GitHub</a>.</p></div>
+<div class="wrap faq" id="faq">
+<div class="find"><label for="q" class="hide">Search the questions</label><input id="q" type="search" placeholder="Search, for example: private repo" autocomplete="off" /><div class="filters" role="group" aria-label="Topic"></div></div>
+<p class="fine" id="faq-count" role="status"></p>
+
+<section data-topic="Installation"><h2>Installation</h2>
+<details><summary>Which browsers does it work in?</summary><p>It is built for Firefox 140 or newer, and for Chrome, Edge and Brave. The <a href="/guide#install">setup guide</a> shows where to get it.</p></details>
+<details><summary>Why is it called GrindStuck Sync in my browser?</summary><p>That is the extension's full name. GrindSync is short for it, and the name of the project on GitHub. GrindStuck, without Sync, is the portfolio site that shows your solutions.</p></details>
+<details><summary>What does it cost?</summary><p>Nothing. GitHub is free for this, and so is a Vercel account for the portfolio.</p></details>
+<details><summary>How do I remove it?</summary><p>Remove it on your browser's extensions page. That also deletes its settings and token. Your repo stays as it is.</p></details>
+</section>
+
+<section data-topic="GitHub"><h2>GitHub</h2>
+<details><summary>Can I use a private repo?</summary><p>Yes, with a token instead of Connect GitHub. Open <b>Advanced</b> in the first setup step. A token can be limited to that one repo.</p></details>
+<details><summary>Can I use a repo that already has other things in it?</summary><p>Yes. It writes the folders <code>leetcode</code>, <code>codeforces</code> and <code>codechef</code>, and <code>site</code> if you add the portfolio. Nothing else is touched.</p></details>
+<details><summary>What does a commit look like?</summary><p>One commit per problem, named after it and dated when you solved it. A large import goes up in batches of up to 50 problems per commit.</p></details>
+<details><summary>What if I delete a folder in my repo?</summary><p>It is pushed again on the next sync, because the repo is compared with your history.</p></details>
+</section>
+
+<section data-topic="Synchronization"><h2>Synchronization</h2>
+<details><summary>When does it sync?</summary><p>After each submission, every 30 minutes, and when the browser starts. The browser has to be open.</p></details>
+<details><summary>Does it save every attempt?</summary><p>No, only your latest accepted solution to each problem. Solving a problem again replaces the file, and git keeps the older one.</p></details>
+<details><summary>What about problems I solved before installing it?</summary><p>They wait until you press <b>Import</b>, on the setup page or in the popup.</p></details>
+<details><summary>What happens during a contest?</summary><p>Solves from a contest that is still running wait until it ends, so your code doesn't become public too early.</p></details>
+</section>
+
+<section data-topic="Platforms"><h2>Platforms</h2>
+<details><summary>Why does Codeforces need an API key?</summary><p>Codeforces only shares your code with a key of your own. You make one at <a href="https://codeforces.com/settings/api">codeforces.com/settings/api</a>. The key's secret is never sent: it signs the requests on your computer.</p></details>
+<details><summary>Why is CodeChef experimental?</summary><p>CodeChef has no official way to read your solutions, so the extension reads the same addresses CodeChef's own pages use. If CodeChef changes them, it can stop working until the extension is updated.</p></details>
+<details><summary>Does the portfolio show Codeforces and CodeChef?</summary><p>Yes. One heatmap counts all three, and you can pick one platform to look at. Codeforces and CodeChef problems show their rating.</p></details>
+<details><summary>Are Codeforces gym problems saved?</summary><p>No. They are often private, so they are left out.</p></details>
+</section>
+
+<section data-topic="Privacy"><h2>Privacy</h2>
+<details><summary>Who can see my solutions?</summary><p>Anyone, if the repo is public. For a private repo, connect with a token.</p></details>
+<details><summary>Who gets my GitHub token?</summary><p>Only GitHub. It is stored in your browser. <b>Disconnect</b> on the setup page deletes it from there.</p></details>
+<details><summary>How do I take back access on GitHub?</summary><p>For Connect GitHub, at <a href="https://github.com/settings/applications">github.com/settings/applications</a>. For a token, at <a href="https://github.com/settings/personal-access-tokens">github.com/settings/personal-access-tokens</a>.</p></details>
+<details><summary>Is there a GrindSync server?</summary><p>No. The extension runs in your browser and talks to GitHub and the platforms you switch on. The <a href="/privacy">privacy policy</a> lists everything it reads.</p></details>
+</section>
+
+<section data-topic="Troubleshooting"><h2>Troubleshooting</h2>
+<details><summary>A solve is missing. What now?</summary><p>Open the popup and press <b>Sync now</b>. If something went wrong, it says what, and often has a button that helps. Solves from a contest that is still running wait until it ends.</p></details>
+<details><summary>It says I'm signed in with another account.</summary><p>Your record belongs to one account per platform. Sign in with that account again, or press <b>Save</b> under Pick your platforms to switch to the new one.</p></details>
+<details><summary>GitHub no longer accepts the sign-in.</summary><p>Press <b>Reconnect GitHub</b> in the popup and connect again. What you solved in the meantime is picked up.</p></details>
+<details><summary>It says a platform asked to slow down.</summary><p>Nothing is broken. It waits as long as it is asked to, then continues by itself.</p></details>
+<details><summary>Every solve is pushed twice.</summary><p>LeetHub is probably still installed. Turn it off.</p></details>
+</section>
+<p id="faq-none" hidden>Nothing matches. Try another word, or <a href="https://github.com/{{statsRepo}}/issues">ask on GitHub</a>.</p>
 </div>

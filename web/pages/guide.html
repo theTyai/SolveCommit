@@ -1,30 +1,48 @@
-<div class="text">
-<h1>Setup guide</h1>
-<p>The setup page opens after installing. To open it later, press the extension's icon, then Settings.</p>
-<h2>1. Connect GitHub</h2>
-<p>Press <b>Connect GitHub</b>. You get a short code: enter it on the GitHub page that opens, and approve. This reaches your public repos.</p>
-<p>For a private repo, or to allow one repo only, open <b>Advanced</b> and paste a token instead:</p>
-<ol>
-<li>Follow the link on the setup page. GitHub opens its token form with the name and permission filled in.</li>
-<li>Under Repository access, choose <b>Only select repositories</b> and pick the repo for your solutions.</li>
-<li>Generate the token, copy it, and paste it on the setup page.</li>
-</ol>
-<h2>2. Choose your repo</h2>
-<p>Any repo you can write to. Solutions go into the folders <code>leetcode</code>, <code>codeforces</code> and <code>codechef</code>, and nothing else in it is touched. If the repo is empty, it gets a README first.</p>
-<h2>3. Pick your platforms</h2>
-<ul>
-<li><b>LeetCode</b> uses your sign-in in this browser.</li>
-<li><b>Codeforces</b> needs your handle and an API key of your own, made at <a href="https://codeforces.com/settings/api">codeforces.com/settings/api</a>. It only shares your code with one.</li>
-<li><b>CodeChef</b> is experimental. It uses your username and your sign-in in this browser.</li>
-</ul>
-<h2>4. Import your history</h2>
-<p>New solves are saved from now on. Older ones wait until you press <b>Import</b>.</p>
-<h2 id="site">Your site (optional)</h2>
-<p>Below the four steps, open <b>Your site</b> and press <b>Add the GrindStuck site</b>. It copies the site into the <code>site</code> folder of your repo, and asks first if there is one. Then put it online:</p>
-<ol>
-<li>Open <a href="https://vercel.com/new">vercel.com/new</a>, sign in with GitHub and import your repo.</li>
-<li>Set Root Directory to <code>site</code>. Leave the other settings as they are.</li>
-<li>Press <b>Deploy</b>, then enter the address on the setup page. The popup links to it.</li>
-</ol>
-<p>From then on the site updates with every solution.</p>
+<div class="wrap doc-head"><h1>Set up GrindSync</h1><p class="lead">Install it, then four short steps in the extension. This page shows each one, what you should see, and what to do if you don't.</p></div>
+<div class="wrap guide">
+<nav class="rail" aria-label="Steps"><ol id="rail"><li><a href="#install">Install</a></li><li><a href="#connect">Connect GitHub</a></li><li><a href="#choose">Choose your repo</a></li><li><a href="#platforms">Pick your platforms</a></li><li><a href="#history">Import your history</a></li><li class="extra"><a href="#site">Add your portfolio</a></li></ol><p class="fine" id="rail-note" role="status"></p></nav>
+<div class="steps">
+
+<section class="step" id="install">
+<div class="step-text"><h2>Install the extension</h2>
+{{install}}
+<p>In your browser it is called <b>GrindStuck Sync</b>. The setup page opens by itself after installing. To open it later, press the extension's icon, then <b>Settings</b>.</p>
+<details><summary>Try it before it is in the stores</summary><p>You need Node.js 22 or newer. <a href="https://github.com/{{statsRepo}}">Get the code from GitHub</a>, open a terminal in its <code>extension</code> folder and run:</p><pre class="code"><code>npm ci
+npm run build</code></pre><p>In Firefox, open <code>about:debugging#/runtime/this-firefox</code>, press <b>Load Temporary Add-on</b> and choose <code>build/firefox-mv3/manifest.json</code>. Firefox removes it again when it closes.</p><p>In Chrome, Edge or Brave, open the extensions page, turn on <b>Developer mode</b>, press <b>Load unpacked</b> and choose <code>build/chrome-mv3</code>.</p></details></div>
+</section>
+
+<section class="step" id="connect">
+<div class="step-text"><h2>Connect GitHub</h2><p>Press <b>Connect GitHub</b>. You get a short code. Press <b>Copy code and open GitHub</b>, paste it on the page that opens, and approve.</p><p class="expect"><b>You should see</b> Connected as, with your GitHub name. The next step opens by itself.</p>
+<details><summary>For a private repo, or one repo only: use a token</summary><p>Connect GitHub reaches all your public repos. To allow less, or a private repo, open <b>Advanced</b> and paste a token instead:</p><ol><li>Follow the link on the setup page. GitHub opens its token form with the name and permission filled in.</li><li>Under Repository access, choose <b>Only select repositories</b> and pick the repo for your solutions.</li><li>Generate the token, copy it, and paste it on the setup page.</li></ol></details>
+<details><summary>The code ran out, or nothing happens</summary><p>A code lasts about 15 minutes. Press <b>Connect GitHub</b> for a new one, and keep the setup page open while you approve. If the browser asks for access to github.com, choose Allow: the sign-in needs it.</p></details></div>
+<div class="shot" role="img" aria-label="The setup page showing the code WDJB-MJHT and a button to copy it and open GitHub"><p class="shot-head"><i></i><b>Connect GitHub</b></p><p class="soft">Your code</p><p class="big-code">WDJB-MJHT</p><p class="soft">Enter this code on GitHub and approve. This page notices by itself.</p><p><span class="fake main">Copy code and open GitHub</span> <span class="fake">Cancel</span></p><p class="soft">Waiting for you to approve on GitHub…</p></div>
+</section>
+
+<section class="step" id="choose">
+<div class="step-text"><h2>Choose your repo</h2><p>Pick any repo you can write to. Solutions go into the folders <code>leetcode</code>, <code>codeforces</code> and <code>codechef</code>, and nothing else in it is touched. An empty repo gets a README first.</p><p>No repo yet? The link under the field makes one on GitHub.</p><p class="expect"><b>You should see</b> your repo's name next to the step.</p>
+<details><summary>It says it can't see or write to the repo</summary><p>Check the name: it is <code>owner/name</code>, as in the address on GitHub. A private repo needs a token. If you use a token, make sure it includes this repo, with Contents set to Read and write.</p></details>
+<details><summary>Changing the repo later</summary><p>Choose another one in the same place. That starts a fresh record there, and the old repo stays as it is.</p></details></div>
+<div class="shot" role="img" aria-label="The repo field with your-name/solutions filled in"><p class="shot-head"><i></i><b>Choose your repo</b></p><p>Repo</p><p class="soft">Owner and name, as in its GitHub address.</p><p class="field">your-name/solutions</p><p class="soft"><u>No repo yet? Make one on GitHub</u></p><p><span class="fake main">Use this repo</span></p></div>
+</section>
+
+<section class="step" id="platforms">
+<div class="step-text"><h2>Pick your platforms</h2><p>Switch on the ones you use. Your browser asks for access to Codeforces and CodeChef when you do.</p><ul><li><b>LeetCode</b> uses your sign-in in this browser.</li><li><b>Codeforces</b> needs your handle and an API key of your own, made at <a href="https://codeforces.com/settings/api">codeforces.com/settings/api</a>. It only shares your code with one.</li><li><b>CodeChef</b> is experimental. It uses your username and your sign-in in this browser.</li></ul><p class="expect"><b>You should see</b> the platforms you picked next to the step, and syncing starts.</p>
+<details><summary>It asks me to sign in</summary><p>Sign in to that platform in the same browser, then press <b>Sync now</b> in the popup. Nothing is lost: missed solves are picked up after that.</p></details>
+<details><summary>CodeChef asks to slow down</summary><p>CodeChef limits how fast it can be read. The extension waits and carries on by itself.</p></details></div>
+<div class="shot" role="img" aria-label="The platform list with LeetCode and Codeforces switched on"><p class="shot-head"><i></i><b>Pick your platforms</b></p><p class="check on">LeetCode</p><p class="check on">Codeforces</p><p class="under">Codeforces handle</p><p class="under field">your-handle</p><p class="under">API key</p><p class="under field">••••••••••••</p><p class="check">CodeChef <small>experimental</small></p><p><span class="fake main">Save and start syncing</span></p></div>
+</section>
+
+<section class="step" id="history">
+<div class="step-text"><h2>Import your history</h2><p>New solves are saved from now on. Older ones wait until you press <b>Import</b>. You get one folder per problem, with your latest accepted solution.</p><p>You can close the page. It carries on in the background, and the toolbar icon shows how many are left.</p><p class="expect"><b>You should see</b> the bar fill up, then Nothing left to import.</p>
+<details><summary>It stopped halfway</summary><p>Open the popup and press <b>Sync now</b>. It continues from where it was.</p></details>
+<details><summary>I used LeetHub before</summary><p>Turn LeetHub off, or both will push every solve. Folders LeetHub made count as saved until you solve the problem again.</p></details></div>
+<div class="shot" role="img" aria-label="LeetCode with 128 of 342 problems on GitHub, and a button to import 214 problems"><p class="shot-head"><i></i><b>Import your history</b></p><p>LeetCode: 128 of 342 on GitHub</p><i class="meter part"><i></i></i><p><span class="fake main">Import 214 problems</span></p><p class="soft">Codeforces: 117 of 117 on GitHub</p><i class="meter full"><i></i></i></div>
+</section>
+
+<section class="step" id="site">
+<div class="step-text"><h2>Add your portfolio <small>optional</small></h2><p>Below the four steps, open <b>Your site</b> and press <b>Add the GrindStuck site</b>. It copies the site into the <code>site</code> folder of your repo, and asks first if there is one. Then put it online:</p><ol><li>Open <a href="https://vercel.com/new">vercel.com/new</a>, sign in with GitHub and import your repo.</li><li>Set Root Directory to <code>site</code>. Leave the other settings as they are.</li><li>Press <b>Deploy</b>, then enter the address on the setup page. The popup links to it.</li></ol><p class="expect"><b>You should see</b> your own heatmap at that address. It updates with every solution.</p>
+<details><summary>The site says there are no solutions yet</summary><p>Import your history first. If your repo already has solutions, check that <b>Include files outside the root directory in the Build Step</b> is on in Vercel, as it is by default.</p></details></div>
+<div class="shot" role="img" aria-label="Vercel's import form with Root Directory set to site"><p class="shot-head"><b>Vercel: New Project</b></p><p>Import</p><p class="field">your-name/solutions</p><p>Root Directory</p><p class="field">site</p><p><span class="fake main">Deploy</span></p></div>
+</section>
+</div>
 </div>
