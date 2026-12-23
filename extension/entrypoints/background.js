@@ -1,0 +1,299 @@
+import { browser } from 'wxt/browser';
+import { CodeChef } from '../lib/codechef';
+import { Codeforces } from '../lib/codeforces';
+import { CONTEST_PAGE_HOLD, contestSlugFromUrl } from '../lib/contest';
+import { GitHub } from '../lib/github';
+import { LeetCode } from '../lib/leetcode';
+import { log } from '../lib/log';
+import { migrateConfig } from '../lib/migrate';
+import * as store from '../lib/store';
+import { emptyState } from '../lib/state';
+import { strings } from '../lib/strings';
+import { runSync, sameTarget } from '../lib/sync';
+import { platformView } from '../lib/views';
+
+const now = () => Math.floor(Date.now() / 1000);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const web = (...args) => fetch(...args);
+
+export default defineBackground(() => {
+  let current = null;
+  let again = false;
+  let hint;
+  /** The platform being synced right now: { site, config, state, stopped }. */
+  let run = null;
+
+  /** Only one sync runs at a time. A request that arrives during one triggers another right after it. */
+  function sync() {
+    if (current) {
+      again = true;
+      return current;
+    }
+    // Firefox stops an idle background page after about 30 seconds, and waiting on the
+    // network does not count as busy. Any extension call does, so one runs every 20 seconds.
+    const keepAlive = setInterval(() => {
+      void browser.runtime.getPlatformInfo();
+      // Waiting out a "slow down" can take minutes. This sign of life keeps the popup from calling it stopped.
+      if (run?.state.running) {
+        run.state.heartbeat = now();
+        void saveRecord(run.site, run.state);
+      }
+    }, 20_000);
+    current = (async () => {
+      do {
+        again = false;
+        try {
+          await once();
+        } catch (e) {
+          await report(e, null);
+        }
+      } while (again);
+    })().finally(() => {
+      clearInterval(keepAlive);
+      current = null;
+    });
+    return current;
+  }
+
+  const loadRecord = (site) => (site ? store.loadSiteState(site) : store.loadState());
+  const saveRecord = (site, state) => (site ? store.saveSiteState(site, state) : store.saveState(state));
+
+  /** Something broke outside the sync itself. It goes to the popup, never only to a console nobody reads. Returns when to try again. */
+  async function report(e, site) {
+    log(e);
+    const state = await loadRecord(site);
+    const message = e?.message || String(e);
+    state.running = false;
+    state.error = {
+      kind: 'other',
+      message: strings.errors.unexpected(message),
+      tries: (state.error?.tries ?? 0) + 1,
+      nextAt: now() + 60,
+      step: state.step || strings.sync.starting,
+      at: now(),
+    };
+    await saveRecord(site, state);
+    await badge();
+    await wakeAt(now() + 60);
+    return now() + 60;
+  }
+
+  /** One pass over every site that is switched on. Each has its own record, so one failing never holds up the others. */
+  async function once() {
+    const config = await store.loadConfig();
+    if (!store.isReady(config)) return badge();
+    // If the browser puts us to sleep halfway through, this brings us back.
+    await browser.alarms.create('resume', { delayInMinutes: 1, periodInMinutes: 1 });
+    const wakes = [];
+    const sites = [...(store.leetcodeOn(config) ? [null] : []), ...store.OTHER_SITES.filter((s) => store.siteOn(config, s))];
+    for (const site of sites) {
+      // Settings may have been saved while the platform before this one was syncing.
+      const latest = await store.loadConfig();
+      if (!store.isReady(latest)) break;
+      if (!(site ? store.siteOn(latest, site) : store.leetcodeOn(latest))) continue;
+      try {
+        wakes.push(await runSite(latest, site));
+      } catch (e) {
+        wakes.push(await report(e, site));
+      }
+      const { stopped } = run ?? {};
+      run = null;
+      // The page that changed the settings starts the next sync itself, once the records are ready for it.
+      if (stopped) break;
+    }
+    await browser.alarms.clear('resume');
+    const next = wakes.filter(Boolean).sort((a, b) => a - b)[0];
+    if (next) await wakeAt(next);
+    await badge();
+  }
+
+  /** Syncs LeetCode (site null) or one of the other sites. Returns when to look again, or 0. */
+  async function runSite(config, site) {
+    const state = await loadRecord(site);
+    if (state.error?.kind === 'rate' && state.error.nextAt > now()) return state.error.nextAt;
+    const conf = site ? config[site] : config;
+    const mine = (run = { site, config, state, stopped: false });
+    // Not one more request once the person has disconnected or chosen another repo.
+    const ask = (...args) => (mine.stopped ? Promise.reject(new Error('stopped')) : web(...args));
+    let src;
+    if (!site) {
+      await allowLeetCodeRequests();
+      src = new LeetCode(ask, now);
+    } else if (site === 'codeforces') src = new Codeforces(ask, now, conf, sleep);
+    else src = new CodeChef(ask, now, conf, sleep);
+    // A site's own import date and account, with the repo settings shared by all.
+    const siteConfig = site
+      ? { repo: config.repo, token: config.token, timeZone: config.timeZone, importSince: conf.importSince ?? 0, username: conf.username }
+      : config;
+    let lastStep = '';
+    const hub = new GitHub(ask, now, config.repo, config.token, config.auth?.kind);
+    const next = await runSync({
+      src,
+      hub,
+      stopped: () => mine.stopped,
+      config: siteConfig,
+      state,
+      holds: site ? state.holds : await store.loadHolds(),
+      save: async () => {
+        if (state.step !== lastStep) log(src.name ?? 'LeetCode', (lastStep = state.step));
+        await saveRecord(site, state);
+        await badge();
+      },
+      // Only the username is ours to write. The settings page may have changed the rest meanwhile.
+      saveConfig: async () => {
+        const latest = await store.loadConfig();
+        if (!latest || mine.stopped) return;
+        if (!site) await store.saveConfig({ ...latest, username: siteConfig.username });
+        else if (latest[site]) await store.saveConfig({ ...latest, [site]: { ...latest[site], username: siteConfig.username } });
+      },
+      now,
+      sleep,
+    });
+    // The repo was renamed on GitHub: follow it.
+    if (hub.repo !== config.repo && !mine.stopped) {
+      await store.updateConfig((latest) => (latest.repo === config.repo ? { repo: hub.repo } : {}));
+    }
+    if (state.error) log(src.name ?? 'LeetCode', 'stopped while:', state.error.step, '-', state.error.message);
+    return next;
+  }
+
+  const wakeAt = (ts) => browser.alarms.create('wake', { when: Math.max(ts, now() + 5) * 1000 });
+
+  /** "!" when only the person can fix something, else how many problems still have to be pushed. */
+  async function badge() {
+    const config = await store.loadConfig();
+    let text = '';
+    if (!store.isReady(config)) text = '!';
+    else {
+      const views = (await store.loadPlatforms(config)).map((p) => platformView(p.site, p.state, { ...p, now: now(), clock: String }));
+      const missing = views.reduce((n, v) => n + v.counts.waiting + v.counts.failed, 0);
+      if (views.some((v) => v.tone === 'bad' && v.errorKind && v.errorKind !== 'network')) text = '!';
+      else if (missing) text = String(missing);
+    }
+    await browser.action.setBadgeBackgroundColor({ color: text === '!' ? '#f63737' : '#2c2c2c' });
+    await browser.action.setBadgeTextColor?.({ color: '#ffffff' });
+    await browser.action.setBadgeText({ text });
+  }
+
+  /** LeetCode only answers requests that come from its own site, so ours are labelled that way. */
+  async function allowLeetCodeRequests() {
+    const self = new URL(browser.runtime.getURL('/popup.html')).hostname;
+    const set = (header, value) => ({ header, operation: 'set', value });
+    await browser.declarativeNetRequest.updateSessionRules({
+      removeRuleIds: [1],
+      addRules: [
+        {
+          id: 1,
+          condition: { urlFilter: '|https://leetcode.com/graphql', initiatorDomains: [self], resourceTypes: ['xmlhttprequest'] },
+          action: {
+            type: 'modifyHeaders',
+            requestHeaders: [set('origin', 'https://leetcode.com'), set('referer', 'https://leetcode.com/')],
+          },
+        },
+      ],
+    });
+  }
+
+  // --- What starts a sync ---
+
+  // 1. A submission, seen on the network. This works on every LeetCode page, and
+  //    it is only a nudge: the real answer always comes from the history.
+  browser.webRequest.onCompleted.addListener(
+    (details) => {
+      const judged = /\/submissions\/detail\/\d+\//.test(details.url);
+      const submitted = /\/submit\/?(\?|$)/.test(details.url);
+      if (!judged && !submitted) return;
+      const contestSlug = contestSlugFromUrl(details.url);
+      void (async () => {
+        if (contestSlug) {
+          const holds = await store.loadHolds();
+          for (const [slug, until] of Object.entries(holds)) if (until < now()) delete holds[slug];
+          holds[contestSlug] = now() + CONTEST_PAGE_HOLD;
+          await store.saveHolds(holds);
+        }
+        await browser.alarms.create('hint', { delayInMinutes: 0.5 });
+      })();
+      clearTimeout(hint);
+      hint = setTimeout(() => void sync(), 2500);
+    },
+    { urls: ['https://leetcode.com/*/submit*', 'https://leetcode.com/submissions/detail/*'] },
+  );
+
+  // A submission on Codeforces or CodeChef. Judging takes a while there, so look twice.
+  // These only fire once the person has switched the site on and allowed access to it.
+  browser.webRequest.onCompleted.addListener(
+    (details) => {
+      if (details.method !== 'POST') return;
+      void browser.alarms.create('hint', { delayInMinutes: 0.5 });
+      void browser.alarms.create('hint-late', { delayInMinutes: 2 });
+    },
+    { urls: ['https://codeforces.com/*submit*', 'https://www.codechef.com/api/ide/submit*', 'https://www.codechef.com/*submit*'] },
+  );
+
+  // 2. Every 30 minutes, plus any wake-up we asked for.
+  browser.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === 'resume' && current) return; // still going, nothing to resume
+    void sync();
+  });
+
+  // 3. The browser starting, or the extension being installed or updated.
+  browser.runtime.onStartup.addListener(() => void start());
+  browser.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
+    void (async () => {
+      if (reason === 'update' && previousVersion !== browser.runtime.getManifest().version) {
+        await store.saveNews(browser.runtime.getManifest().version);
+        // Settings from 1.0 and 1.1 are written back in the new shape once. Reading them works either way.
+        if (await store.loadConfig()) await store.updateConfig({});
+      }
+      await start();
+    })();
+    if (reason === 'install') void browser.tabs.create({ url: browser.runtime.getURL('/setup.html') });
+  });
+
+  // Disconnecting, or choosing another repo or account, stops a sync that is still working with the old settings.
+  browser.storage.onChanged.addListener((changes) => {
+    if (run && changes.config && !sameTarget(run.config, migrateConfig(changes.config.newValue), run.site)) run.stopped = true;
+  });
+
+  // 4. The buttons.
+  browser.runtime.onMessage.addListener((message) => {
+    void (async () => {
+      if (message.type === 'import') {
+        await store.updateConfig((config) => {
+          const change = {};
+          if (!message.site || message.site === 'leetcode' || message.site === 'all') change.importSince = 0;
+          for (const site of store.OTHER_SITES) {
+            if (config[site] && (message.site === site || message.site === 'all')) change[site] = { ...config[site], importSince: 0 };
+          }
+          return change;
+        });
+      }
+      if (message.type === 'configured') {
+        await current;
+        // A platform with another account, or in another repo, starts its record again. What was read about problems stays true.
+        for (const site of message.reset ?? []) {
+          if (site === 'leetcode') await store.saveState({ ...emptyState(), questions: (await store.loadState()).questions });
+          else await store.saveSiteState(site, { ...emptyState(), holds: {} });
+        }
+      }
+      // Pressing a button retries failed solves and stopped platforms straight away.
+      if (!current) {
+        const retry = (state) => {
+          for (const f of Object.values(state.failures)) f.nextAt = 0;
+          // New settings may be the very fix. A site that asked us to slow down still gets its rest.
+          if (message.type === 'configured' && state.error?.kind !== 'rate') state.error = null;
+          return state;
+        };
+        await store.saveState(retry(await store.loadState()));
+        for (const site of store.OTHER_SITES)
+          if (store.siteOn(await store.loadConfig(), site)) await store.saveSiteState(site, retry(await store.loadSiteState(site)));
+      }
+      await start();
+    })();
+  });
+
+  async function start() {
+    await browser.alarms.create('regular', { delayInMinutes: 30, periodInMinutes: 30 });
+    await sync();
+  }
+});
