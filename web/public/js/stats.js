@@ -2,31 +2,17 @@
 const HOUR = 3_600_000;
 
 /** GitHub gives a count of contributors only as the number of the last page, one contributor to a page. */
-export const lastPage = (link) =>
-  Number(/[?&]page=(\d+)[^>]*>; rel="last"/.exec(link ?? "")?.[1] ?? 0);
+export const lastPage = (link) => Number(/[?&]page=(\d+)[^>]*>; rel="last"/.exec(link ?? "")?.[1] ?? 0);
 
 async function ask(repo, fetch) {
   const get = (path) => fetch(`https://api.github.com/repos/${repo}${path}`);
-  const [about, people, release] = await Promise.all([
-    get(""),
-    get("/contributors?per_page=1"),
-    get("/releases/latest"),
-  ]);
+  const [about, people, release] = await Promise.all([get(""), get("/contributors?per_page=1"), get("/releases/latest")]);
   // A repo without releases answers 404. Anything else that fails means: use the last numbers.
-  const failed = [about, people, release].find(
-    (r) => !r.ok && !(r === release && r.status === 404),
-  );
+  const failed = [about, people, release].find((r) => !r.ok && !(r === release && r.status === 404));
   if (failed) throw new Error(`GitHub answered ${failed.status}`);
-  const {
-    stargazers_count: stars,
-    forks_count: forks,
-    open_issues_count: open,
-  } = await about.json();
+  const { stargazers_count: stars, forks_count: forks, open_issues_count: open } = await about.json();
   // An empty repo answers 204, without a list.
-  const contributors =
-    people.status === 200
-      ? lastPage(people.headers.get("link")) || (await people.json()).length
-      : null;
+  const contributors = people.status === 200 ? lastPage(people.headers.get("link")) || (await people.json()).length : null;
   return {
     stars,
     forks,
@@ -70,13 +56,9 @@ export function show(list, { stars, forks, open, contributors, release }) {
   ].filter(([, value]) => value !== null && value !== undefined);
   for (const [name, value] of rows) {
     const row = document.createElement("div");
-    const [term, number] = [
-      document.createElement("dt"),
-      document.createElement("dd"),
-    ];
+    const [term, number] = [document.createElement("dt"), document.createElement("dd")];
     term.textContent = name;
-    number.textContent =
-      typeof value === "number" ? value.toLocaleString("en") : value;
+    number.textContent = typeof value === "number" ? value.toLocaleString("en") : value;
     row.append(term, number);
     list.append(row);
   }

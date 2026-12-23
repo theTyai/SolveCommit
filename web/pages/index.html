@@ -1,72 +1,172 @@
-<section class="hero">
-<div>
-<h1>Solve it once. It's on your GitHub.</h1>
-<p class="lead">GrindStuck Sync is a browser extension that saves your latest accepted solution to every LeetCode, Codeforces and CodeChef problem to a repo of your own.</p>
-<div class="row">
-{{#if firefoxUrl}}<a class="button main" data-for="firefox" href="{{firefoxUrl}}">Add to Firefox</a>{{else}}<span class="button soon">Firefox: coming soon</span>{{/if}}
-{{#if chromeUrl}}<a class="button main" data-for="chrome" href="{{chromeUrl}}">Add to Chrome</a>{{else}}<span class="button soon">Chrome Web Store: coming soon</span>{{/if}}
+<section class="hero wrap">
+<div class="hero-text">
+<h1>You solve the problems. We build your portfolio.</h1>
+<p class="lead">Automatically sync your accepted coding solutions to GitHub and turn your problem-solving journey into a portfolio you can actually showcase.</p>
+<div class="row"><a class="button main" href="/guide#install">Get started</a><a class="button" href="#product">Explore the demo</a></div>
+<p class="fine">Free and open source, for Firefox, Chrome, Edge and Brave.</p>
+<ul class="chips" aria-label="Supported platforms"><li class="lc">LeetCode</li><li class="cf">Codeforces</li><li class="cc">CodeChef <small>experimental</small></li></ul>
 </div>
-<p class="soft">Free and open source. <a href="https://grind-stuck.vercel.app">See a site made with it</a>.</p>
-</div>
-<img src="/popup.png" width="360" height="{{popupHeight}}" alt="The extension's popup, with example data: LeetCode 341 of 341, Codeforces 117 of 117 and CodeChef 58 of 60 problems saved, and the last pushed problems below." />
-</section>
-
-<section>
-<h2>How it works</h2>
-<ol class="flow">
-<li>
-<div class="scene" aria-hidden="true"><b class="ok">Accepted</b><span>746. Min Cost Climbing Stairs</span><span class="dim">C++, 3 ms</span></div>
-<h3>You solve a problem</h3>
-<p>On LeetCode, Codeforces or CodeChef, the way you always do.</p>
-</li>
-<li>
-<div class="scene" aria-hidden="true"><span>LeetCode</span><i class="bar"></i><span class="dim">341 of 341</span></div>
-<h3>The extension notices</h3>
-<p>It compares your history with your repo and pushes what is missing.</p>
-</li>
-<li>
-<div class="scene" aria-hidden="true"><span>0746-min-cost-…/</span><span class="in">solution.cpp</span><span class="in">meta.json</span><span class="in">README.md</span></div>
-<h3>Your repo has it</h3>
-<p>One folder per problem, in one commit dated when you solved it.</p>
-</li>
-<li>
-<div class="scene" aria-hidden="true"><div class="map"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-<h3>Your site shows it</h3>
-<p>Optional: a heatmap, streaks and topics, on your own Vercel account.</p>
-</li>
-</ol>
-<p><a href="/guide">Read the setup guide</a></p>
-</section>
-
-<section>
-<h2>Made to not miss a solve</h2>
-<ul>
-<li>It checks after each submission, every 30 minutes, and when the browser starts. A solve it misses is picked up later.</li>
-<li>Older solves come in when you ask for them.</li>
-<li>Solves from a contest that is still running wait until it ends.</li>
-<li>Each problem keeps its title, difficulty, topics, language, runtime, memory and solve times.</li>
+<div class="hero-demo">
+<div class="popup" id="popup" role="group" aria-label="Demo of the extension's popup">
+<div class="pp-head"><span class="pp-brand">GrindStuck</span><a class="pp-button" href="#product">View my site</a></div>
+<div class="pp-main">
+<p class="pp-overall" role="status">2 problems still to push.</p>
+<ul class="pp-platforms">
+<li data-site="leetcode"><div><b>LeetCode</b><span class="pp-count">341 of 341</span></div><i class="meter full"><i></i></i><p>Up to date.</p></li>
+<li data-site="codeforces"><div><b>Codeforces</b><span class="pp-count">117 of 117</span></div><i class="meter full"><i></i></i><p>Up to date.</p></li>
+<li data-site="codechef"><div><b>CodeChef <small>experimental</small></b><span class="pp-count">56 of 58</span></div><i class="meter"><i></i></i><p>2 problems still to push.</p></li>
 </ul>
+<button class="pp-sync" type="button">Sync now</button>
+<h2>Last pushed</h2>
+<ol class="pp-recent"><li class="easy"><span>543</span>Diameter of Binary Tree</li><li><span>71A</span>Way Too Long Words</li><li class="medium"><span>2104</span>Sum of Subarray Ranges</li><li class="easy"><span>100</span>Same Tree</li><li><span>1296A</span>Array with Odd Sum</li></ol>
+</div>
+<div class="pp-foot"><a href="#repo">Open repo</a><a href="/guide">Settings</a><a href="/faq">Help</a><span>v{{version}}</span></div>
+</div>
+<p class="demo-note"><span id="popup-note">A demo of the popup, with example data. Press Sync now.</span></p>
+</div>
 </section>
 
-<section>
-<h2>Platforms</h2>
-<table>
-<thead><tr><th scope="col">Platform</th><th scope="col">What it needs</th><th scope="col">On the site</th></tr></thead>
-<tbody>
-<tr><th scope="row">LeetCode</th><td>Your sign-in in this browser</td><td>Yes</td></tr>
-<tr><th scope="row">Codeforces</th><td>Your handle and an API key of your own</td><td>Yes</td></tr>
-<tr><th scope="row">CodeChef (experimental)</th><td>Your sign-in in this browser</td><td>Yes</td></tr>
-</tbody>
-</table>
+<section class="wrap band" id="how">
+<div class="head"><h2>One solve, all the way to your portfolio</h2><p>Press Submit and follow it. This is what happens after every accepted solution, without you doing anything.</p></div>
+<div class="tour" id="tour">
+<ol class="stages">
+<li><button type="button" aria-controls="scene-1" aria-current="step"><i></i><b>Solve</b><span>You submit an accepted solution on a supported platform.</span></button></li>
+<li><button type="button" aria-controls="scene-2"><i></i><b>Detect</b><span>GrindSync sees the submission and compares your history with your repo.</span></button></li>
+<li><button type="button" aria-controls="scene-3"><i></i><b>Sync</b><span>What is missing goes to your GitHub, one folder per problem.</span></button></li>
+<li><button type="button" aria-controls="scene-4"><i></i><b>Showcase</b><span>GrindStuck, your portfolio site, rebuilds with the new solve.</span></button></li>
+</ol>
+<div class="stage">
+<div class="scene" id="scene-1">
+<div class="editor">
+<div class="bar"><span>746. Min Cost Climbing Stairs</span><span class="tag easy">Easy</span><span class="end">C++</span></div>
+<pre class="code"><code><span><u>int</u> minCostClimbingStairs(vector&lt;<u>int</u>&gt;&amp; cost) {</span>
+<span>  <u>int</u> a = <s>0</s>, b = <s>0</s>;</span>
+<span>  <u>for</u> (<u>int</u> i = <s>2</s>; i &lt;= cost.size(); i++) {</span>
+<span>    <u>int</u> next = min(b + cost[i - <s>1</s>], a + cost[i - <s>2</s>]);</span>
+<span>    a = b;</span>
+<span>    b = next;</span>
+<span>  }</span>
+<span>  <u>return</u> b;</span>
+<span>}</span></code></pre>
+</div>
+<div class="verdict"><p class="result" role="status"><b>Ready to submit</b><span>LeetCode, in your browser</span></p>
+<dl class="late"><div><dt>Runtime</dt><dd>3 ms</dd></div><div><dt>Memory</dt><dd>17.7 MB</dd></div></dl>
+<button class="button main" type="button" id="submit">Submit</button></div>
+</div>
+<div class="scene" id="scene-2">
+<div class="popup flat" aria-label="The popup while it syncs"><div class="pp-head"><span class="pp-brand">GrindStuck</span></div><div class="pp-main"><p class="pp-overall">Syncing…</p><ul class="pp-platforms"><li><div><b>LeetCode</b><span class="pp-count">341 of 342</span></div><i class="meter most"><i></i></i><p>Reading solution 1 of 1 to push from LeetCode: Min Cost Climbing Stairs…</p></li></ul></div></div>
+<ol class="checks"><li>A submission was made on leetcode.com</li><li>LeetCode's history says it was accepted</li><li>Not from a contest that is still running</li><li><code>your-name/solutions</code> doesn't have it yet</li></ol>
+</div>
+<div class="scene" id="scene-3">
+<div class="commit">
+<div class="bar"><span class="mono">your-name/solutions</span><span class="end">1 commit</span></div>
+<div class="commit-head"><b>746. Min Cost Climbing Stairs [C++]</b><p>Time 3 ms (beats 71.23%), Memory 17.7 MB (beats 40.33%)</p></div>
+<ul class="files"><li><code>leetcode/0746-min-cost-climbing-stairs/<b>solution.cpp</b></code><em>added</em></li><li><code>leetcode/0746-min-cost-climbing-stairs/<b>meta.json</b></code><em>added</em></li><li><code>leetcode/0746-min-cost-climbing-stairs/<b>README.md</b></code><em>added</em></li></ul>
+<p class="fine">Dated when you solved it, so GitHub files it under the right day.</p>
+</div>
+</div>
+<div class="scene" id="scene-4">
+<div class="mini"><div class="mini-figures"><p><span>Problems solved</span><b id="mini-total">516</b></p><p><span>Current streak</span><b id="mini-streak">12 days</b></p></div><div class="mini-map" id="mini-map" aria-hidden="true"></div><p class="mini-new"><i></i>746. Min Cost Climbing Stairs</p></div>
+<div class="after"><p>Today's square is a little brighter. The solve is in the demo portfolio below too.</p><a class="button" href="#product" id="see-it">See it in the portfolio</a></div>
+</div>
+</div>
+</div>
 </section>
 
-<section>
-<h2>Your code goes to your GitHub only</h2>
-<p>There is no GrindStuck server and no tracking. Your GitHub token is stored in your browser and sent only to GitHub. <a href="/privacy">Read the privacy policy</a>.</p>
+<section class="wrap band" id="product">
+<div class="head"><h2>This is what you end up with</h2><p><b>GrindSync</b> is the extension that collects your solutions. <b>GrindStuck</b> is the portfolio site that shows them. The extension can add it to your repo, and you put it online with your own Vercel account.</p></div>
+<div class="portfolio" id="portfolio" role="region" aria-label="Demo portfolio">
+<div class="pf-top"><span class="pp-brand">GrindStuck</span><span class="demo-tag">Demo data</span><div class="tabs" role="tablist" aria-label="Portfolio views"></div></div>
+<div class="pf-body" id="pf-body" role="tabpanel" tabindex="0"><p class="empty">The demo needs JavaScript. <a href="https://grind-stuck.vercel.app">Open a live portfolio</a> instead.</p></div>
+</div>
+<p class="demo-note">The problems are real, the solving history is made up. The layout is simplified. <a href="https://grind-stuck.vercel.app">See a live portfolio made with GrindStuck</a></p>
 </section>
 
-<section id="stats" data-repo="{{statsRepo}}">
-<h2>The project on GitHub</h2>
-<dl hidden></dl>
-<p><a href="https://github.com/{{statsRepo}}">Open {{statsRepo}}</a></p>
+<section class="wrap band" id="features">
+<div class="head"><h2>Made to not miss a solve</h2><p>Every feature here is in version {{version}}.</p></div>
+<div class="features">
+<article class="wide"><h3>It checks by itself</h3><p>After each submission, every 30 minutes, and when the browser starts. If one check fails, a later one picks the solve up.</p>
+<div class="day" aria-hidden="true"><div class="ticks" id="ticks"></div><ol><li class="start"><b>18:05</b>Browser starts</li><li class="sent"><b>19:12</b>You submit</li><li class="sent"><b>21:47</b>You submit</li></ol></div></article>
+<article><h3>Contest solves wait</h3><p>A solve from a contest that is still running stays out of your repo until the contest ends.</p>
+<div class="hold" aria-hidden="true"><b>Codeforces</b><span>1 problem held until the contest ends.</span></div></article>
+<article class="half"><h3>Your history comes along</h3><p>New solves are saved from the start. Older ones come in when you ask for them.</p>
+<div class="import" id="import"><div><span>LeetCode: <b>128</b> of 342 on GitHub</span><button type="button" class="button small">Import 214 problems</button></div><i class="meter part"><i></i></i><p class="fine" role="status">214 problems can be imported</p></div></article>
+<article class="half"><h3>Solve it again, and it updates</h3><p>Each problem keeps your latest accepted solution, its stats and every solve time. Git keeps the older code.</p>
+<div class="meta" id="meta"><div class="bar"><code>solution.cpp</code><button type="button" class="button small">Solve it again</button></div><dl><div><dt>Language</dt><dd>C++</dd></div><div><dt>Runtime</dt><dd>3 ms</dd></div><div><dt>Memory</dt><dd>17.7 MB</dd></div><div><dt>Solved</dt><dd>Once</dd></div></dl></div></article>
+<article><h3>Any repo you can write to</h3><p>Pick one from the list, or start with an empty one. Only its own folders are touched.</p>
+<div class="pick" aria-hidden="true"><span>your-name/solutions</span><ul><li class="on">your-name/solutions</li><li>your-name/dsa</li><li>your-name/portfolio</li></ul></div></article>
+<article class="wide"><h3>Three platforms, one repo</h3><p>Switch on the ones you use. Each keeps its own folder and its own progress.</p>
+<table><thead><tr><th scope="col">Platform</th><th scope="col">What it needs</th><th scope="col">Folder</th></tr></thead><tbody>
+<tr class="lc"><th scope="row">LeetCode</th><td>Your sign-in in this browser</td><td><code>leetcode/</code></td></tr>
+<tr class="cf"><th scope="row">Codeforces</th><td>Your handle and your own API key</td><td><code>codeforces/</code></td></tr>
+<tr class="cc"><th scope="row">CodeChef <small>experimental</small></th><td>Your username and sign-in in this browser</td><td><code>codechef/</code></td></tr></tbody></table></article>
+</div>
 </section>
+
+<section class="wrap band" id="repo">
+<div class="head"><h2>Plain files, in a repo you own</h2><p>No export, no lock-in. If you stop using GrindSync, everything it saved is still yours. Open a file to see what it writes.</p></div>
+<div class="explorer" id="explorer">
+<div class="tree"><p class="mono">your-name/solutions</p>
+<ul><li>leetcode<ul><li>0746-min-cost-climbing-stairs<ul>
+<li><button type="button" aria-controls="file-cpp" aria-pressed="true">solution.cpp</button></li><li><button type="button" aria-controls="file-meta" aria-pressed="false">meta.json</button></li><li><button type="button" aria-controls="file-readme" aria-pressed="false">README.md</button></li></ul></li></ul></li>
+<li>codeforces<ul><li>1352A-sum-of-round-numbers</li></ul></li><li>codechef<ul><li>FLOW001-add-two-numbers</li></ul></li><li>site <small>optional, your portfolio</small></li></ul></div>
+<div class="viewer">
+<section id="file-cpp"><h3><code>solution.cpp</code><span>Your latest accepted solution</span></h3><pre class="code" tabindex="0"><code><u>class</u> Solution {
+<u>public</u>:
+  <u>int</u> minCostClimbingStairs(vector&lt;<u>int</u>&gt;&amp; cost) {
+    <u>int</u> a = <s>0</s>, b = <s>0</s>;
+    <u>for</u> (<u>int</u> i = <s>2</s>; i &lt;= cost.size(); i++) {
+      <u>int</u> next = min(b + cost[i - <s>1</s>], a + cost[i - <s>2</s>]);
+      a = b;
+      b = next;
+    }
+    <u>return</u> b;
+  }
+};</code></pre></section>
+<section id="file-meta"><h3><code>meta.json</code><span>Everything the portfolio needs</span></h3><pre class="code" tabindex="0"><code>{
+  "number": <s>746</s>,
+  "title": "Min Cost Climbing Stairs",
+  "difficulty": "Easy",
+  "topics": [{ "name": "Array" }, { "name": "Dynamic Programming" }],
+  "file": "solution.cpp",
+  "latest": {
+    "solvedAt": "2026-12-23T04:26:40Z",
+    "langName": "C++",
+    "runtime": "3 ms",
+    "runtimeBeats": <s>71.23</s>,
+    "memory": "17.7 MB",
+    "memoryBeats": <s>40.33</s>
+  },
+  "solves": [{ "solvedAt": "2026-12-23T04:26:40Z" }]
+}</code></pre><p class="fine">Shortened. The real file also has ids, links and exact byte counts.</p></section>
+<section id="file-readme"><h3><code>README.md</code><span>Written once, then yours to edit</span></h3><pre class="code" tabindex="0"><code># 746. Min Cost Climbing Stairs
+
+Easy · Array, Dynamic Programming
+
+[Open on LeetCode](https://leetcode.com/problems/min-cost-climbing-stairs/)</code></pre></section>
+</div>
+</div>
+</section>
+
+<section class="wrap band" id="ownership">
+<div class="head"><h2>Your code goes to your GitHub. That's the whole route.</h2><p>There is no GrindSync server in between, so there is nothing for us to collect.</p></div>
+<div class="route" role="img" aria-label="Your solutions go from your browser straight to your GitHub repo."><div><b>Your browser</b><span>GrindSync runs here</span></div><i></i><div><b>Your GitHub repo</b><span>You own it</span></div></div>
+<dl class="facts">
+<div><dt>Your GitHub token</dt><dd>Kept in the extension's storage in this browser, and sent only to GitHub. Disconnect deletes it from there.</dd></div>
+<div><dt>Public or private</dt><dd>Connect GitHub reaches your public repos. For a private repo, use a token, which can be limited to that one repo.</dd></div>
+<div><dt>What it writes</dt><dd>The folders <code>leetcode</code>, <code>codeforces</code> and <code>codechef</code>, a README if the repo is empty, and <code>site</code> if you add the portfolio.</dd></div>
+<div><dt>Tracking</dt><dd>None. No analytics, no ads, no crash reports.</dd></div>
+</dl>
+<p><a href="/privacy">Read the full privacy policy</a></p>
+</section>
+
+<section class="wrap band" id="stats" data-repo="{{statsRepo}}">
+<div class="head"><h2>Open source, on GitHub</h2><p>Read the code, report a problem or send a change. It is under the MIT license.</p></div>
+<dl class="numbers" hidden></dl>
+<div class="row"><a class="button" href="https://github.com/{{statsRepo}}">Open {{statsRepo}}</a><a class="button" href="https://github.com/{{statsRepo}}/issues">Report a problem</a></div>
+</section>
+
+<section class="closing" id="install"><div class="wrap"><div class="closing-map" id="closing-map" aria-hidden="true"></div>
+<h2>Your next solve should count for more.</h2><p class="lead">Start building a permanent record of your coding journey.</p>
+{{install}}
+<p class="fine"><a href="/guide">Read the setup guide</a> or <a href="https://github.com/{{statsRepo}}">get the code on GitHub</a>.</p></div></section>
