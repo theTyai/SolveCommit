@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{title}}</title>
+    <meta name="description" content="A browser extension that saves your latest accepted LeetCode, Codeforces and CodeChef solutions to a GitHub repo of your own." />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="/icon.png" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top"><a class="brand" href="/">GrindStuck Sync</a><nav aria-label="Pages">{{nav}}</nav></header>
+    <main id="main">
+{{body}}
+    </main>
+    <footer><span>Not affiliated with LeetCode, Codeforces, CodeChef or GitHub.</span><span><a href="https://github.com/{{statsRepo}}">Source on GitHub</a></span></footer>
+  </body>
+</html>

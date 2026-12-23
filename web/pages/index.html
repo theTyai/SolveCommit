@@ -1,0 +1,72 @@
+<section class="hero">
+<div>
+<h1>Solve it once. It's on your GitHub.</h1>
+<p class="lead">GrindStuck Sync is a browser extension that saves your latest accepted solution to every LeetCode, Codeforces and CodeChef problem to a repo of your own.</p>
+<div class="row">
+{{#if firefoxUrl}}<a class="button main" data-for="firefox" href="{{firefoxUrl}}">Add to Firefox</a>{{else}}<span class="button soon">Firefox: coming soon</span>{{/if}}
+{{#if chromeUrl}}<a class="button main" data-for="chrome" href="{{chromeUrl}}">Add to Chrome</a>{{else}}<span class="button soon">Chrome Web Store: coming soon</span>{{/if}}
+</div>
+<p class="soft">Free and open source. <a href="https://grind-stuck.vercel.app">See a site made with it</a>.</p>
+</div>
+<img src="/popup.png" width="360" height="{{popupHeight}}" alt="The extension's popup, with example data: LeetCode 341 of 341, Codeforces 117 of 117 and CodeChef 58 of 60 problems saved, and the last pushed problems below." />
+</section>
+
+<section>
+<h2>How it works</h2>
+<ol class="flow">
+<li>
+<div class="scene" aria-hidden="true"><b class="ok">Accepted</b><span>746. Min Cost Climbing Stairs</span><span class="dim">C++, 3 ms</span></div>
+<h3>You solve a problem</h3>
+<p>On LeetCode, Codeforces or CodeChef, the way you always do.</p>
+</li>
+<li>
+<div class="scene" aria-hidden="true"><span>LeetCode</span><i class="bar"></i><span class="dim">341 of 341</span></div>
+<h3>The extension notices</h3>
+<p>It compares your history with your repo and pushes what is missing.</p>
+</li>
+<li>
+<div class="scene" aria-hidden="true"><span>0746-min-cost-…/</span><span class="in">solution.cpp</span><span class="in">meta.json</span><span class="in">README.md</span></div>
+<h3>Your repo has it</h3>
+<p>One folder per problem, in one commit dated when you solved it.</p>
+</li>
+<li>
+<div class="scene" aria-hidden="true"><div class="map"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+<h3>Your site shows it</h3>
+<p>Optional: a heatmap, streaks and topics, on your own Vercel account.</p>
+</li>
+</ol>
+<p><a href="/guide">Read the setup guide</a></p>
+</section>
+
+<section>
+<h2>Made to not miss a solve</h2>
+<ul>
+<li>It checks after each submission, every 30 minutes, and when the browser starts. A solve it misses is picked up later.</li>
+<li>Older solves come in when you ask for them.</li>
+<li>Solves from a contest that is still running wait until it ends.</li>
+<li>Each problem keeps its title, difficulty, topics, language, runtime, memory and solve times.</li>
+</ul>
+</section>
+
+<section>
+<h2>Platforms</h2>
+<table>
+<thead><tr><th scope="col">Platform</th><th scope="col">What it needs</th><th scope="col">On the site</th></tr></thead>
+<tbody>
+<tr><th scope="row">LeetCode</th><td>Your sign-in in this browser</td><td>Yes</td></tr>
+<tr><th scope="row">Codeforces</th><td>Your handle and an API key of your own</td><td>Yes</td></tr>
+<tr><th scope="row">CodeChef (experimental)</th><td>Your sign-in in this browser</td><td>Yes</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2>Your code goes to your GitHub only</h2>
+<p>There is no GrindStuck server and no tracking. Your GitHub token is stored in your browser and sent only to GitHub. <a href="/privacy">Read the privacy policy</a>.</p>
+</section>
+
+<section id="stats" data-repo="{{statsRepo}}">
+<h2>The project on GitHub</h2>
+<dl hidden></dl>
+<p><a href="https://github.com/{{statsRepo}}">Open {{statsRepo}}</a></p>
+</section>

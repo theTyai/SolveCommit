@@ -1,0 +1,30 @@
+<div class="text">
+<h1>Setup guide</h1>
+<p>The setup page opens after installing. To open it later, press the extension's icon, then Settings.</p>
+<h2>1. Connect GitHub</h2>
+<p>Press <b>Connect GitHub</b>. You get a short code: enter it on the GitHub page that opens, and approve. This reaches your public repos.</p>
+<p>For a private repo, or to allow one repo only, open <b>Advanced</b> and paste a token instead:</p>
+<ol>
+<li>Follow the link on the setup page. GitHub opens its token form with the name and permission filled in.</li>
+<li>Under Repository access, choose <b>Only select repositories</b> and pick the repo for your solutions.</li>
+<li>Generate the token, copy it, and paste it on the setup page.</li>
+</ol>
+<h2>2. Choose your repo</h2>
+<p>Any repo you can write to. Solutions go into the folders <code>leetcode</code>, <code>codeforces</code> and <code>codechef</code>, and nothing else in it is touched. If the repo is empty, it gets a README first.</p>
+<h2>3. Pick your platforms</h2>
+<ul>
+<li><b>LeetCode</b> uses your sign-in in this browser.</li>
+<li><b>Codeforces</b> needs your handle and an API key of your own, made at <a href="https://codeforces.com/settings/api">codeforces.com/settings/api</a>. It only shares your code with one.</li>
+<li><b>CodeChef</b> is experimental. It uses your username and your sign-in in this browser.</li>
+</ul>
+<h2>4. Import your history</h2>
+<p>New solves are saved from now on. Older ones wait until you press <b>Import</b>.</p>
+<h2 id="site">Your site (optional)</h2>
+<p>Below the four steps, open <b>Your site</b> and press <b>Add the GrindStuck site</b>. It copies the site into the <code>site</code> folder of your repo, and asks first if there is one. Then put it online:</p>
+<ol>
+<li>Open <a href="https://vercel.com/new">vercel.com/new</a>, sign in with GitHub and import your repo.</li>
+<li>Set Root Directory to <code>site</code>. Leave the other settings as they are.</li>
+<li>Press <b>Deploy</b>, then enter the address on the setup page. The popup links to it.</li>
+</ol>
+<p>From then on the site updates with every solution.</p>
+</div>
