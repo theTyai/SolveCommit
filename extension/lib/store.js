@@ -17,7 +17,7 @@ async function read(key) {
  *   leetcode: { enabled },
  *   codeforces: { enabled, handle, key, secret, importSince, username },
  *   codechef: { enabled, handle, importSince, username },
- *   siteAdded,                                                 whether the GrindStuck site was copied into the repo
+ *   siteAdded,                                                 whether the portfolio site was copied into the repo
  *   siteUrl,                                                   the person's own site, for View my site; '' without one
  * }
  * Only solves at or after importSince (unix seconds, 0 for all) are pushed. Older shapes are migrated on reading.

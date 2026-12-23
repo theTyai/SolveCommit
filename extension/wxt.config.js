@@ -8,8 +8,8 @@ import { defineConfig } from 'wxt';
 export default defineConfig({
   outDir: 'build',
   manifest: ({ browser }) => ({
-    name: 'GrindStuck Sync',
-    short_name: 'GrindStuck',
+    name: 'SolveCommit',
+    short_name: 'SolveCommit',
     description: 'Saves your latest accepted LeetCode, Codeforces and CodeChef solutions to a GitHub repo of your own.',
     // storage: settings and the sync queue. alarms: retry and the 30-minute check.
     // webRequest: notice a LeetCode submission finishing, to sync right away (read-only, nothing is changed or blocked).
@@ -19,7 +19,7 @@ export default defineConfig({
     // Asked for only at the moment they are needed, so an update never switches the extension off to ask.
     // github.com: the Connect GitHub sign-in. The other two: once the person switches that platform on.
     optional_host_permissions: ['https://github.com/*', 'https://codeforces.com/*', 'https://www.codechef.com/*'],
-    action: { default_title: 'GrindStuck Sync' },
+    action: { default_title: 'SolveCommit' },
     ...(browser !== 'firefox' && { minimum_chrome_version: '116' }),
     ...(browser === 'firefox' && {
       browser_specific_settings: {

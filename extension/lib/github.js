@@ -117,7 +117,7 @@ export class GitHub {
     await this.connect();
     await this.head();
     try {
-      await this.call('POST', `/repos/${this.repo}/git/blobs`, { content: 'GrindStuck Sync access check', encoding: 'utf-8' });
+      await this.call('POST', `/repos/${this.repo}/git/blobs`, { content: 'SolveCommit access check', encoding: 'utf-8' });
     } catch (e) {
       if (e instanceof HttpError) {
         throw new SyncError(this.readOnly, this.say.cannotWrite(this.repo));

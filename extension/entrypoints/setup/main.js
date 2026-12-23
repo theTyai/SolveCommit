@@ -509,7 +509,7 @@ async function refresh() {
 function fillForms() {
   const token = new URL('https://github.com/settings/personal-access-tokens/new');
   token.search = new URLSearchParams({
-    name: 'GrindStuck Sync',
+    name: 'SolveCommit',
     description: 'Saves my accepted solutions',
     contents: 'write',
     expires_in: '365',

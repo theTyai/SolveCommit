@@ -145,7 +145,7 @@ export function bulkMessage(solves) {
   return `Add ${n} ${n === 1 ? 'problem' : 'problems'} from ${from}\n\n${solves.map((s) => commitMessage(s).split('\n')[0]).join('\n')}`;
 }
 
-export const firstReadme = (name) => `# ${name}\n\nMy accepted solutions, saved by GrindStuck Sync.\n`;
+export const firstReadme = (name) => `# ${name}\n\nMy accepted solutions, saved by SolveCommit.\n`;
 
 const round = (n) => (n === null ? null : Math.round(n * 100) / 100);
 

@@ -1,6 +1,6 @@
-# GrindSync
+# SolveCommit
 
-GrindStuck Sync is a browser extension that saves your latest accepted LeetCode, Codeforces and CodeChef solutions to a GitHub repo of your own. This repo holds the extension and its landing page.
+SolveCommit is a browser extension that saves your latest accepted LeetCode, Codeforces and CodeChef solutions to a GitHub repo of your own. This repo holds the extension and its landing page.
 
 | Folder | What it is |
 |---|---|

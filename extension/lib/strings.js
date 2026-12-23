@@ -6,7 +6,7 @@
 const problems = (n) => `${n} ${n === 1 ? 'problem' : 'problems'}`;
 
 export const strings = {
-  app: { name: 'GrindStuck Sync', brand: 'GrindStuck' },
+  app: { name: 'SolveCommit' },
 
   errors: {
     unreachable: (name) => `Can't reach ${name}. Will try again.`,
@@ -133,21 +133,21 @@ export const strings = {
   },
 
   site: {
-    commit: 'Add the GrindStuck site',
+    commit: 'Add the portfolio site',
     missing: "The site's files can't be found on GitHub right now. Nothing was added. Try again later.",
     damaged: (path) => `${path} didn't arrive complete, so nothing was added. Try again.`,
   },
 
   repo: {
-    description: 'My accepted solutions, saved by GrindStuck Sync',
+    description: 'My accepted solutions, saved by SolveCommit',
     invalid: 'Write the repo as owner/name, for example your-name/solutions.',
     badSite: 'Write the full address of your site, for example https://my-site.vercel.app, or leave it empty.',
   },
 
   setup: {
-    pageTitle: 'Set up GrindStuck Sync',
+    pageTitle: 'Set up SolveCommit',
     skip: 'Skip to setup',
-    title: 'Set up GrindStuck Sync',
+    title: 'Set up SolveCommit',
     intro: 'Your latest accepted solution to every problem, saved to a GitHub repo of your own.',
     progress: (done, total) => `${done} of ${total} steps done`,
     locked: 'Finish the steps above first',
@@ -201,9 +201,9 @@ export const strings = {
       title: 'Your site',
       optional: 'Optional',
       added: 'Added, no address yet',
-      text: 'The GrindStuck site shows your solves from every platform: a heatmap, streaks and topics. This copies it into the site folder of your repo, in one commit. You then put it online with a free Vercel account.',
+      text: 'The portfolio site shows your solves from every platform: a heatmap, streaks and topics. This copies it into the site folder of your repo, in one commit. You then put it online with a free Vercel account.',
       example: 'See an example',
-      button: 'Add the GrindStuck site',
+      button: 'Add the portfolio site',
       again: 'Check for a newer version',
       working: 'Adding…',
       askTitle: 'Your repo already has a site folder',
@@ -260,7 +260,7 @@ export const strings = {
       cfKeyMissing: 'Paste the key of your Codeforces API key.',
       cfSecretMissing: 'Paste the secret of your Codeforces API key.',
       ccHandleBad: 'Write your CodeChef username, as in your profile address.',
-      needAccess: (hosts) => `GrindStuck Sync needs access to ${hosts} to read your solves. Press the button again and choose Allow.`,
+      needAccess: (hosts) => `SolveCommit needs access to ${hosts} to read your solves. Press the button again and choose Allow.`,
       checking: (name) => `Checking ${name}…`,
     },
 
@@ -286,7 +286,7 @@ export const strings = {
       q2: 'A solve is missing',
       a2: 'Open the popup: it says what is being waited for. Usually you are signed out of the platform. Solves from a contest that is still running are held until it ends.',
       q3: 'Where is my data?',
-      a3: 'Your token and settings stay in this browser. Solutions go only to your GitHub repo. There is no GrindStuck server and no tracking.',
+      a3: 'Your token and settings stay in this browser. Solutions go only to your GitHub repo. There is no SolveCommit server and no tracking.',
       q4: 'What does it change in my repo?',
       a4: 'Only the folders leetcode/, codeforces/ and codechef/. An empty repo also gets a README. The site folder is only written when you add the site.',
       changes: "What's new",
@@ -309,12 +309,12 @@ export function fillText(root = document) {
 /** DEPLOY.md, saved next to the site. */
 export const deployGuide = (repo) => `# Put this site online
 
-This is the GrindStuck site. It shows the solutions in the \`leetcode\`, \`codeforces\` and \`codechef\` folders of this repo.
+This is the portfolio site. It shows the solutions in the \`leetcode\`, \`codeforces\` and \`codechef\` folders of this repo.
 
 1. Open https://vercel.com/new, sign in with GitHub and import \`${repo}\`.
 2. Set **Root Directory** to \`site\`. Vercel finds the other settings, and no environment variables are needed.
 3. Keep **Include files outside the root directory in the Build Step** on, as it is by default. The site reads your solutions from there.
-4. Press **Deploy**. Then enter the address on the setup page of GrindStuck Sync, and the popup links to it.
+4. Press **Deploy**. Then enter the address on the setup page of SolveCommit, and the popup links to it.
 
 Every solution that is saved updates the site.
 

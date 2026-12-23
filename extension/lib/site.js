@@ -1,4 +1,4 @@
-/** Copies the GrindStuck site into the person's own repo, so they can put it online themselves. */
+/** Copies the portfolio site into the person's own repo, so they can put it online themselves. */
 import { SITE_TEMPLATE } from './config';
 import { gitBlobSha } from './format';
 import { SyncError } from './state';
