@@ -265,9 +265,12 @@ async function checkWizard(setup, base) {
   await setup.click('#disconnect');
   await new Promise((r) => setTimeout(r, 1500));
   const requests = w.log.length;
+  // Solves are pushed one by one as they are read, so the first may have arrived before the click.
+  const pushed = savedCount();
+  assert(pushed < 6 + 12, 'stopped before the end');
   await new Promise((r) => setTimeout(r, 12_000));
   assert.equal(w.log.length, requests, 'no request after disconnecting');
-  assert.equal(savedCount(), 6, 'nothing pushed after disconnecting');
+  assert.equal(savedCount(), pushed, 'nothing pushed after disconnecting');
   console.log('ok  disconnecting stops a running sync');
   await until('disconnected: the popup says so', () => popup.isVisible('#welcome'));
   assert(!JSON.stringify(await setup.evaluate('chrome.storage.local.get()')).includes(w.token), 'the token is gone from storage');
@@ -355,8 +358,23 @@ async function checkSync(setup, base) {
   await until('extension killed mid-import: finishes on its own', () => savedCount() === older + 3, 140);
   assert(frozen < older + 3);
 
-  assert.equal(w.history().length - 1, older + 3, 'one commit per problem, none doubled');
-  console.log('ok  one commit per problem, none doubled');
+  // Every commit names its problems, one line each: "746. Min Cost Climbing Stairs [C++]".
+  const named = w
+    .history()
+    .slice(1)
+    .map((c) => c.message.match(/^\d+\. .+ \[.+\]$/gm) ?? []);
+  assert(
+    named.every((n) => n.length >= 1 && n.length <= 5),
+    'at most 5 problems per commit',
+  );
+  assert.equal(named.flat().length, older + 3, 'every problem committed once');
+  assert.equal(new Set(named.flat()).size, older + 3, 'none doubled');
+  for (const title of ['1. Two Sum', '198. House Robber', '746. Min Cost'])
+    assert(
+      named.some((n) => n.length === 1 && n[0].startsWith(title)),
+      `${title}: a new solve has its own commit`,
+    );
+  console.log('ok  new solves have their own commit, older ones at most 5 per commit, none doubled');
   await until(
     'popup counts problems on both sides',
     async () => (await popup.textContent('.count')) === `${older + 3} of ${older + 4}` && !(await popup.isDisabled('#sync')),

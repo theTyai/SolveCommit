@@ -137,7 +137,7 @@ export function commitMessage(s) {
   return `${s.question.id}. ${s.question.title} [${s.langName}]${stats.length ? `\n\n${stats.join(', ')}` : ''}`;
 }
 
-/** The message of a commit that holds a whole batch, e.g. from a first import. */
+/** The message of a commit that holds several older solves. */
 export function bulkMessage(solves) {
   const q = solves[0].question;
   const n = solves.length;

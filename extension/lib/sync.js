@@ -3,10 +3,11 @@ import { folderFor, LEETHUB_SLACK, repoKey } from './format';
 import { SyncError } from './state';
 import { strings } from './strings';
 
-const BATCH = 10;
-/** With this many problems to push, e.g. on the first import, they go up in big batches of one commit each. */
-const BULK_FROM = 20;
-const BULK_BATCH = 50;
+/** A solve this recent is pushed as soon as it is read, in a commit of its own. Older ones share a commit, a few at a time. */
+const RECENT = 24 * 60 * 60;
+const OLD_BATCH = 5;
+/** GitHub sometimes gives up on a push. A smaller one gets through, and a single problem is tried again after these waits. */
+const SLOW_WAITS = [5000, 15000];
 const PAUSE = 1000;
 /** A submission still "judging" after this long is dead, so stop waiting for it. */
 const PENDING_LIMIT = 10 * 60;
@@ -149,16 +150,19 @@ export async function runSync(d) {
       await d.save();
     }
 
+    let size = OLD_BATCH;
+    let slowTries = 0;
     for (let done = 0; ;) {
       const { queue } = sortOut(state, config, d.holds, d.now(), release);
       // Solutions read before the browser stopped us are reused, unless they are no longer needed.
       for (const id of Object.keys(state.fetched)) if (!queue.includes(Number(id))) delete state.fetched[id];
       if (!queue.length) break;
-      const bulk = queue.length >= BULK_FROM;
+      const recent = queue.find((id) => state.accepted[id].ts > d.now() - RECENT);
+      const next = recent ? [recent] : queue.slice(0, size);
       const total = done + queue.length;
       const solves = [];
       const bySlug = latestBySlug(state.accepted);
-      for (const id of queue.slice(0, bulk ? BULK_BATCH : BATCH)) {
+      for (const id of next) {
         const have = state.fetched[id];
         if (have) {
           solves.push(have);
@@ -183,7 +187,19 @@ export async function runSync(d) {
       }
       if (solves.length) {
         await step(d, strings.sync.pushing(solves.length, done + solves.length, total));
-        const { pushed, failed, metas } = await d.hub.push(solves, config.timeZone, bulk);
+        let result;
+        try {
+          result = await d.hub.push(solves, config.timeZone);
+        } catch (e) {
+          if (!e.slow) throw e;
+          // Nothing read is lost: `fetched` still has it.
+          if (solves.length > 1) size = Math.floor(solves.length / 2);
+          else if (slowTries < SLOW_WAITS.length) await d.sleep(SLOW_WAITS[slowTries++]);
+          else throw e;
+          continue;
+        }
+        slowTries = 0;
+        const { pushed, failed, metas } = result;
         Object.assign(state.metaCache, metas);
         failed.forEach((f) => fail(d, f.id, f.message));
         for (const f of failed) delete state.fetched[f.id];

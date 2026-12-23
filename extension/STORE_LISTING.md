@@ -42,7 +42,7 @@ There is no SolveCommit server. Your GitHub token stays in this browser and is s
 
 ## Privacy policy URL
 
-`https://github.com/theTyai/GrindSync/blob/main/extension/PRIVACY.md`, or the /privacy page of the landing site once it is online.
+`https://github.com/theTyai/SolveCommit/blob/HEAD/extension/PRIVACY.md`, or the /privacy page of the landing site once it is online.
 
 ## Single purpose (Chrome Web Store)
 

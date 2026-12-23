@@ -28,7 +28,7 @@ codeforces/1352A-sum-of-round-numbers/    the same three files
 codechef/FLOW001-add-two-numbers/         the same three files
 ```
 
-Each update is one commit, dated when you solved it. Extra fields you add to `meta.json` are kept. A folder you delete is pushed again on the next sync. Nothing else in the repo is touched, except that an empty repo gets a README first, and `site/` is written when you add the site.
+Each new solve is one commit, dated when you solved it. Solves more than a day old go up with at most 5 problems per commit. Extra fields you add to `meta.json` are kept. A folder you delete is pushed again on the next sync. Nothing else in the repo is touched, except that an empty repo gets a README first, and `site/` is written when you add the site.
 
 ## Good to know
 

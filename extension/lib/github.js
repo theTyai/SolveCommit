@@ -13,6 +13,7 @@ import {
   repoKey,
   solutionName,
 } from './format';
+import { log } from './log';
 import { SyncError } from './state';
 import { strings } from './strings';
 
@@ -26,6 +27,9 @@ class HttpError extends Error {
     this.status = status;
   }
 }
+
+/** GitHub gave up on a request. `slow` tells the sync that a smaller push may get through. */
+const tooSlow = () => Object.assign(new SyncError('network', t.slow), { slow: true });
 
 /** Someone else pushed in the meantime, as opposed to a rule or a missing permission stopping the push. */
 const branchMoved = (e) => e instanceof HttpError && (e.status === 422 || e.status === 409) && !/protect|rule/i.test(e.message);
@@ -68,7 +72,8 @@ export class GitHub {
         body: body ? JSON.stringify(body) : undefined,
         signal: AbortSignal.timeout(25_000),
       });
-    } catch {
+    } catch (e) {
+      if (e?.name === 'TimeoutError') throw tooSlow();
       throw new SyncError('network', strings.errors.unreachable('GitHub'));
     }
     if (res.ok) return res.json();
@@ -85,7 +90,8 @@ export class GitHub {
     if (res.status === 403) {
       throw new SyncError(this.readOnly, this.say.cannotWrite(this.repo));
     }
-    if (res.status >= 500) throw new SyncError('network', strings.errors.http('GitHub', res.status));
+    if (/timed out/i.test(message)) throw tooSlow();
+    if (res.status >= 500) throw Object.assign(new SyncError('network', strings.errors.http('GitHub', res.status)), { slow: true });
     throw new HttpError(res.status, message);
   }
 
@@ -178,12 +184,10 @@ export class GitHub {
   }
 
   /**
-   * One commit per problem, dated when it was solved, or with `bulk` one commit for
-   * the whole batch, which keeps a first import of hundreds of problems quick and
-   * within GitHub's limits. The folder keeps only the latest accepted solution.
-   * The branch moves once, at the end, so either the whole batch arrives or none of it does.
+   * One commit with these solves, dated when the latest of them was solved. The folder keeps only the latest accepted
+   * solution. A file that is already there with the same content is left out, and with nothing left there is no commit.
    */
-  async push(solves, timeZone, bulk = false) {
+  async push(solves, timeZone) {
     await this.connect();
     for (let attempt = 0; ; attempt++) {
       const head = await this.head();
@@ -191,10 +195,8 @@ export class GitHub {
       const files = new Map((await this.tree(head.tree)).map((f) => [f.path, f.sha]));
       const metas = new Map();
       const result = { pushed: [], failed: [], metas: {} };
-      let { commit, tree } = head;
-      /** Bulk mode: every change of the batch, by path, and the solves they belong to. */
-      const pending = new Map();
-      const inBulk = [];
+      const changes = [];
+      const changed = [];
 
       for (const s of solves) {
         const q = s.question;
@@ -220,32 +222,31 @@ export class GitHub {
         const put = (path, content) => ({ path, mode: '100644', type: 'blob', content });
         const drop = (path) => ({ path, mode: '100644', type: 'blob', sha: null });
         const metaText = JSON.stringify(meta, null, 2) + '\n';
-        const changes = [put(`${folder}/${name}`, s.code.endsWith('\n') ? s.code : s.code + '\n'), put(`${folder}/meta.json`, metaText)];
-        if (!files.has(`${folder}/README.md`)) changes.push(put(`${folder}/README.md`, readme(q)));
+        const wanted = [put(`${folder}/${name}`, s.code.endsWith('\n') ? s.code : s.code + '\n'), put(`${folder}/meta.json`, metaText)];
+        if (!files.has(`${folder}/README.md`)) wanted.push(put(`${folder}/README.md`, readme(q)));
         const gone = [];
         for (const p of files.keys()) {
           const inFolder = p.startsWith(`${folder}/`) && /^solution\.[^/]+$/.test(p.slice(folder.length + 1)) && p !== `${folder}/${name}`;
           const elsewhere = others.some((o) => p.startsWith(`${o}/`));
           if (inFolder || elsewhere) gone.push(p);
         }
-        changes.push(...gone.map(drop));
+        const own = gone.map(drop);
+        for (const f of wanted) if (files.get(f.path) !== (await gitBlobSha(f.content))) own.push(f);
         gone.forEach((p) => files.delete(p));
         for (const p of [`${folder}/${name}`, `${folder}/meta.json`, `${folder}/README.md`]) files.set(p, files.get(p) ?? '');
-        if (bulk) {
-          for (const c of changes) pending.set(c.path, c);
-          inBulk.push(s);
-        } else {
-          ({ tree, commit } = await this.commit(tree, commit, changes, commitMessage(s), isoIn(s.ts, timeZone)));
+        if (own.length) {
+          changes.push(...own);
+          changed.push(s);
         }
         result.pushed.push(s);
         result.metas[await gitBlobSha(metaText)] = { slug: repoKey(q), id: s.id, ts: s.ts };
       }
 
-      if (pending.size) {
-        const latest = inBulk.reduce((a, b) => (b.ts > a.ts ? b : a));
-        ({ commit } = await this.commit(tree, commit, [...pending.values()], bulkMessage(inBulk), isoIn(latest.ts, timeZone)));
-      }
-      if (commit === head.commit || (await this.moveTo(commit, attempt))) return result;
+      if (!changes.length) return result;
+      const latest = changed.reduce((a, b) => (b.ts > a.ts ? b : a));
+      const message = changed.length > 1 ? bulkMessage(changed) : commitMessage(latest);
+      const { commit } = await this.commit(head.tree, head.commit, changes, message, isoIn(latest.ts, timeZone));
+      if (await this.moveTo(commit, attempt)) return result;
     }
   }
 
@@ -279,7 +280,17 @@ export class GitHub {
     await this.call('PUT', `/repos/${this.repo}/contents/README.md`, { message: 'Add README', content: btoa(firstReadme(name)) });
   }
 
-  async commit(base, parent, changes, message, date) {
+  async commit(...args) {
+    try {
+      return await this.writeCommit(...args);
+    } catch (e) {
+      if (!(e instanceof HttpError)) throw e;
+      log('GitHub refused a commit:', e.status, e.message);
+      throw new SyncError('other', t.commitFailed(e.status));
+    }
+  }
+
+  async writeCommit(base, parent, changes, message, date) {
     const newTree = await this.call('POST', `/repos/${this.repo}/git/trees`, { base_tree: base, tree: changes });
     const who = { ...this.author, date };
     const newCommit = await this.call('POST', `/repos/${this.repo}/git/commits`, {

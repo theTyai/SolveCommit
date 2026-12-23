@@ -26,6 +26,8 @@ export const strings = {
       `Your GitHub sign-in can't see ${repo}. Check the name. For a private repo, connect with a token instead (step 1, Advanced).`,
     empty: (repo) => `${repo} is empty. Add a README on GitHub first, then sync again.`,
     tooManyFiles: (repo) => `${repo} has too many files for GitHub to list.`,
+    slow: 'GitHub took too long to answer. Will try again with a smaller push.',
+    commitFailed: (status) => `GitHub didn't accept the commit (error ${status}). Will try again.`,
     refused: (message) => `GitHub refused the push: ${message}`,
   },
 

@@ -220,27 +220,30 @@ describe('nothing is missed, nothing is doubled', () => {
     expect(w.history()).toHaveLength(6);
   });
 
-  it('a first import of hundreds of problems goes up in a few big commits', async () => {
+  it('an import of older solves goes up with at most 5 problems per commit', async () => {
+    clock = T0 + 3 * 86400;
     for (let i = 1; i <= 321; i++) add(i, `problem-${i}`);
     await run();
     expect(Object.keys(w.saved())).toHaveLength(321);
     const commits = w.history().slice(1);
-    expect(commits).toHaveLength(7); // 50 problems a commit
-    expect(commits[0].message).toMatch(/^Add 50 problems from LeetCode\n\n5001\. Problem 1 \[C\+\+\]\n5002\. Problem 2 \[C\+\+\]/);
-    expect(w.log.filter((l) => l.startsWith('PATCH'))).toHaveLength(7);
+    expect(commits).toHaveLength(65); // 64 of five and one of one
+    expect(commits[0].message).toMatch(/^Add 5 problems from LeetCode\n\n5001\. Problem 1 \[C\+\+\]\n5002\. Problem 2 \[C\+\+\]/);
+    expect(w.log.filter((l) => l.startsWith('PATCH'))).toHaveLength(65);
     expect(state.fetched).toEqual({});
     expect(counts()).toMatchObject({ leetcode: 321, github: 321, waiting: 0 });
     // A new solve after that is its own commit again, dated when it was solved.
+    clock = T0 + 500;
     add(400, 'two-sum');
     await run();
     expect(w.history().at(-1).message).toMatch(/^1\. Two Sum \[C\+\+\]/);
   });
 
   it('a big import gets through even when Firefox stops the extension every few seconds', async () => {
+    clock = T0 + 3 * 86400;
     for (let i = 1; i <= 120; i++) add(i, `problem-${i}`);
     let disk = JSON.stringify(state);
     // Firefox stops an idle background page: everything in memory is gone, only what was saved is left.
-    // Each run here is stopped at its 15th save, long before it could read a whole batch of 50.
+    // Each run here is stopped at its 15th save, in the middle of a batch as often as not.
     let stops = 0;
     while (Object.keys(w.saved()).length < 120 && stops < 60) {
       const s = JSON.parse(disk);
@@ -264,11 +267,92 @@ describe('nothing is missed, nothing is doubled', () => {
     expect(Object.keys(w.saved())).toHaveLength(120);
     expect(stops).toBeLessThan(25);
     expect(w.leetDetails).toBeLessThanOrEqual(120 + stops); // at most the one read in flight is lost per stop
-    expect(w.history()).toHaveLength(1 + 3);
+    expect(w.history()).toHaveLength(1 + 24);
     state = JSON.parse(disk);
     await run();
     expect(state.running).toBe(false);
     expect(state.fetched).toEqual({});
+  });
+
+  it('a new solve is on GitHub before the next one is read, and goes ahead of older ones', async () => {
+    clock = T0 + 3 * 86400;
+    for (let i = 1; i <= 7; i++) add(i, `problem-${i}`);
+    for (const [id, slug] of [
+      [100, 'two-sum'],
+      [101, 'house-robber'],
+    ])
+      w.subs.push({ id, ts: clock - 60, slug, status: 'Accepted' });
+    const order = [];
+    w.intercept = (m, _u, body) => {
+      if (body?.query?.includes('submissionDetails')) order.push('read');
+      if (m === 'PATCH') order.push('commit');
+    };
+    await run();
+    expect(order.join(' ')).toBe('read commit read commit read read read read read commit read read commit');
+    const titles = w.history().map((c) => c.message.split('\n')[0]);
+    expect(titles.slice(1)).toEqual([
+      '1. Two Sum [C++]',
+      '198. House Robber [C++]',
+      'Add 5 problems from LeetCode',
+      'Add 2 problems from LeetCode',
+    ]);
+  });
+
+  it('makes the push smaller when GitHub times out, without reading anything twice', async () => {
+    clock = T0 + 3 * 86400;
+    for (let i = 1; i <= 10; i++) add(i, `problem-${i}`);
+    w.intercept = (m, url, body) =>
+      m === 'POST' && url.endsWith('/git/trees') && body.tree.length > 6
+        ? { status: 422, body: { message: "Sorry, your request timed out. It's likely that your input was too large to process." } }
+        : undefined;
+    await run();
+    expect(state.error).toBeNull();
+    expect(Object.keys(w.saved())).toHaveLength(10);
+    expect(w.history()).toHaveLength(1 + 5);
+    expect(w.leetDetails).toBe(10);
+  });
+
+  it('GitHub too slow even for one problem: says so in plain words, keeps what was read, and gets through later', async () => {
+    add(1);
+    let asked = 0;
+    w.intercept = (m, url) => {
+      if (m !== 'POST' || !url.endsWith('/git/trees')) return undefined;
+      asked++;
+      return { status: 502, body: { message: 'Sorry, your request timed out.' } };
+    };
+    await run();
+    expect(asked).toBe(3);
+    expect(state.error).toMatchObject({ kind: 'network', step: 'Pushing 1 problem to GitHub (1 of 1)' });
+    expect(state.error.message).toMatch(/^GitHub took too long/);
+    w.intercept = () => {};
+    await run();
+    expect(w.leetDetails).toBe(1);
+    expect(w.saved()).toEqual({ 'two-sum': 1 });
+  });
+
+  it('a push that arrived although GitHub timed out is not committed twice', async () => {
+    add(1);
+    let once = true;
+    w.intercept = (m, _u, body) => {
+      if (m !== 'PATCH' || !once) return undefined;
+      once = false;
+      w.main = body.sha;
+      return { status: 504, body: { message: '' } };
+    };
+    await run();
+    expect(state.error).toBeNull();
+    expect(w.history()).toHaveLength(2);
+    expect(counts()).toMatchObject({ github: 1, waiting: 0 });
+  });
+
+  it('starting over against a repo that has everything commits nothing', async () => {
+    for (let i = 1; i <= 12; i++) add(i, `problem-${i}`);
+    await run();
+    const before = w.main;
+    state = emptyState();
+    await run();
+    expect(w.main).toBe(before);
+    expect(counts()).toMatchObject({ github: 12, waiting: 0 });
   });
 
   it('never writes or deletes anything outside leetcode/', async () => {
