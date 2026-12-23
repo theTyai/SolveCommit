@@ -1,6 +1,11 @@
 /** What's new, as shown on the setup page. Newest first. The full story is in CHANGELOG.md. */
 export const changelog = [
   {
+    version: '1.3.2',
+    date: '2026-12-23',
+    changes: ['The portfolio site is now named SolveCommit too. Press "Check for a newer version" on the setup page to update yours.'],
+  },
+  {
     version: '1.3.1',
     date: '2026-12-23',
     changes: [

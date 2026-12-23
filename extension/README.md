@@ -2,7 +2,7 @@
 
 A browser extension that saves your latest accepted solution to every LeetCode, Codeforces and CodeChef problem to a GitHub repo of your own. There is no SolveCommit server: it runs in your browser and writes to your GitHub.
 
-It writes the folders that the [GrindStuck](https://github.com/theTyai/GrindStuck) site is built from, so the solutions and the site can share one repo.
+It writes the folders that the portfolio site is built from, so the solutions and the site can share one repo.
 
 It doesn't watch the Submit button. It compares your history with the repo and pushes the difference, after each submission, every 30 minutes, and when the browser starts. A missed solve is always picked up later.
 
@@ -15,7 +15,7 @@ The setup page opens after installing. It has four steps, each showing whether i
 3. **Pick your platforms.** LeetCode and CodeChef use your sign-in in this browser. Codeforces needs [an API key of your own](https://codeforces.com/settings/api), because it only shares your code with one.
 4. **Import your history.** New solves are saved from now on. Older ones wait for the Import button.
 
-Below the steps, **Your site** can copy the portfolio site into the repo's `site/` folder, in one commit, and explains how to put it online with Vercel. It asks first if there is a `site/` folder already. The copy comes from the commit pinned as `SITE_TEMPLATE` in `lib/config.js`. The site shows all three platforms.
+Below the steps, **Your site** can copy the portfolio site into the repo's `site/` folder, in one commit, and explains how to put it online with Vercel. It asks first if there is a `site/` folder already. The copy comes from the commit pinned as `SITE_TEMPLATE` in `lib/config.js`, and `lib/site.js` gives it the SolveCommit name and icon. The site shows all three platforms.
 
 ## What it writes
 

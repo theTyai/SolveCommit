@@ -94,6 +94,6 @@ Paste this section and the test instructions above into "Notes to Reviewer".
 New in 1.2.0:
 - Connect GitHub uses GitHub's OAuth device flow. The Client ID in the code is public by design, and the extension holds no client secret. The scope is `public_repo`. A pasted token still works.
 - New optional host permission `https://github.com/*`, asked for only when Connect GitHub is pressed. Codeforces and CodeChef are optional too, and asked for when switched on.
-- "Add the portfolio site" copies the text files of a website from one fixed commit of the public repository theTyai/GrindStuck into the user's own repository, after the user presses the button. Each file is checked against its hash. The extension never runs them.
+- "Add the portfolio site" copies the text files of a website from one fixed commit of the public repository theTyai/GrindStuck into the user's own repository, after the user presses the button. Each file is checked against its hash, then the name and tab icon are changed to SolveCommit in seven of them. The extension never runs them.
 
 The package is built with WXT and Vite. To reproduce it from the sources zip, with Node.js 22 or newer: `npm ci`, then `npm run build:firefox`. The result is `build/firefox-mv3`. Code is bundled and minified by the build, not obfuscated, and no code is loaded from the network to run.

@@ -6,7 +6,7 @@ import { requestCode, waitForToken } from '../lib/device';
 import { GitHub } from '../lib/github';
 import { migrateConfig } from '../lib/migrate';
 import { listRepos, openRepo, parseRepo, parseSiteUrl } from '../lib/repos';
-import { addSite } from '../lib/site';
+import { addSite, rebrand } from '../lib/site';
 import { emptyState } from '../lib/state';
 import { strings, text } from '../lib/strings';
 import { latestPushes, overall, platformView } from '../lib/views';
@@ -121,18 +121,21 @@ describe('the repo', () => {
   });
 });
 
-describe('adding the GrindStuck site', () => {
+describe('adding the portfolio site', () => {
   beforeEach(() => {
     w.repo = 'me/solutions';
     hub = new GitHub(w.fetch, now, w.repo, w.token, 'oauth');
   });
   const app = ['site/package.json', 'site/src/App.jsx', 'site/vercel.json'];
 
-  it('adds it in one commit, exactly as pinned, with its license and a guide, and nothing else', async () => {
+  it('adds it in one commit, as pinned but named SolveCommit, with its license and a guide, and nothing else', async () => {
     const before = w.files();
     expect(await addSite(hub)).toEqual({ state: 'added' });
     const { ...after } = w.files();
-    for (const p of app) expect(after[p]).toBe(w.template[p]);
+    for (const p of app) expect(after[p]).toBe(rebrand(w.template[p]));
+    expect(after['site/package.json']).toContain('solvecommit-site');
+    expect(after['site/src/App.jsx']).toBe('export const App = () => "SolveCommit Ünïcode ✓";\n');
+    expect(Object.values(after).join('\n').replace('# GrindStuck', '')).not.toMatch(/grind.?stuck/i);
     expect(after['site/LICENSE']).toBe(w.template.LICENSE);
     expect(after['site/DEPLOY.md']).toContain('import `me/solutions`');
     expect(Object.keys(after).sort()).toEqual([...Object.keys(before), ...app, 'site/LICENSE', 'site/DEPLOY.md'].sort());
@@ -149,6 +152,20 @@ describe('adding the GrindStuck site', () => {
     expect(w.main).toBe(main);
   });
 
+  it('offers the new name to a site that was added under the old one, and leaves its other files alone', async () => {
+    for (const p of app) w.outsideCommit(p, w.template[p]);
+    const answer = await addSite(hub);
+    expect(answer).toMatchObject({ state: 'ask', replace: ['site/package.json', 'site/src/App.jsx'] });
+    await addSite(hub, answer.seen);
+    expect(w.files()['site/src/App.jsx']).toContain('SolveCommit');
+    expect(await addSite(hub)).toEqual({ state: 'same' });
+  });
+
+  it('puts the SolveCommit mark in the browser tab', () => {
+    const page = rebrand('<link rel="icon" href="data:old" />\n<title>GrindStuck</title>');
+    expect(page).toMatch(/^<link rel="icon" href="data:image\/svg\+xml,%3Csvg [^"<>#]+" \/>\n<title>SolveCommit<\/title>$/);
+  });
+
   it('asks before replacing anything, then replaces only those files', async () => {
     w.outsideCommit('site/package.json', 'mine');
     w.outsideCommit('site/my-page.html', 'mine too');
@@ -157,7 +174,7 @@ describe('adding the GrindStuck site', () => {
     expect(answer).toMatchObject({ state: 'ask', replace: ['site/package.json'], add: 4 });
     expect(w.main).toBe(main);
     expect(await addSite(hub, answer.seen)).toMatchObject({ state: 'added' });
-    expect(w.files()['site/package.json']).toBe(w.template['site/package.json']);
+    expect(w.files()['site/package.json']).toBe(rebrand(w.template['site/package.json']));
     expect(w.files()['site/my-page.html']).toBe('mine too');
   });
 
@@ -178,7 +195,10 @@ describe('adding the GrindStuck site', () => {
       }
     };
     await addSite(hub);
-    expect(w.files()).toMatchObject({ 'leetcode/0001-two-sum/solution.cpp': 'new', 'site/package.json': w.template['site/package.json'] });
+    expect(w.files()).toMatchObject({
+      'leetcode/0001-two-sum/solution.cpp': 'new',
+      'site/package.json': rebrand(w.template['site/package.json']),
+    });
   });
 
   it('writes nothing when a file is damaged, the site is gone, or the repo is read-only', async () => {

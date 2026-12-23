@@ -241,7 +241,7 @@ async function checkWizard(setup, base) {
   await shot(setup, 'site-ask');
   await setup.click('#site-replace');
   await until('site added, and the Vercel steps are shown', () => setup.isVisible('#site-deploy'));
-  assert.equal(w.files()['site/package.json'], w.template['site/package.json']);
+  assert.equal(w.files()['site/package.json'], w.template['site/package.json'].replace('grindstuck', 'solvecommit'));
   await shot(setup, 'site-added');
   await setup.fill('#site-url', 'nope');
   await setup.click('#site-form button');

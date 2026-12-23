@@ -24,7 +24,7 @@ export class World {
   /** The public repo the site is copied from, at the pinned commit: path -> text. */
   template = {
     'site/package.json': '{ "name": "grindstuck-site" }\n',
-    'site/src/App.jsx': 'export const App = () => "Ünïcode ✓";\n',
+    'site/src/App.jsx': 'export const App = () => "GrindStuck Ünïcode ✓";\n',
     'site/vercel.json': '{}\n',
     'site/dist/old.js': 'built',
     'leetcode/0001-two-sum/meta.json': '{ "private": "not yours" }',

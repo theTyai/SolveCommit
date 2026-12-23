@@ -9,6 +9,26 @@ const FOLDER = 'site';
 /** What a build leaves behind. It has no place in a copy. */
 const BUILT = /(^|\/)(node_modules|dist)\/|^public\/data\//;
 
+/** The template is named after the site it comes from. These are the files that show a name, and their copies say SolveCommit. */
+const NAMED = [
+  'index.html',
+  'package.json',
+  'package-lock.json',
+  'src/App.jsx',
+  'src/log/PlatformFilter.jsx',
+  'src/pages/Log.jsx',
+  'src/pages/Topics.jsx',
+].map((p) => `${FOLDER}/${p}`);
+/** The SolveCommit mark, for the browser tab. */
+const ICON =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%237df79a'/%3E%3Cstop offset='1' stop-color='%231fb954'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='url(%23g)'/%3E%3Crect x='8' y='8' width='48' height='48' rx='9' fill='%2304110b'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 23l-8 9 8 9M42 23l8 9-8 9M35.500 19l-7 26'/%3E%3C/g%3E%3C/svg%3E";
+
+export const rebrand = (text) =>
+  text
+    .replace(/GrindStuck( Sync)?/g, 'SolveCommit')
+    .replace(/grindstuck-site/g, 'solvecommit-site')
+    .replace(/(<link rel="icon" href=")[^"]*/, (_, start) => start + ICON);
+
 /** The site's files at the pinned commit: { path in the person's repo, sha }. Nothing is downloaded yet. */
 async function readTemplate(hub) {
   const from = `/repos/${SITE_TEMPLATE.repo}/git`;
@@ -27,7 +47,7 @@ async function readTemplate(hub) {
   }
 }
 
-/** One file of the template as text, checked against its hash, so what is copied is exactly what was pinned. */
+/** One file of the template as text, checked against its hash, so what arrives is exactly what was pinned. */
 async function download(hub, { path, sha }) {
   const { content } = await hub.call('GET', `/repos/${SITE_TEMPLATE.repo}/git/blobs/${sha}`);
   const text = new TextDecoder().decode(Uint8Array.from(atob(content.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
@@ -46,6 +66,15 @@ export async function addSite(hub, agreed = null) {
   const template = await readTemplate(hub);
   const guide = deployGuide(hub.repo);
   const texts = new Map([[`${FOLDER}/DEPLOY.md`, guide]]);
+  await Promise.all(
+    template
+      .filter((f) => NAMED.includes(f.path))
+      .map(async (f) => {
+        const text = rebrand(await download(hub, f));
+        texts.set(f.path, text);
+        f.sha = await gitBlobSha(text);
+      }),
+  );
   const wanted = [...template, { path: `${FOLDER}/DEPLOY.md`, sha: await gitBlobSha(guide) }];
   let result;
   await hub.update(async (files) => {

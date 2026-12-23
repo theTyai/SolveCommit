@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.2 (23 December 2026)
+
+Changed
+- The portfolio site now says SolveCommit everywhere and has its icon. If you added the site before, press "Check for a newer version" under Your site on the setup page.
+
 ## 1.3.1 (23 December 2026)
 
 Changed

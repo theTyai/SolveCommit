@@ -18,7 +18,7 @@ It does not read pages you browse, your passwords, other tabs, or anything on an
 
 - Your solutions and their stats are sent **only to GitHub**, into the repository you picked, using your GitHub connection.
 - Nothing is sent to the extension's author or to any other server. There is no analytics, tracking, advertising, or crash reporting.
-- If you press "Add the portfolio site", the site's files are read from the public repository theTyai/GrindStuck on GitHub and written into the `site/` folder of the repository you picked, and nowhere else. Files that are already there are only replaced after you agree.
+- If you press "Add the portfolio site", the site's files are read from the public repository theTyai/GrindStuck on GitHub, given the SolveCommit name and icon, and written into the `site/` folder of the repository you picked, and nowhere else. Files that are already there are only replaced after you agree.
 
 ## What is stored
 
