@@ -1,0 +1,12 @@
+node_modules/
+build/
+dist/
+.output/
+.wxt/
+.vercel/
+*.zip
+*.log
+.env
+.env.*
+.DS_Store
+Thumbs.db

@@ -1,0 +1,41 @@
+import { defineConfig } from 'wxt';
+
+/**
+ * Store builds: `npm run zip` makes the Chrome Web Store / Edge Add-ons zip,
+ * `npm run zip:firefox` makes the AMO zip and the sources zip AMO asks for.
+ * Every permission is explained in STORE_LISTING.md.
+ */
+export default defineConfig({
+  outDir: 'build',
+  manifest: ({ browser }) => ({
+    name: 'GrindStuck Sync',
+    short_name: 'GrindStuck',
+    description: 'Saves your latest accepted LeetCode, Codeforces and CodeChef solutions to a GitHub repo of your own.',
+    // storage: settings and the sync queue. alarms: retry and the 30-minute check.
+    // webRequest: notice a LeetCode submission finishing, to sync right away (read-only, nothing is changed or blocked).
+    // declarativeNetRequestWithHostAccess: label the extension's own LeetCode requests as coming from leetcode.com.
+    permissions: ['storage', 'alarms', 'webRequest', 'declarativeNetRequestWithHostAccess'],
+    host_permissions: ['https://leetcode.com/*', 'https://api.github.com/*'],
+    // Asked for only at the moment they are needed, so an update never switches the extension off to ask.
+    // github.com: the Connect GitHub sign-in. The other two: once the person switches that platform on.
+    optional_host_permissions: ['https://github.com/*', 'https://codeforces.com/*', 'https://www.codechef.com/*'],
+    action: { default_title: 'GrindStuck Sync' },
+    ...(browser !== 'firefox' && { minimum_chrome_version: '116' }),
+    ...(browser === 'firefox' && {
+      browser_specific_settings: {
+        gecko: {
+          // Must never change once the add-on is on AMO.
+          id: 'grindstuck-sync@thetyai',
+          strict_min_version: '140.0',
+          data_collection_permissions: { required: ['websiteContent', 'authenticationInfo'] },
+        },
+        gecko_android: { strict_min_version: '142.0' },
+      },
+    }),
+  }),
+  zip: {
+    artifactTemplate: '{{name}}-{{version}}-{{browser}}.zip',
+    sourcesTemplate: '{{name}}-{{version}}-sources.zip',
+    excludeSources: ['build/**', '*.log', '.output/**', '*.zip'],
+  },
+});

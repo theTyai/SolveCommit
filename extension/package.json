@@ -1,0 +1,48 @@
+{
+  "name": "grindstuck-sync",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Saves your latest accepted LeetCode, Codeforces and CodeChef solutions to a GitHub repo of your own.",
+  "scripts": {
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox --mv3",
+    "build": "wxt build && wxt build -b firefox --mv3",
+    "build:chrome": "wxt build",
+    "build:firefox": "wxt build -b firefox --mv3",
+    "zip": "wxt zip",
+    "zip:firefox": "wxt zip -b firefox --mv3",
+    "zip:all": "npm run zip && npm run zip:firefox",
+    "test": "vitest run",
+    "test:browser": "wxt build && vite-node tests/browser.js -- wizard && vite-node tests/browser.js -- sync",
+    "postinstall": "wxt prepare",
+    "lint": "eslint .",
+    "lint:firefox": "npx --yes web-ext@10.10.0 lint --source-dir build/firefox-mv3",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run lint && npm run format:check && npm test"
+  },
+  "dependencies": {
+    "wxt": "^0.21.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fontsource-variable/martian-mono": "^5.3.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "playwright-core": "^1.66.0",
+    "prettier": "^3.10.3",
+    "vite-node": "^6.0.0",
+    "vitest": "^5.1.2"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/theTyai/GrindSync.git",
+    "directory": "extension"
+  }
+}

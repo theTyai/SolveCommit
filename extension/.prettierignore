@@ -1,0 +1,8 @@
+node_modules/
+build/
+.wxt/
+.output/
+package-lock.json
+*.md
+*.html
+*.css
