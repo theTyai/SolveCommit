@@ -37,7 +37,7 @@ Each new solve is one commit, dated when you solved it. Solves more than a day o
 - **Contests:** solves from a contest that is still running wait until it is over.
 - **Private repos:** Connect GitHub reaches public repos only. Use a token for a private one.
 - **Token:** stored only in this browser and sent only to GitHub. Disconnect deletes it.
-- **CodeChef is experimental:** it has no API for this, so the extension reads the addresses CodeChef's own pages use.
+- **CodeChef has no API for this,** so the extension reads the addresses CodeChef's own pages use. If they change, the sync stops with a message until the extension is updated.
 - **LeetHub folders:** folders whose `meta.json` has `"id": null` count as up to date until you solve the problem again.
 
 ## Build from source

@@ -16,10 +16,14 @@ const now = () => Math.floor(Date.now() / 1000);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const web = (...args) => fetch(...args);
 
+/** CodeChef's page asks for a verdict every 1 to 5 seconds. Silence for longer than that means it has the answer. */
+const VERDICT_QUIET = 7000;
+
 export default defineBackground(() => {
   let current = null;
   let again = false;
   let hint;
+  let verdict;
   /** The platform being synced right now: { site, config, state, stopped }. */
   let run = null;
 
@@ -86,6 +90,8 @@ export default defineBackground(() => {
     await browser.alarms.create('resume', { delayInMinutes: 1, periodInMinutes: 1 });
     const wakes = [];
     const sites = [...(store.leetcodeOn(config) ? [null] : []), ...store.OTHER_SITES.filter((s) => store.siteOn(config, s))];
+    // The platform someone just solved something on goes first.
+    if ((await store.loadNudges()).length) sites.sort((a, b) => (b === 'codechef') - (a === 'codechef'));
     for (const site of sites) {
       // Settings may have been saved while the platform before this one was syncing.
       const latest = await store.loadConfig();
@@ -125,6 +131,7 @@ export default defineBackground(() => {
     const siteConfig = site
       ? { repo: config.repo, token: config.token, timeZone: config.timeZone, importSince: conf.importSince ?? 0, username: conf.username }
       : config;
+    const nudges = site === 'codechef' ? await store.loadNudges() : [];
     let lastStep = '';
     const hub = new GitHub(ask, now, config.repo, config.token, config.auth?.kind);
     const next = await runSync({
@@ -133,6 +140,7 @@ export default defineBackground(() => {
       stopped: () => mine.stopped,
       config: siteConfig,
       state,
+      nudges,
       holds: site ? state.holds : await store.loadHolds(),
       save: async () => {
         if (state.step !== lastStep) log(src.name ?? 'LeetCode', (lastStep = state.step));
@@ -149,6 +157,9 @@ export default defineBackground(() => {
       now,
       sleep,
     });
+    if (nudges.length && !state.error && !mine.stopped) {
+      await store.saveNudges((await store.loadNudges()).filter((id) => !nudges.includes(id)));
+    }
     // The repo was renamed on GitHub: follow it.
     if (hub.repo !== config.repo && !mine.stopped) {
       await store.updateConfig((latest) => (latest.repo === config.repo ? { repo: hub.repo } : {}));
@@ -228,6 +239,23 @@ export default defineBackground(() => {
       void browser.alarms.create('hint-late', { delayInMinutes: 2 });
     },
     { urls: ['https://codeforces.com/*submit*', 'https://www.codechef.com/api/ide/submit*', 'https://www.codechef.com/*submit*'] },
+  );
+
+  // After a submission, CodeChef's page asks for the verdict every few seconds until it is there. Once the asking stops,
+  // it is in, and the solve can be saved at once. The alarm does the same if the browser puts us to sleep before that.
+  browser.webRequest.onCompleted.addListener(
+    (details) => {
+      const id = Number(new URL(details.url).searchParams.get('solution_id'));
+      if (details.method !== 'GET' || !id) return;
+      void (async () => {
+        const ids = await store.loadNudges();
+        if (!ids.includes(id)) await store.saveNudges([...ids, id]);
+        await browser.alarms.create('hint', { delayInMinutes: 0.5 });
+      })();
+      clearTimeout(verdict);
+      verdict = setTimeout(() => void sync(), VERDICT_QUIET);
+    },
+    { urls: ['https://www.codechef.com/api/ide/submit?*'] },
   );
 
   // 2. Every 30 minutes, plus any wake-up we asked for.

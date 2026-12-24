@@ -1,6 +1,15 @@
 /** What's new, as shown on the setup page. Newest first. The full story is in CHANGELOG.md. */
 export const changelog = [
   {
+    version: '1.4.0',
+    date: '2026-12-24',
+    changes: [
+      'CodeChef is no longer experimental. A new solve is saved within about half a minute of its verdict.',
+      'CodeChef problems solved in a practice course were left out. They are now found and added by themselves.',
+      'SolveCommit tells you when CodeChef hides solutions because you are signed out.',
+    ],
+  },
+  {
     version: '1.3.3',
     date: '2026-12-24',
     changes: ['The setup page links to the website, the questions page, the privacy policy and a place to report problems.'],

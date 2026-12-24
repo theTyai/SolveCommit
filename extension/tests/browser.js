@@ -1,6 +1,7 @@
 /**
  * Runs the built extension in a real Chromium against the simulated LeetCode and GitHub.
- * `sync` (a token, syncing, being stopped, updating from 1.1) or `wizard` (Connect GitHub, your site's address) as the argument.
+ * `sync` (a token, syncing, being stopped, updating from 1.1) or `wizard` (Connect GitHub, your site's address),
+ * or `codechef` (a submission there, saved as soon as its verdict is in) as the argument.
  * CHROME is the browser to use: Chromium or Edge, because Google Chrome no longer loads extensions this way. SHOTS is a folder for screenshots.
  */
 import assert from 'node:assert/strict';
@@ -11,11 +12,13 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { GITHUB_CLIENT_ID } from '../lib/config';
+import { CodeChefStandIn } from './chef';
 import { World } from './world';
 
 const dir = mkdtempSync(join(tmpdir(), 'grindstuck-'));
 const shots = process.env.SHOTS;
 const wizard = process.argv.includes('wizard');
+const codechef = process.argv.includes('codechef');
 execFileSync(
   'openssl',
   [
@@ -42,6 +45,13 @@ const now = () => Math.floor(Date.now() / 1000);
 let nextId = 1000;
 let offline = false;
 const judging = new Map();
+const chef = new CodeChefStandIn(() => now());
+/** CodeChef's submit page: it posts the code, then asks for the verdict until it is there. */
+const CHEF_PAGE = `<!doctype html><title>CodeChef stand-in</title><script>
+async function submit(code) {
+  const { upid } = await (await fetch('/api/ide/submit', { method: 'POST', body: code })).json();
+  for (;;) { await new Promise(r => setTimeout(r, 1000)); const c = await (await fetch('/api/ide/submit?solution_id=' + upid)).json(); if (c.result_code !== 'wait') return upid; }
+}</script>`;
 const PAGE = `<!doctype html><title>LeetCode stand-in</title><script>
 async function submit(slug, base = '/problems/') {
   const r = await fetch(base + slug + '/submit/', { method: 'POST' }); const { submission_id } = await r.json();
@@ -61,6 +71,7 @@ const server = createServer({ key: readFileSync(join(dir, 'key')), cert: readFil
       };
       if (req.method === 'OPTIONS') return json({});
       let m;
+      if (url.startsWith('https://www.codechef.com/')) return chefAnswer(req, res, url, Buffer.concat(chunks).toString(), json);
       if ((m = /\/problems\/([^/]+)\/submit\/$/.exec(url))) {
         const id = nextId++;
         w.subs.push({ id, ts: now(), slug: m[1], status: 'Pending', pending: true });
@@ -88,15 +99,35 @@ const server = createServer({ key: readFileSync(join(dir, 'key')), cert: readFil
       json(r.body, r.status, r.headers);
     });
 });
+function chefAnswer(req, res, url, text, json) {
+  const page = (html) => {
+    res.writeHead(200, { 'content-type': 'text/html' });
+    res.end(html);
+  };
+  const u = new URL(url);
+  if (u.pathname === '/submit') return page(CHEF_PAGE);
+  if (u.pathname === '/api/ide/submit' && req.method === 'POST') {
+    const id = nextId++;
+    chef.add(id, text, 'running');
+    setTimeout(() => (chef.subs.find((s) => s.id === id).result = 'accepted'), 3000);
+    return json({ status: 'OK', upid: String(id) });
+  }
+  if (u.pathname === '/api/ide/submit') {
+    const s = chef.subs.find((x) => x.id === Number(u.searchParams.get('solution_id')));
+    return json({ upid: String(s.id), result_code: s.result === 'running' ? 'wait' : 'accepted' });
+  }
+  const r = chef.handle(url);
+  return r.html ? page(r.html) : json(r.body, r.status);
+}
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const port = server.address().port;
 
 const extension = join(dir, 'extension');
 cpSync(resolve('build/chrome-mv3'), extension, { recursive: true });
-if (wizard) {
+if (wizard || codechef) {
   // No one is there to answer the browser's access question.
   const manifest = JSON.parse(readFileSync(join(extension, 'manifest.json'), 'utf8'));
-  manifest.host_permissions.push('https://github.com/*');
+  manifest.host_permissions.push('https://github.com/*', 'https://www.codechef.com/*');
   manifest.optional_host_permissions = [];
   writeFileSync(join(extension, 'manifest.json'), JSON.stringify(manifest));
 }
@@ -113,7 +144,7 @@ const ctx = await chromium.launchPersistentContext(join(dir, 'profile'), {
     '--no-proxy-server',
     '--ignore-certificate-errors',
     '--no-sandbox',
-    `--host-resolver-rules=MAP leetcode.com:443 127.0.0.1:${port}, MAP api.github.com:443 127.0.0.1:${port}, MAP github.com:443 127.0.0.1:${port}`,
+    `--host-resolver-rules=MAP leetcode.com:443 127.0.0.1:${port}, MAP api.github.com:443 127.0.0.1:${port}, MAP github.com:443 127.0.0.1:${port}, MAP www.codechef.com:443 127.0.0.1:${port}`,
   ],
 });
 
@@ -147,7 +178,7 @@ try {
   const setup = ctx.pages().find((p) => p.url().endsWith('/setup.html'));
   const base = setup.url().replace(/\/setup\.html$/, '');
 
-  await (wizard ? checkWizard(setup, base) : checkSync(setup, base));
+  await (wizard ? checkWizard : codechef ? checkCodeChef : checkSync)(setup, base);
   // A dropped or refused request is logged by the browser itself. Anything else is ours.
   assert.deepEqual(
     problems.filter((p) => !/Failed to load resource/.test(p)),
@@ -179,6 +210,46 @@ try {
 } finally {
   await ctx.close();
   server.close();
+}
+
+async function checkCodeChef(setup, base) {
+  chef.add(10, 'BEAUTY_SUM');
+  chef.add(11, 'WORDLE', 'accepted', '/practice/course/strings/STRINGS/problems/WORDLE');
+  const popup = await ctx.newPage();
+  await popup.setViewportSize({ width: 360, height: 560 });
+  await popup.goto(`${base}/popup.html`);
+  await popup.evaluate(
+    (token) =>
+      globalThis.chrome.storage.local.set({
+        config: {
+          version: 2,
+          setupDone: true,
+          token,
+          auth: { kind: 'token', login: 'theTyai' },
+          repo: 'theTyai/GrindStuck',
+          timeZone: 'Asia/Kolkata',
+          importSince: 0,
+          leetcode: { enabled: false },
+          codechef: { enabled: true, handle: 'chef', importSince: 0 },
+        },
+      }),
+    w.token,
+  );
+  await popup.reload();
+  await popup.click('#sync');
+  const has = (code) => () => Object.keys(w.files()).some((f) => f.startsWith(`codechef/${code}-`));
+  await until('older solves, one from a course, are saved', () => has('BEAUTY_SUM')() && has('WORDLE')(), 60);
+  await until('the popup is done', async () => (await popup.textContent('.count')) === '2 of 2', 20);
+  assert.ok(!(await popup.textContent('#platforms')).includes('experimental'));
+  await shot(popup, 'popup-codechef', false);
+  const page = await ctx.newPage();
+  await page.goto('https://www.codechef.com/submit');
+  await page.evaluate(`submit('FLOW001')`);
+  const verdict = Date.now();
+  await until('a new solve is saved after its verdict', has('FLOW001'), 60);
+  console.log(`    ${Math.round((Date.now() - verdict) / 1000)} seconds after the verdict`);
+  const nudges = () => popup.evaluate(async () => (await globalThis.chrome.storage.local.get('nudges')).nudges.length);
+  await until('nothing is left waiting', async () => (await nudges()) === 0);
 }
 
 async function checkWizard(setup, base) {

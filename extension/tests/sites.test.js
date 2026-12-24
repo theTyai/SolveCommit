@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CodeChef, parseRows, parseTime } from '../lib/codechef';
+import { CodeChef, parseRows, parseTime, placeOf, readProject } from '../lib/codechef';
 import { Codeforces, languageKey, signedQuery } from '../lib/codeforces';
 import { GitHub } from '../lib/github';
 import { LeetCode } from '../lib/leetcode';
 import { emptyState } from '../lib/state';
 import { runSync, sortOut } from '../lib/sync';
+import { CodeChefStandIn } from './chef';
 import { World } from './world';
 
 const T0 = Date.UTC(2026, 11, 14, 20, 40) / 1000;
@@ -66,94 +67,17 @@ class CodeforcesStandIn {
   }
 }
 
-/** CodeChef's pages as far as the extension reads them. Solution links only show for your own submissions while signed in. */
-class CodeChefStandIn {
-  subs = [];
-  signedIn = true;
-  running = [];
-  perPage = 3;
-  /** How many of the next requests are answered with "slow down". */
-  limited = 0;
-  waits = [];
-  handle(url) {
-    const u = new URL(url);
-    if (this.limited > 0) {
-      this.limited--;
-      return { status: 429, body: {} };
-    }
-    const ok = (body) => ({ status: 200, body });
-    if (u.pathname === '/recent/user') {
-      if (u.searchParams.get('user_handle') !== 'chef') return ok({ max_page: 0, content: null });
-      const all = [...this.subs].sort((a, b) => b.id - a.id);
-      const pages = Math.max(1, Math.ceil(all.length / this.perPage));
-      const page = Math.min(Number(u.searchParams.get('page')), pages - 1);
-      const rows = all.slice(page * this.perPage, (page + 1) * this.perPage).map((s) => {
-        const link = this.signedIn
-          ? `<a  class = 'centered' href='/viewsolution/${s.id}' target='_blank'>View</a>`
-          : "<a class='disabled'>View</a>";
-        const path = s.contest === 'PRACTICE' ? `/problems/${s.code}` : `/${s.contest}/problems/${s.code}`;
-        return `<tr ><td  title='10:02 PM 15/12/26'><span class='tooltips'></span></td><td  title='${s.code}'><a href='${path}' title='' target='_blank'>${s.code}</a></td><td  title='(100)'><span title='${s.result}'style='display: flex;'></span></td><td  title='C++'>C++</td><td class="centered" title='View'>${link}</td></tr>`;
-      });
-      return ok({
-        max_page: pages,
-        content: `<table class="dataTable"><thead><tr><th>Time</th></tr></thead><tbody>${rows.join('')}</tbody></table>`,
-      });
-    }
-    let m;
-    if ((m = /^\/api\/contests\/([A-Z0-9]+)\/problems\/(\w+)$/.exec(u.pathname))) {
-      if (m[1] === 'PRACTICE' && this.running.some((c) => this.subs.some((s) => s.code === m[2] && s.contest.startsWith(c.code))))
-        return ok({ status: 'error' });
-      return ok({
-        status: 'success',
-        problem_code: m[2],
-        problem_name: m[2] === 'BEAUTY_SUM' ? 'Beauty Sum' : `Problem ${m[2]}`,
-        difficulty_rating: '1402',
-        problem_author: 'setter_9',
-        user_tags: ['Greedy', 'setter_9'],
-        computed_tags: ['Algorithms'],
-      });
-    }
-    const s = (m = /\/api\/submission-(details|code)\/(\d+)$/.exec(u.pathname)) && this.subs.find((x) => x.id === Number(m[2]));
-    if (m && (!s || !this.signedIn)) return { status: 404, body: { status: 'error', message: 'Submission Not Found' } };
-    if (m && m[1] === 'details')
-      return ok({
-        status: 'success',
-        data: {
-          other_details: {
-            submissionId: String(s.id),
-            problemCode: s.code,
-            submissionDate: (T0 + s.id) * 1000,
-            languageShortName: 'C++',
-            submissionMemory: '6.9M',
-            submissionTime: '0.91',
-            difficultyRating: '1402',
-          },
-        },
-      });
-    if (m)
-      return ok({
-        status: 'success',
-        data: { code: `// chef ${s.id}`, language: { short_name: 'C++', extension: 'cpp', full_name: 'C++ 17' } },
-      });
-    if (u.pathname === '/api/list/contests/all')
-      return ok({
-        status: 'success',
-        present_contests: this.running.map((c) => ({ contest_code: c.code, contest_end_date_iso: new Date(c.end * 1000).toISOString() })),
-      });
-    return { status: 404, body: { status: 'error' } };
-  }
-  add(id, code, result = 'accepted', contest = 'PRACTICE') {
-    this.subs.push({ id, code, result, contest });
-  }
-}
-
 let cf, cc;
 const fetcher = async (input, init) => {
   const url = String(input);
   const host = new URL(url).host;
   if (host === 'codeforces.com' || host === 'www.codechef.com') {
     const r = (host === 'codeforces.com' ? cf : cc).handle(url);
-    return new Response(JSON.stringify(r.body), { status: r.status });
+    const res = new Response(r.html ?? JSON.stringify(r.body), {
+      status: r.status,
+      headers: { 'content-type': r.html ? 'text/html' : 'application/json' },
+    });
+    return Object.defineProperty(res, 'url', { value: r.url ?? url });
   }
   return w.fetch(input, init);
 };
@@ -161,7 +85,7 @@ const fetcher = async (input, init) => {
 beforeEach(() => {
   w = new World();
   cf = new CodeforcesStandIn();
-  cc = new CodeChefStandIn();
+  cc = new CodeChefStandIn((id) => T0 + id);
   clock = T0 + 3600;
 });
 
@@ -182,6 +106,7 @@ const run = (site, state, conf = {}) => {
   };
   return runSync({
     src,
+    nudges: conf.nudges,
     hub: new GitHub(fetcher, now, config.repo, config.token),
     config,
     state,
@@ -397,7 +322,8 @@ describe('CodeChef', () => {
     cc.add(12, 'FLOW001', 'partially accepted');
     cc.add(13, 'FLOW001');
     cc.add(14, 'BEAUTY_SUM');
-    cc.add(15, 'MINIMIZESIN', 'accepted', 'COOK144A');
+    cc.add(15, 'MINIMIZESIN', 'accepted', '/COOK144A/problems/MINIMIZESIN');
+    cc.contests.COOK144A = { start: T0 - 7200, end: T0 - 60 };
     cc.add(16, 'TEST', 'wrong answer');
     await run('codechef', state);
     expect(state.error).toBeNull();
@@ -443,11 +369,11 @@ describe('CodeChef', () => {
 
   it('asks for a CodeChef sign-in when your own solution links are missing', async () => {
     cc.add(10, 'BEAUTY_SUM');
-    cc.signedIn = false;
+    cc.user = '';
     const state = siteState();
     await run('codechef', state);
     expect(state.error).toMatchObject({ kind: 'signin', message: expect.stringMatching(/Sign in to CodeChef in this browser as "chef"/) });
-    cc.signedIn = true;
+    cc.user = 'chef';
     await run('codechef', state);
     expect(state.error).toBeNull();
     expect(paths('codechef/').length).toBe(3);
@@ -478,17 +404,161 @@ describe('CodeChef', () => {
   });
 
   it('holds a solve from a running contest until it ends', async () => {
-    cc.running = [{ code: 'START270', end: clock + 3600 }];
-    cc.add(20, 'LIVE1', 'accepted', 'START270A');
+    cc.contests.START270A = { start: clock - 3600, end: clock + 3600 };
+    cc.add(20, 'LIVE1', 'accepted', '/START270A/problems/LIVE1');
     const state = siteState();
     const next = await run('codechef', state);
     expect(paths('codechef/')).toEqual([]);
     expect(counts(state).held).toBe(1);
     expect(next).toBe(clock + 3600 + 600);
-    cc.running = [];
     clock = next;
     await run('codechef', state);
     expect(paths('codechef/LIVE1').length).toBe(3);
+  });
+
+  it('follows a contest that is extended, and never holds one that runs for months', async () => {
+    cc.contests.START270A = { start: clock - 3600, end: clock + 60 };
+    cc.contests.OPENALLYEAR = { start: clock - 86400, end: clock + 300 * 86400 };
+    cc.add(20, 'LIVE1', 'accepted', '/START270A/problems/LIVE1');
+    cc.add(21, 'SLOW1', 'accepted', '/OPENALLYEAR/problems/SLOW1');
+    const state = siteState();
+    await run('codechef', state);
+    expect(paths('codechef/SLOW1').length).toBe(3);
+    clock += 61;
+    cc.contests.START270A.end = clock + 1800;
+    await run('codechef', state);
+    clock += 900;
+    expect(paths('codechef/LIVE1')).toEqual([]);
+    expect(await run('codechef', state)).toBe(cc.contests.START270A.end + 600);
+  });
+
+  it('saves problems solved in a practice course, also those found only there', async () => {
+    const project = '===FILENAME:Codechef.java===\r\nclass Codechef {}\r\n';
+    cc.add(10, 'WORDLE', 'accepted', '/practice/course/strings/STRINGS/problems/WORDLE');
+    cc.add(11, 'JAPROJPR09', 'accepted', '/practice/course/projects-java/JAPROJ02/problems/JAPROJPR09', { project });
+    const state = siteState();
+    await run('codechef', state);
+    expect(state.error).toBeNull();
+    const files = w.files();
+    const wordle = JSON.parse(files['codechef/WORDLE-problem-wordle/meta.json']);
+    expect(wordle).toMatchObject({ contest: 'PRACTICE', url: 'https://www.codechef.com/problems/WORDLE' });
+    expect(wordle.topics.map((x) => x.name)).toEqual(['Greedy', 'Algorithms']);
+    expect(files['codechef/JAPROJPR09-problem-japrojpr09/solution.java'].trim()).toBe('class Codechef {}');
+    expect(JSON.parse(files['codechef/JAPROJPR09-problem-japrojpr09/meta.json'])).toMatchObject({
+      url: 'https://www.codechef.com/practice/course/projects-java/JAPROJ02/problems/JAPROJPR09',
+      rating: null,
+      latest: { langName: 'Java' },
+    });
+  });
+
+  it('reads the whole history once more after an update, and finds what the older version left out', async () => {
+    for (let i = 10; i < 17; i++) cc.add(i, `P${i}`);
+    const state = siteState();
+    await run('codechef', state);
+    delete state.accepted[11];
+    delete state.historyVersion;
+    const pages = () => cc.log.filter((p) => p === '/recent/user').length;
+    const before = pages();
+    await run('codechef', state);
+    expect(pages() - before).toBe(3);
+    expect(state.accepted[11]).toMatchObject({ slug: 'codechef:P11' });
+    await run('codechef', state);
+    expect(pages() - before).toBe(4);
+  });
+
+  it('notices hidden solutions among visible ones instead of leaving them out', async () => {
+    cc.add(10, 'BEAUTY_SUM');
+    cc.add(11, 'OLD1', 'accepted', '/COOK144A/problems/OLD1');
+    cc.contests.COOK144A = { start: T0 - 7200, end: T0 - 60 };
+    cc.user = '';
+    const state = siteState();
+    await run('codechef', state);
+    expect(state.error).toMatchObject({ kind: 'signin' });
+    cc.user = 'someone';
+    await run('codechef', state);
+    expect(state.error).toMatchObject({ kind: 'signin', message: expect.stringMatching(/as "someone".*say "chef"/) });
+    cc.user = 'chef';
+    await run('codechef', state);
+    expect(state.error).toBeNull();
+    expect(paths('codechef/').length).toBe(6);
+  });
+
+  it('asks for a sign-in when CodeChef refuses the code, without taking it for "slow down"', async () => {
+    cc.add(10, 'BEAUTY_SUM');
+    const state = siteState();
+    const real = cc.handle.bind(cc);
+    cc.handle = (url) => {
+      if (url.includes('/problems/BEAUTY_SUM')) cc.user = '';
+      return real(url);
+    };
+    await run('codechef', state);
+    expect(state.error).toMatchObject({ kind: 'signin' });
+    expect(cc.log.filter((p) => p.includes('submission-details')).length).toBe(1);
+    cc.handle = real;
+    cc.user = 'chef';
+    await run('codechef', state);
+    expect(state.error).toBeNull();
+    expect(paths('codechef/').length).toBe(3);
+  });
+
+  it('stops with a message, and saves nothing, when the history has a shape it does not know', async () => {
+    cc.add(10, 'BEAUTY_SUM');
+    cc.broken = true;
+    const state = siteState();
+    await run('codechef', state);
+    expect(state.error).toMatchObject({ kind: 'other', message: expect.stringMatching(/changed its site/) });
+    expect(state.fullScanDone).toBe(false);
+    expect(paths('codechef/')).toEqual([]);
+    cc.broken = false;
+    await run('codechef', state);
+    expect(paths('codechef/').length).toBe(3);
+  });
+
+  it('someone without submissions is fine', async () => {
+    const state = siteState();
+    await run('codechef', state);
+    expect(state.error).toBeNull();
+  });
+
+  it('a compile error is final, an unknown result waits', async () => {
+    cc.add(10, 'BEAUTY_SUM', 'compilation error', undefined, {});
+    const state = siteState();
+    clock = parseTime('10:02 PM 15/12/26', 0) + 60;
+    expect(await run('codechef', state)).toBe(0);
+    cc.add(11, 'BEAUTY_SUM', 'running');
+    expect(await run('codechef', state)).toBe(clock + 30);
+    cc.subs[1].result = 'accepted';
+    await run('codechef', state);
+    expect(paths('codechef/').length).toBe(3);
+  });
+
+  it('saves a submission whose verdict was seen before the history shows it, once', async () => {
+    cc.add(10, 'BEAUTY_SUM');
+    const state = siteState();
+    await run('codechef', state);
+    cc.add(11, 'FLOW001');
+    cc.add(12, 'WRONG1', 'wrong answer');
+    cc.add(13, 'THEIRS', 'accepted', undefined, { owner: 'someone' });
+    for (const id of [11, 12, 13]) cc.late.add(id);
+    await run('codechef', state, { nudges: [11, 12, 13, 99] });
+    expect(state.error).toBeNull();
+    expect(paths('codechef/FLOW001').length).toBe(3);
+    expect(paths('codechef/').length).toBe(6);
+    const commits = w.history().length;
+    cc.late.clear();
+    cc.subs = cc.subs.filter((s) => s.id !== 13);
+    await run('codechef', state);
+    expect(w.history().length).toBe(commits);
+  });
+
+  it('knows where a problem was solved, and what a course project holds', () => {
+    expect(placeOf('/problems/AB_1')).toEqual({ code: 'AB_1', contest: 'PRACTICE' });
+    expect(placeOf('/START1A/problems/AB_1')).toEqual({ code: 'AB_1', contest: 'START1A' });
+    expect(placeOf('/practice/course/strings/STRINGS/problems/WCC')).toMatchObject({ code: 'WCC', contest: 'PRACTICE', via: 'STRINGS' });
+    expect(placeOf('/viewsolution/12')).toBeNull();
+    expect(readProject('int main() {}')).toBeNull();
+    const two = '===FILENAME:a.py===\nx\n===FILENAME:b.py===\ny\n';
+    expect(readProject(two)).toEqual({ code: two, extension: 'py', name: 'Python' });
   });
 
   it('reads the times CodeChef shows (India time)', () => {

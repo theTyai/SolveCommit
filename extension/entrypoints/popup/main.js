@@ -25,12 +25,7 @@ function platformRow(v) {
   const row = el(
     'li',
     { className: 'platform' },
-    el(
-      'div',
-      { className: 'line' },
-      el('h2', {}, v.name, v.site === 'codechef' ? el('small', { textContent: t.experimental }) : null),
-      count,
-    ),
+    el('div', { className: 'line' }, el('h2', {}, v.name), count),
     meter(github, leetcode),
     el('p', { className: v.tone === 'bad' ? 'say bad' : 'say', textContent: v.text }),
     v.detail ? el('p', { className: 'detail', textContent: v.detail }) : null,

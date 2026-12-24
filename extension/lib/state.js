@@ -12,6 +12,8 @@ export const emptyState = () => ({
   /** All history up to this submission id has been read. */
   scannedTo: 0,
   fullScanDone: false,
+  /** Which way of reading the history that was, see `historyVersion` in codechef.js. */
+  historyVersion: undefined,
   /** A long scan that was interrupted continues from here: { offset, maxId, minPending }. */
   scan: null,
   /** Question details by slug: { id, slug, title, difficulty, topics, acceptance }. `id` is the number shown on the problem page. */

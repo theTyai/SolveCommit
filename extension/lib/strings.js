@@ -51,11 +51,12 @@ export const strings = {
 
   codechef: {
     slowDown: 'CodeChef asked us to slow down. Carrying on by itself.',
-    unreadable: "CodeChef's answer wasn't readable. It may have changed its site.",
+    unreadable: 'CodeChef seems to have changed its site, so your solves there have to wait for an update of SolveCommit. Nothing is lost.',
     incomplete: 'Add your CodeChef username in settings.',
     noUser: (handle) => `CodeChef has no user called "${handle}". Fix it in settings.`,
     signIn: (handle) => `Sign in to CodeChef in this browser as "${handle}". Nothing is lost: missed solves are picked up after that.`,
-    noHistory: "CodeChef didn't return your submissions. Will try again.",
+    otherUser: (user, handle) =>
+      `You are signed in to CodeChef as "${user}", but your settings say "${handle}". Sign in as "${handle}", or change the username in settings.`,
     noCode: (why, handle) => `CodeChef didn't return the code${why ? ` (${why})` : ''}. Check that you're signed in as ${handle}`,
   },
 
@@ -107,7 +108,6 @@ export const strings = {
     onGitHub: (saved, total) => `${saved} of ${total}`,
     onGitHubLabel: (name, saved, total) => `${name}: ${saved} of ${total} solved problems are on GitHub`,
     unknownCount: '–',
-    experimental: 'experimental',
     import: (n) => `Import ${n} older`,
     syncNow: 'Sync now',
     syncing: 'Syncing…',
@@ -289,7 +289,7 @@ export const strings = {
       codechef: 'CodeChef',
       ccHandle: 'CodeChef username',
       ccHint:
-        "CodeChef has no API for this, so the extension reads your submissions the way CodeChef's own pages do. Stay signed in to CodeChef in this browser.",
+        'Stay signed in to CodeChef in this browser, so that all your solutions can be read. Practice, courses and contests are all saved.',
       zone: 'Time zone',
       zoneHint: 'Used to date the commits, so a late-night solve lands on the right day on GitHub.',
       saved: 'Saved. Paste a new one only to replace it.',

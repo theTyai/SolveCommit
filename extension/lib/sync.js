@@ -81,6 +81,11 @@ async function step(d, what) {
 /** Reads new history, newest first, until it meets something already read. */
 async function scan(d, src) {
   const { state } = d;
+  // What is known stays. Reading everything again only adds what an older version left out.
+  if (src.historyVersion && state.historyVersion !== src.historyVersion) {
+    Object.assign(state, { historyVersion: src.historyVersion, fullScanDone: false, scannedTo: 0, scan: null });
+  }
+  const seen = new Set();
   const cur = (state.scan ??= { offset: 0, maxId: 0, minPending: null });
   let judging = false;
   for (;;) {
@@ -90,11 +95,12 @@ async function scan(d, src) {
       if (s.question && (!state.questions[s.slug] || state.questions[s.slug].partial || !s.question.partial))
         state.questions[s.slug] = s.question;
       cur.maxId = Math.max(cur.maxId, s.id);
+      seen.add(s.id);
       if (s.pending && d.now() - s.ts < PENDING_LIMIT) {
         judging = true;
         cur.minPending = Math.min(cur.minPending ?? s.id, s.id);
       } else if (s.accepted) {
-        state.accepted[s.id] = { ts: s.ts, slug: s.slug, title: s.title };
+        state.accepted[s.id] = { ts: s.ts, slug: s.slug, title: s.title, ...(s.contest && { contest: s.contest }) };
       }
     }
     cur.seen = (cur.seen ?? cur.offset) + page.items.length;
@@ -108,6 +114,14 @@ async function scan(d, src) {
   state.scannedTo = Math.max(state.scannedTo, cur.minPending === null ? cur.maxId : Math.min(cur.maxId, cur.minPending - 1));
   state.fullScanDone = true;
   state.scan = null;
+  // Submissions whose verdict was seen in the browser, but which the history doesn't show yet.
+  for (const id of d.nudges ?? []) {
+    if (seen.has(id) || state.accepted[id]) continue;
+    const s = await src.submission(id);
+    if (!s) continue;
+    state.accepted[id] = { ts: s.ts, slug: s.slug, title: s.title, contest: s.contest };
+    state.questions[s.slug] ??= s.question;
+  }
   await d.save();
   return { judging };
 }
@@ -116,6 +130,7 @@ async function scan(d, src) {
  * One full pass. Returns when to run again (unix seconds), or 0 to wait for the normal schedule.
  * `d` is everything it works with: { leet, hub, config, state, holds, save, saveConfig, now, sleep }.
  * `d.stopped`, if given, says whether to give up, because the settings this run started with no longer hold.
+ * `d.nudges`, if given, are submission ids whose verdict was just seen in the browser. Only for a `src` with `submission(id)`.
  * `d.src` reads another site in place of LeetCode (see codeforces.js); `d.state` and `d.config` are then that site's.
  */
 export async function runSync(d) {

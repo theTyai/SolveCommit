@@ -18,7 +18,7 @@ Chrome and Edge: Developer Tools. Firefox: Other.
 
 SolveCommit saves every accepted solution from LeetCode, Codeforces and CodeChef to a GitHub repository of your own.
 
-Setup is four short steps: connect GitHub with a code, choose a repo, pick your platforms, import your history. After that there is nothing to do. (CodeChef is experimental.)
+Setup is four short steps: connect GitHub with a code, choose a repo, pick your platforms, import your history. After that there is nothing to do.
 
 Want to show them? One button adds the portfolio site to your repo: a heatmap, streaks and topics, which you put online with a free Vercel account. The site shows all three platforms.
 
@@ -62,7 +62,7 @@ Copy the user's accepted LeetCode solutions (and, if the user switches them on, 
 |---|---|
 | `storage` | Keeps the user's settings (repository, token, time zone) and the sync queue on this computer, so a sync interrupted by a browser restart continues where it stopped. |
 | `alarms` | Runs the sync every 30 minutes and retries after a network error or rate limit, so no solve is missed while the service worker sleeps. |
-| `webRequest` | Notices that a submission to leetcode.com (or codeforces.com / codechef.com, once the user switches them on) was made, to start a sync soon after. Read-only: no request is blocked, changed or recorded. Only submission URLs are observed. |
+| `webRequest` | Notices that a submission to leetcode.com (or codeforces.com / codechef.com, once the user switches them on) was made, to start a sync soon after. Read-only: no request is blocked, changed or recorded. Only submission URLs are observed. On codechef.com the submission's number is taken from the URL, to save that solution. |
 | `declarativeNetRequestWithHostAccess` | LeetCode answers its API only for requests that come from leetcode.com. One session rule sets the Origin and Referer headers on the extension's own requests to leetcode.com/graphql. It applies only to requests the extension itself makes. |
 | Host `https://leetcode.com/*` | Reads the signed-in user's submission history, accepted code and problem details. |
 | Host `https://api.github.com/*` | Writes the solutions into the user's chosen repository, and lists the user's repositories during setup so they can pick one. Only when the user presses "Add the portfolio site": writes the site's files into the `site/` folder of the user's repository. Only when the user presses "Save profile": writes the profile to `solvecommit.json` there. |

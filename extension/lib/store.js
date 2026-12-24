@@ -44,6 +44,10 @@ export const siteOn = (config, site) => Boolean(config?.[site]?.enabled);
 export const loadHolds = async () => (await read('holds')) ?? {};
 export const saveHolds = (holds) => area().set({ holds });
 
+/** CodeChef submissions whose verdict was just seen in the browser, by id. Kept until a sync has dealt with them. */
+export const loadNudges = async () => (await read('nudges')) ?? [];
+export const saveNudges = (ids) => area().set({ nudges: ids.slice(-50) });
+
 /** Whether syncing can run: connected, with a repo, and platforms chosen. */
 export const isReady = (config) => Boolean(config?.token && config.repo && config.setupDone);
 
