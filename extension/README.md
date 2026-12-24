@@ -2,6 +2,8 @@
 
 A browser extension that saves your latest accepted solution to every LeetCode, Codeforces and CodeChef problem to a GitHub repo of your own. There is no SolveCommit server: it runs in your browser and writes to your GitHub.
 
+**[Get it for Firefox](https://addons.mozilla.org/en-US/firefox/addon/solvecommit/)**. Chrome is coming soon.
+
 It writes the folders that the portfolio site is built from, so the solutions and the site can share one repo.
 
 It doesn't watch the Submit button. It compares your history with the repo and pushes the difference, after each submission, every 30 minutes, and when the browser starts. A missed solve is always picked up later.

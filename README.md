@@ -2,12 +2,14 @@
 
 SolveCommit is a browser extension that saves your latest accepted LeetCode, Codeforces and CodeChef solutions to a GitHub repo of your own. This repo holds the extension and its landing page.
 
+**[Get it for Firefox](https://addons.mozilla.org/en-US/firefox/addon/solvecommit/)**. Chrome is coming soon.
+
 | Folder | What it is |
 |---|---|
 | [`extension/`](extension/README.md) | The extension, for Firefox, Chrome, Edge and Brave (JavaScript, WXT) |
 | `web/` | The landing page, made for Vercel (static HTML, CSS and JavaScript) |
 
-The [GrindStuck](https://github.com/theTyai/GrindStuck) repo holds the site that shows the solutions. The extension can copy that site into a person's own repo. [See it live](https://grind-stuck.vercel.app).
+The portfolio site that shows the solutions is in [`extension/template/`](extension/template). The extension can add it to a person's own repo.
 
 ## The extension
 

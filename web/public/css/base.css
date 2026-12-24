@@ -97,3 +97,5 @@ a.button:hover, button.button:not(:disabled):hover { transform: translateY(-2px)
 @view-transition { navigation: auto; }
 .still { scroll-behavior: auto; } .still *, .still *::before, .still *::after, .still::view-transition-group(*), .still::view-transition-old(*), .still::view-transition-new(*) { transition: none !important; animation: none !important; }
 @media (prefers-reduced-motion: reduce) { html:not(.js) { scroll-behavior: auto; } html:not(.js) * { transition: none !important; animation: none !important; } }
+/* Pictures wait a little to the side before they slide in. That must not widen the page on a phone. */
+main { overflow-x: clip; }
