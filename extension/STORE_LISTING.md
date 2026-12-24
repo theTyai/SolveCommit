@@ -40,9 +40,17 @@ It doesn't rely on catching the Submit button. It compares your LeetCode history
 
 There is no SolveCommit server. Your GitHub token stays in this browser and is sent only to GitHub. A Codeforces API key is used only to sign requests to Codeforces. Nothing is sent anywhere else. No tracking.
 
+## Homepage
+
+`https://solvecommit.vercel.app`
+
+## Support website
+
+`https://github.com/theTyai/SolveCommit/issues`
+
 ## Privacy policy URL
 
-`https://github.com/theTyai/SolveCommit/blob/HEAD/extension/PRIVACY.md`, or the /privacy page of the landing site once it is online.
+`https://solvecommit.vercel.app/privacy`
 
 ## Single purpose (Chrome Web Store)
 
@@ -62,7 +70,7 @@ Copy the user's accepted LeetCode solutions (and, if the user switches them on, 
 | Optional host `https://codeforces.com/*` | Asked for only when the user switches Codeforces on. Reads the user's submissions and accepted code through the official Codeforces API, with the user's own API key, and the public contest list. |
 | Optional host `https://www.codechef.com/*` | Asked for only when the user switches CodeChef on. Reads the signed-in user's recent submissions, accepted code and public problem details. |
 
-Remote code: none. All code that runs is in the package. The site's files are copied from GitHub to the user's GitHub repository as text and are never run by the extension.
+Remote code: none. All code that runs is in the package. The site's files are in the package, written to the user's GitHub repository as text and are never run by the extension.
 
 ## Data use disclosures (Chrome Web Store)
 

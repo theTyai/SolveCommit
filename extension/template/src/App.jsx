@@ -50,6 +50,7 @@ function Shell() {
           </Suspense>
         </Catch>
       </main>
+      <footer className="made">Built with <a href="https://solvecommit.vercel.app" target="_blank" rel="noopener">SolveCommit</a></footer>
     </div>
   );
 }

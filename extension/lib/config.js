@@ -11,3 +11,6 @@ export const GITHUB_SCOPES = 'public_repo';
 
 /** Whether this build can offer "Connect GitHub". */
 export const canSignIn = (id = GITHUB_CLIENT_ID) => !id.startsWith('REPLACE_');
+
+/** The extension's own website, also given in the manifest. Pages: /guide, /faq, /changelog, /privacy. */
+export const WEBSITE = 'https://solvecommit.vercel.app';

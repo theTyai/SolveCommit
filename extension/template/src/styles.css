@@ -266,3 +266,6 @@ button.heat-cell.sel { outline: 2px solid var(--ink); outline-offset: 1px; }
   .who img, .who-letter { width: 52px; height: 52px; border-radius: 11px; font-size: 22px; }
   .who li { padding: 3px 0; }
 }
+
+.made { padding: 0 16px 36px; text-align: center; color: var(--soft); font-size: 13.5px; }
+.made a { text-underline-offset: 3px; }

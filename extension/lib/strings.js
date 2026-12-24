@@ -330,6 +330,10 @@ export const strings = {
       q4: 'What does it change in my repo?',
       a4: 'Only the folders leetcode/, codeforces/ and codechef/. An empty repo also gets a README. The site folder is only written when you add the site, and solvecommit.json when you save your profile.',
       changes: "What's new",
+      website: 'Website',
+      faq: 'More questions',
+      privacy: 'Privacy policy',
+      problem: 'Report a problem',
     },
   },
 };

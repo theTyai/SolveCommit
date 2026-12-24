@@ -1,4 +1,5 @@
 import { defineConfig } from 'wxt';
+import { WEBSITE } from './lib/config';
 
 /**
  * Store builds: `npm run zip` makes the Chrome Web Store / Edge Add-ons zip,
@@ -19,6 +20,7 @@ export default defineConfig({
     // Asked for only at the moment they are needed, so an update never switches the extension off to ask.
     // github.com: the Connect GitHub sign-in. The other two: once the person switches that platform on.
     optional_host_permissions: ['https://github.com/*', 'https://codeforces.com/*', 'https://www.codechef.com/*'],
+    homepage_url: WEBSITE,
     action: { default_title: 'SolveCommit' },
     ...(browser !== 'firefox' && { minimum_chrome_version: '116' }),
     ...(browser === 'firefox' && {

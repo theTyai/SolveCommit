@@ -2,7 +2,7 @@ import { browser } from 'wxt/browser';
 import { changelog } from '../../lib/changelog';
 import { CodeChef } from '../../lib/codechef';
 import { Codeforces } from '../../lib/codeforces';
-import { canSignIn, GITHUB_CLIENT_ID } from '../../lib/config';
+import { canSignIn, GITHUB_CLIENT_ID, WEBSITE } from '../../lib/config';
 import { requestCode, waitForToken } from '../../lib/device';
 import { $, clock, el, meter, now, send } from '../../lib/dom';
 import { GitHub } from '../../lib/github';
@@ -594,6 +594,7 @@ function fillForms() {
   $('cc-handle').value = config?.codechef?.handle ?? '';
   showFields();
 
+  for (const a of document.querySelectorAll('.website')) a.href = `${WEBSITE}/${a.dataset.page}`;
   $('version').textContent = t.about.version(browser.runtime.getManifest().version);
   $('changelog').append(
     ...changelog.map(({ version, date, changes }) =>
