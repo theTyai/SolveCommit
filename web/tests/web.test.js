@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { checkConfig, fill, timeline, withContents } from "../build.js";
+import { checkConfig, fill, sitemap, timeline, withContents } from "../build.js";
 import { difficulty, makeJourney, months, perDay, search, streaks, weeks } from "../public/js/journey.js";
 import { lastPage, readStats } from "../public/js/stats.js";
 
@@ -40,9 +40,11 @@ test("pages: values, the block that applies, and no silent gaps", () => {
 });
 
 test("config: store links lead to the stores", () => {
-  const good = { firefoxUrl: "", chromeUrl: "", statsRepo: "a/b" };
+  const good = { siteUrl: "https://a.b", firefoxUrl: "", chromeUrl: "", statsRepo: "a/b" };
   assert.equal(checkConfig(good), good);
   assert.throws(() => checkConfig({ ...good, firefoxUrl: "https://example.com" }), /firefoxUrl/);
+  for (const siteUrl of [undefined, "http://a.b", "https://a.b/"]) assert.throws(() => checkConfig({ ...good, siteUrl }), /siteUrl/);
+  assert.match(sitemap(good), /<loc>https:\/\/a\.b\/<\/loc>[\s\S]*<loc>https:\/\/a\.b\/privacy<\/loc>/);
   assert.throws(() => checkConfig({ ...good, statsRepo: "https://github.com/a/b" }), /statsRepo/);
 });
 

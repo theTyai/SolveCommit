@@ -37,4 +37,4 @@ The extension does not sell or share any data. Whether the repository is public 
 
 ## Contact
 
-Open an issue at https://github.com/theTyai/SolveCommit/issues.
+Website: https://solvecommit.vercel.app. Open an issue at https://github.com/theTyai/SolveCommit/issues.

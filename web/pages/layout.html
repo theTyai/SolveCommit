@@ -9,8 +9,12 @@
     <meta property="og:description" content="{{about}}" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#101312" />
-    {{#if host}}<meta property="og:image" content="https://{{host}}/social.jpg" />
-    <meta name="twitter:card" content="summary_large_image" />{{/if}}
+    <link rel="canonical" href="{{address}}" />
+    <meta property="og:url" content="{{address}}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SolveCommit" />
+    <meta property="og:image" content="{{siteUrl}}/social.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="icon" href="/icon.png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

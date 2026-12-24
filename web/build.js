@@ -45,6 +45,7 @@ const STORES = { firefoxUrl: "https://addons.mozilla.org/", chromeUrl: "https://
 export function checkConfig(config) {
   for (const [key, start] of Object.entries(STORES))
     if (config[key] && !config[key].startsWith(start)) throw new Error(`config.json: ${key} must start with ${start}`);
+  if (!/^https:\/\/[\w.-]+$/.test(config.siteUrl)) throw new Error("config.json: siteUrl must look like https://example.com");
   if (!/^[\w.-]+\/[\w.-]+$/.test(config.statsRepo)) throw new Error("config.json: statsRepo must be owner/name");
   return config;
 }
@@ -91,6 +92,18 @@ export function withContents(html) {
   return { body, links: links.join("") };
 }
 
+/** The full address of a page. */
+const addressOf = ({ siteUrl }, name) => `${siteUrl}/${name === "index" ? "" : name}`;
+
+/** Every page, for search engines. */
+export const sitemap = (config) => `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${Object.keys(PAGES)
+  .map((name) => `  <url><loc>${addressOf(config, name)}</loc></url>`)
+  .join("\n")}
+</urlset>
+`;
+
 export function build(root) {
   const read = (path) => readFileSync(join(root, path), "utf8");
   const config = checkConfig(JSON.parse(read("config.json")));
@@ -100,8 +113,7 @@ export function build(root) {
   mkdirSync(out);
   cpSync(join(root, "public"), out, { recursive: true });
 
-  // Vercel says which address the site gets. Link previews need the full address of their picture.
-  const shared = { version, host: process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "", ...config };
+  const shared = { version, ...config };
   const policy = withContents(marked.parse(read("content/PRIVACY.md")) + read("pages/parts/website-privacy.html"));
   const values = {
     ...shared,
@@ -113,13 +125,15 @@ export function build(root) {
   const layout = read("pages/layout.html");
   for (const [name, { title, about, script = "" }] of Object.entries(PAGES)) {
     const body = fill(read(`pages/${name}.html`), values);
-    const page = fill(layout, { title, about, script, name, home: name === "index", body, ...shared });
+    const page = fill(layout, { title, about, script, name, address: addressOf(config, name), home: name === "index", body, ...shared });
     // Marks the link to the page itself.
     writeFileSync(
       join(out, `${name}.html`),
       page.replaceAll(`href="/${name}" data-page`, `href="/${name}" aria-current="page"`).replaceAll(" data-page", ""),
     );
   }
+  writeFileSync(join(out, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${config.siteUrl}/sitemap.xml\n`);
+  writeFileSync(join(out, "sitemap.xml"), sitemap(config));
   return version;
 }
 
