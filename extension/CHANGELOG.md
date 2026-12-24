@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.3 (24 December 2026)
+
+Added
+- The setup page links to the website, the questions page, the privacy policy and a place to report problems.
+- The portfolio site has a small "Built with SolveCommit" link at the bottom.
+
 ## 1.3.2 (23 December 2026)
 
 Added

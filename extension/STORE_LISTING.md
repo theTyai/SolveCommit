@@ -74,7 +74,7 @@ Remote code: none. All code that runs is in the package. The site's files are in
 
 ## Data use disclosures (Chrome Web Store)
 
-- Collected: **Authentication information** (the GitHub token from Connect GitHub or pasted in by the user, stored locally, sent only to GitHub; and if Codeforces is switched on, the Codeforces API key, stored locally and used only to sign requests to Codeforces) and **Website content** (the user's LeetCode, Codeforces and CodeChef code and stats, sent only to the user's GitHub repository).
+- Collected: **Personally identifiable information** (the user's usernames on GitHub and the platforms, and the profile they save), **Authentication information** (the GitHub token from Connect GitHub or pasted in by the user, stored locally, sent only to GitHub; and if Codeforces is switched on, the Codeforces API key, stored locally and used only to sign requests to Codeforces) and **Website content** (the user's LeetCode, Codeforces and CodeChef code and stats, sent only to the user's GitHub repository).
 - Certify: not sold to third parties; not used for purposes unrelated to the single purpose; not used for creditworthiness or lending.
 
 ## Firefox data collection (AMO)
@@ -83,7 +83,7 @@ The manifest declares `websiteContent` and `authenticationInfo` as required, for
 
 ## Screenshots
 
-1280×800 or 640×400. Suggested: the setup page with all four steps done, the popup, a repository folder on GitHub.
+1280×800 or 640×400. Ready in `store/chrome/`, with the promo tiles and the answers for each tab of the Chrome form.
 
 ## Test instructions for reviewers
 

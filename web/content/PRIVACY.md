@@ -1,6 +1,6 @@
 # SolveCommit privacy policy
 
-Last updated: 23 December 2026
+Last updated: 24 December 2026
 
 SolveCommit copies your accepted LeetCode solutions, and if you switch them on your Codeforces and CodeChef solutions, into a GitHub repository that you choose. This page says what it touches and where that goes.
 
@@ -34,6 +34,8 @@ Removing the extension deletes all of it. Disconnect on the setup page deletes t
 ## Sharing
 
 The extension does not sell or share any data. Whether the repository is public is your choice on GitHub. If it is public, your solutions are visible to anyone there.
+
+SolveCommit's use of the information it receives follows the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements. Your data is used only to save your solutions, your profile and your site to your repository. Nobody else reads it, and it is never used for ads or to judge credit.
 
 ## Contact
 

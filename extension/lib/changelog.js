@@ -1,6 +1,11 @@
 /** What's new, as shown on the setup page. Newest first. The full story is in CHANGELOG.md. */
 export const changelog = [
   {
+    version: '1.3.3',
+    date: '2026-12-24',
+    changes: ['The setup page links to the website, the questions page, the privacy policy and a place to report problems.'],
+  },
+  {
     version: '1.3.2',
     date: '2026-12-23',
     changes: [
