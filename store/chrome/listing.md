@@ -7,7 +7,7 @@ The name, the summary and the version come from the package. You can't type them
 ```text
 SolveCommit saves every accepted solution from LeetCode, Codeforces and CodeChef to a GitHub repository of your own.
 
-Setup is four short steps: connect GitHub with a code, choose a repo, pick your platforms, import your history. After that there is nothing to do. (CodeChef is experimental.)
+Setup is four short steps: connect GitHub with a code, choose a repo, pick your platforms, import your history. After that there is nothing to do.
 
 Want to show them? One button adds the portfolio site to your repo: a heatmap, streaks and topics, which you put online with a free Vercel account. The site shows all three platforms.
 

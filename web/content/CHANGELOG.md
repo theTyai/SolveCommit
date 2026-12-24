@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.4.0 (24 December 2026)
+
+Added
+- CodeChef is fully supported and no longer experimental.
+- A CodeChef solve is saved within about half a minute of its verdict.
+- Projects from CodeChef's practice courses are saved as normal files, such as `solution.java`.
+
+Fixed
+- CodeChef problems solved inside a practice course were left out. Your history is read once more after this update, and the missing ones are added.
+- When CodeChef hides some of your solutions because you are signed out, or signed in as someone else, SolveCommit now says so instead of leaving them out.
+- A CodeChef username that doesn't exist is noticed.
+- Solves are held for every kind of CodeChef contest until it ends, also when it is extended.
+- If CodeChef changes its site, the sync stops with a clear message instead of missing solves.
+
 ## 1.3.3 (24 December 2026)
 
 Added

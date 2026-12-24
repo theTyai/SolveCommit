@@ -21,7 +21,7 @@ Runs the sync every 30 minutes and retries after a network error or rate limit, 
 ## webRequest
 
 ```text
-Notices that a submission was made on leetcode.com (or codeforces.com and codechef.com, once the user switches them on), to start a sync soon after. It only observes: no request is blocked, changed or recorded.
+Notices that a submission was made on leetcode.com (or codeforces.com and codechef.com, once the user switches them on), to start a sync soon after. It only observes: no request is blocked or changed, and no content is read. On codechef.com the submission's number is taken from the address, to save that solution.
 ```
 
 ## declarativeNetRequestWithHostAccess
