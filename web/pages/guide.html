@@ -6,8 +6,9 @@
 <section class="step" id="install">
 <div class="step-text"><h2>Install the extension</h2>
 {{install}}
+{{#if chromeUrl}}<p>Edge and Brave use the Chrome button. Edge may ask you to allow extensions from other stores first.</p>{{/if}}
 <p>The setup page opens by itself after installing. To open it later, press the extension's icon, then <b>Settings</b>.</p>
-<details><summary>Try it before it is in the stores</summary><p>You need Node.js 22 or newer. <a href="https://github.com/{{statsRepo}}">Get the code from GitHub</a>, open a terminal in its <code>extension</code> folder and run:</p><pre class="code"><code>npm ci
+<details><summary>Run it from the code instead</summary><p>You need Node.js 22 or newer. <a href="https://github.com/{{statsRepo}}">Get the code from GitHub</a>, open a terminal in its <code>extension</code> folder and run:</p><pre class="code"><code>npm ci
 npm run build</code></pre><p>In Firefox, open <code>about:debugging#/runtime/this-firefox</code>, press <b>Load Temporary Add-on</b> and choose <code>build/firefox-mv3/manifest.json</code>. Firefox removes it again when it closes.</p><p>In Chrome, Edge or Brave, open the extensions page, turn on <b>Developer mode</b>, press <b>Load unpacked</b> and choose <code>build/chrome-mv3</code>.</p></details></div>
 </section>
 

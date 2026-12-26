@@ -20,10 +20,12 @@ const moved = () => top.classList.toggle("moved", scrollY > 8);
 addEventListener("scroll", moved, { passive: true });
 moved();
 
-// Without this script both are there, Firefox first.
+// The button for the visitor's own browser comes first and stands out. Without this script that is Firefox.
 if (!/firefox/i.test(navigator.userAgent)) {
   const own = $('[data-for="chrome"]');
   own?.parentElement.prepend(own);
+  own?.classList.add("main");
+  if (own) $('[data-for="firefox"]')?.classList.remove("main");
 }
 
 if (!document.body.classList.contains("page-index")) reveal(".step-text, .shot, .faq section, .release-head, .group, .text h2, .text ul");
