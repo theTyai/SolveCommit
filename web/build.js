@@ -16,7 +16,7 @@ const PAGES = {
   },
   guide: {
     title: "Setup guide · SolveCommit",
-    about: "Connect GitHub, choose a repo, pick your platforms and import your history.",
+    about: "Continue with GitHub, choose a repository, import your history and deploy your portfolio.",
     script: "guide",
   },
   faq: {
@@ -24,6 +24,7 @@ const PAGES = {
     about: "Answers about installing SolveCommit, GitHub, syncing, platforms and privacy.",
     script: "faq",
   },
+  installed: { title: "Access given · SolveCommit", about: "SolveCommit can use the repositories you picked.", hidden: true },
   changelog: { title: "Changelog · SolveCommit", about: "What changed in each version of SolveCommit." },
   privacy: { title: "Privacy policy · SolveCommit", about: "What SolveCommit reads, where it goes and what is stored.", script: "toc" },
 };
@@ -99,6 +100,7 @@ const addressOf = ({ siteUrl }, name) => `${siteUrl}/${name === "index" ? "" : n
 export const sitemap = (config) => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${Object.keys(PAGES)
+  .filter((name) => !PAGES[name].hidden)
   .map((name) => `  <url><loc>${addressOf(config, name)}</loc></url>`)
   .join("\n")}
 </urlset>
