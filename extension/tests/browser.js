@@ -614,7 +614,7 @@ async function checkSync(setup, base) {
   );
   await shot(popup, 'popup-expired', false);
   await setup.bringToFront();
-  await until('the page says that the sign-in ended', async () => /sign-in/i.test(await setup.textContent('h1')), 20);
+  await until('the page says that the sign-in ended', async () => /again/.test((await setup.textContent('h1')) ?? ''), 20);
   await shot(setup, 'ended');
   w.device.answers = [];
   await setup.click('#sign-in');
