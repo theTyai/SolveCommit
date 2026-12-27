@@ -21,7 +21,7 @@ export const PRIVATE_SCOPES = 'repo';
  *   slug      the last part of github.com/apps/…
  *   server    exchanges the sign-in code for a token, because GitHub wants the App's secret for that. See web/api/github.
  */
-export const GITHUB_APP = { clientId: '', slug: '', server: `${WEBSITE}/api/github` };
+export const GITHUB_APP = { clientId: 'Iv23libuLO5kz1Y0pSUN', slug: 'solvecommit', server: `${WEBSITE}/api/github` };
 
 /** Whether sign-in goes through the GitHub App. */
 export const usesApp = (app = GITHUB_APP) => Boolean(app.clientId && app.slug);

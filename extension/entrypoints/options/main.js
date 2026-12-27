@@ -15,6 +15,8 @@ import { welcome } from './signin';
 const t = strings.page;
 let screen = null;
 let shown = '';
+/** On the way through GitHub: the welcome screen is still there, but the step is the next one. */
+let signingIn = false;
 
 /** { id, step } of the screen that is due. `step` is the place in onboarding, or undefined after it. */
 function due() {
@@ -22,7 +24,7 @@ function due() {
   const [route, part] = location.hash.slice(1).split('/');
   if (route === 'help') return { id: 'help', part };
   const ended = views.some((v) => v.errorKind === 'github-auth' && !v.running);
-  if (!config?.token) return { id: config?.repo ? 'back' : 'new', step: config?.repo ? undefined : 0 };
+  if (!config?.token) return { id: config?.repo ? 'back' : 'new', step: config?.repo ? undefined : Number(signingIn) };
   if (ended) return { id: 'ended' };
   if (!config.repo || config.repoTrouble) return { id: 'repo', step: 2 };
   if (!config.setupDone) return { id: 'platforms', step: 3 };
@@ -34,7 +36,17 @@ function due() {
 }
 
 const make = {
-  new: () => welcome('new', draw),
+  new: () => {
+    const busy = (yes) => {
+      signingIn = yes;
+      frame({ id: 'new', step: Number(yes) });
+    };
+    const then = () => {
+      signingIn = false;
+      return draw();
+    };
+    return welcome('new', then, busy);
+  },
   back: () => welcome('back', draw),
   ended: () => welcome('ended', draw),
   repo: () => repoPicker({ then: draw }),
@@ -111,7 +123,7 @@ async function follow() {
   // Signing in and choosing a repo change the settings halfway through. Those screens move on by themselves.
   const busy = ['new', 'back', 'ended', 'repo', 'platforms'].includes(shown);
   if (next.id !== shown && !busy) return draw();
-  frame(busy ? { id: shown, step: { new: 0, repo: 2, platforms: 3 }[shown] } : next);
+  frame(busy ? { id: shown, step: { new: Number(signingIn), repo: 2, platforms: 3 }[shown] } : next);
   screen?.update?.();
 }
 

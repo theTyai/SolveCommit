@@ -2,6 +2,7 @@
  * Runs the built extension in a real Chromium against the simulated LeetCode and GitHub.
  * `sync` (a token from an earlier version, syncing, being stopped, updating from 1.1) or `wizard` (from the welcome screen
  * to a deployed portfolio, then every setting),
+ * or `app` (one-click sign-in through the GitHub App, with the function of web/api/github and a stand-in for GitHub),
  * or `codechef` (a submission there, saved as soon as its verdict is in) as the argument.
  * CHROME is the browser to use: Chromium or Edge, because Google Chrome no longer loads extensions this way. SHOTS is a folder for screenshots.
  */
@@ -12,7 +13,8 @@ import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import { GITHUB_CLIENT_ID } from '../lib/config';
+import { challengeFor } from '../lib/auth';
+import { GITHUB_APP, GITHUB_CLIENT_ID } from '../lib/config';
 import { CodeChefStandIn } from './chef';
 import { World } from './world';
 
@@ -20,6 +22,7 @@ const dir = mkdtempSync(join(tmpdir(), 'grindstuck-'));
 const shots = process.env.SHOTS;
 const wizard = process.argv.includes('wizard');
 const codechef = process.argv.includes('codechef');
+const byApp = process.argv.includes('app');
 execFileSync(
   'openssl',
   [
@@ -45,6 +48,33 @@ w.requireLeetCodeOrigin = true;
 const now = () => Math.floor(Date.now() / 1000);
 let nextId = 1000;
 let offline = false;
+/** Our function on Vercel. Only `app` has it: everywhere else it is down, and sign-in falls back to the code. */
+const { answer } = byApp ? await import('../../web/lib/github-app.js') : {};
+const appCalls = [];
+const appEnv = { GITHUB_APP_CLIENT_ID: GITHUB_APP.clientId, GITHUB_APP_CLIENT_SECRET: 'test-only' };
+let authorize;
+let refuse = false;
+/** GitHub, as our function sees it: it checks the secret, the code and PKCE. */
+async function githubForServer(url, init) {
+  if (url.startsWith('https://api.github.com/applications/')) return new Response(null, { status: 204 });
+  const b = JSON.parse(init.body);
+  const good =
+    b.client_secret === 'test-only' &&
+    (b.refresh_token
+      ? b.refresh_token === 'ghr_x'
+      : b.code === 'good' &&
+        b.redirect_uri === authorize.get('redirect_uri') &&
+        (await challengeFor(b.code_verifier)) === authorize.get('code_challenge'));
+  return Response.json(good ? { access_token: w.token, expires_in: 28800, refresh_token: 'ghr_x' } : { error: 'bad_verification_code' });
+}
+async function serverAnswer(req, res, url, body) {
+  const headers = Object.fromEntries(Object.entries(req.headers).filter(([k]) => ['origin', 'content-type'].includes(k)));
+  const action = url.split('/').pop();
+  const a = await answer(new Request(url, { method: req.method, headers, ...(body && { body }) }), action, appEnv, githubForServer);
+  if (req.method === 'POST') appCalls.push(action);
+  res.writeHead(a.status, Object.fromEntries(a.headers));
+  res.end(await a.text());
+}
 const judging = new Map();
 const chef = new CodeChefStandIn(() => now());
 /** CodeChef's submit page: it posts the code, then asks for the verdict until it is there. */
@@ -70,7 +100,15 @@ const server = createServer({ key: readFileSync(join(dir, 'key')), cert: readFil
         res.writeHead(status, { 'content-type': 'application/json', ...cors, ...headers });
         res.end(status === 204 ? undefined : JSON.stringify(body));
       };
+      if (byApp && url.startsWith(`${GITHUB_APP.server}/`)) return void serverAnswer(req, res, url, Buffer.concat(chunks).toString());
+      if (url.startsWith('https://github.com/login/oauth/authorize')) {
+        authorize = new URL(url).searchParams;
+        const back = new URLSearchParams({ state: authorize.get('state'), ...(refuse ? { error: 'access_denied' } : { code: 'good' }) });
+        res.writeHead(302, { location: `${authorize.get('redirect_uri')}?${back}` });
+        return void res.end();
+      }
       if (req.method === 'OPTIONS') return json({});
+      if (url.startsWith(`${GITHUB_APP.server}/`)) return json({ error: 'not_configured' }, 503);
       let m;
       if (url.startsWith('https://www.codechef.com/')) return chefAnswer(req, res, url, Buffer.concat(chunks).toString(), json);
       if ((m = /\/problems\/([^/]+)\/submit\/$/.exec(url))) {
@@ -145,7 +183,7 @@ const ctx = await chromium.launchPersistentContext(join(dir, 'profile'), {
     '--no-proxy-server',
     '--ignore-certificate-errors',
     '--no-sandbox',
-    `--host-resolver-rules=MAP leetcode.com:443 127.0.0.1:${port}, MAP api.github.com:443 127.0.0.1:${port}, MAP github.com:443 127.0.0.1:${port}, MAP www.codechef.com:443 127.0.0.1:${port}`,
+    `--host-resolver-rules=MAP leetcode.com:443 127.0.0.1:${port}, MAP api.github.com:443 127.0.0.1:${port}, MAP solvecommit.vercel.app:443 127.0.0.1:${port}, MAP github.com:443 127.0.0.1:${port}, MAP www.codechef.com:443 127.0.0.1:${port}`,
   ],
 });
 
@@ -179,7 +217,7 @@ try {
   const setup = ctx.pages().find((p) => p.url().includes('/options.html'));
   const base = setup.url().replace(/\/options\.html.*$/, '');
 
-  await (wizard ? checkWizard : codechef ? checkCodeChef : checkSync)(setup, base);
+  await (wizard ? checkWizard : codechef ? checkCodeChef : byApp ? checkApp : checkSync)(setup, base);
   // A dropped or refused request is logged by the browser itself. Anything else is ours.
   assert.deepEqual(
     problems.filter((p) => !/Failed to load resource/.test(p)),
@@ -253,6 +291,45 @@ async function checkCodeChef(setup, base) {
   await until('nothing is left waiting', async () => (await nudges()) === 0);
 }
 
+function stepNow(page) {
+  return page.textContent('#steps [aria-current]');
+}
+
+async function checkApp(setup, base) {
+  appEnv.ALLOWED_EXTENSION_IDS = new URL(base).host;
+  for (let i = 1; i <= 3; i++) w.subs.push({ id: i, ts: now() - 86400 * (8 - i), slug: `problem-${i}`, status: 'Accepted' });
+  await shot(setup, 'app-welcome');
+  refuse = true;
+  await setup.click('#sign-in');
+  await until('a refusal is explained', async () => (await setup.textContent('.problem')).length > 10);
+  await until('back on the first step', async () => (await stepNow(setup)) === 'Welcome', 5);
+  assert.deepEqual(appCalls, []);
+  refuse = false;
+  await setup.click('#sign-in');
+  await until('one click: signed in, and the repositories are listed', () => setup.isVisible('[data-repo="theTyai/GrindStuck"]'), 40);
+  assert.equal(authorize.get('client_id'), GITHUB_APP.clientId);
+  assert.equal(await stepNow(setup), 'Repository');
+  const auth = async () => (await setup.evaluate('chrome.storage.local.get("config")')).config.auth;
+  assert.equal((await auth()).kind, 'app');
+  await shot(setup, 'app-repos');
+  await setup.click('[data-repo="theTyai/GrindStuck"]');
+  await setup.click('#pane-existing > .main');
+  await until('its repo is used', () => setup.isVisible('.platform-form'));
+  // The token runs out during setup.
+  await setup.evaluate(
+    `chrome.storage.local.get('config').then(({ config }) => chrome.storage.local.set({ config: { ...config, auth: { ...config.auth, expiresAt: 1 } } }))`,
+  );
+  await setup.click('#platforms-save');
+  await until('the token is renewed and the history imported', () => setup.isVisible('.finished'), 60);
+  assert.deepEqual(appCalls, ['token', 'refresh']);
+  assert.ok((await auth()).expiresAt > now());
+  await setup.goto(`${base}/options.html#settings/account`);
+  await setup.click('#logout');
+  await setup.click('dialog .main');
+  await until('logged out, and the token is withdrawn', async () => appCalls.includes('revoke') && setup.isVisible('.field-of-days'));
+  assert.equal(await stepNow(setup), 'Welcome');
+}
+
 async function checkWizard(setup, base) {
   for (let i = 1; i <= 6; i++) w.subs.push({ id: i, ts: now() - 86400 * (8 - i), slug: `problem-${i}`, status: 'Accepted' });
   w.device.answers = [{ error: 'authorization_pending' }];
@@ -273,8 +350,10 @@ async function checkWizard(setup, base) {
   await setup.bringToFront();
   assert.equal(await setup.textContent('#code'), 'WDJB-MJHT');
   await shot(setup, '2-code');
+  assert.equal(await stepNow(setup), 'GitHub');
   await setup.click('.code-box button:not(.main)');
   await until('cancelled at once, ready to try again', () => setup.isVisible('#sign-in'), 3);
+  assert.equal(await stepNow(setup), 'Welcome');
   await github().close();
   w.device.answers = [{ error: 'access_denied' }];
   await setup.click('#sign-in');

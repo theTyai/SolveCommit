@@ -95,9 +95,9 @@ async function withCode(box, scope, signal) {
 
 /**
  * The button "Continue with GitHub", with everything it needs: { button, box, out }. Used on the welcome screen, for
- * wider access, and in Settings. `then` runs once the person is signed in.
+ * wider access, and in Settings. `then` runs once the person is signed in. `busy` hears when it starts, and when it failed.
  */
-export function signInParts({ label = t.button, scope = GITHUB_SCOPES, then }) {
+export function signInParts({ label = t.button, scope = GITHUB_SCOPES, then, busy }) {
   const box = el('div', { className: 'code-box', hidden: true });
   const out = problem();
   const button = el('button', { id: 'sign-in', className: 'main', type: 'button', textContent: label });
@@ -107,6 +107,7 @@ export function signInParts({ label = t.button, scope = GITHUB_SCOPES, then }) {
     const access = browser.permissions.request({ origins: byApp ? [API] : [API, 'https://github.com/*'] }).catch(() => false);
     const stop = new AbortController();
     stop.signal.stop = () => stop.abort();
+    busy?.(true);
     const ok = await attempt(button, out, t.opening, async () => {
       if (!(await access)) throw new SyncError('access', t.needAccess);
       let kind = 'oauth';
@@ -129,15 +130,16 @@ export function signInParts({ label = t.button, scope = GITHUB_SCOPES, then }) {
     box.hidden = true;
     box.replaceChildren();
     button.hidden = false;
-    if (ok) await then?.();
-    else button.focus();
+    if (ok) return then?.();
+    busy?.(false);
+    button.focus();
   };
   return { button, box, out };
 }
 
 /** Screen 1. `kind` is 'new', 'back' after Disconnect, or 'ended' when GitHub turned the sign-in down. */
-export function welcome(kind, then) {
-  const { button, box, out } = signInParts({ then });
+export function welcome(kind, then, busy) {
+  const { button, box, out } = signInParts({ then, busy });
   const repo = app.config?.repo;
   const [title, text] = { new: [t.title, t.text], back: [t.backTitle, t.backText(repo)], ended: [t.endedTitle, t.endedText(repo)] }[kind];
   return {
