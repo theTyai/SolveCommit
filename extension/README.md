@@ -1,23 +1,43 @@
 # SolveCommit
 
-A browser extension that saves your latest accepted solution to every LeetCode, Codeforces and CodeChef problem to a GitHub repo of your own. There is no SolveCommit server: it runs in your browser and writes to your GitHub.
+A browser extension that saves your latest accepted solution to every LeetCode, Codeforces and CodeChef problem to a GitHub repo of your own, and puts a portfolio website next to them. It runs in your browser and writes to your GitHub. We keep no copy.
 
 **[Get it for Firefox](https://addons.mozilla.org/en-US/firefox/addon/solvecommit/)** or **[for Chrome](https://chromewebstore.google.com/detail/solvecommit/mbgjpijffmlkhbmpjhcnlaooiedmhoka)**. Edge and Brave install it from the Chrome Web Store too. More on [the website](https://solvecommit.vercel.app).
-
-It writes the folders that the portfolio site is built from, so the solutions and the site can share one repo.
 
 It doesn't watch the Submit button. It compares your history with the repo and pushes the difference, after each submission, every 30 minutes, and when the browser starts. A missed solve is always picked up later.
 
 ## Set up
 
-The setup page opens after installing. It has four steps, each showing whether it is done:
+A page opens after installing.
 
-1. **Connect GitHub.** Enter a short code on github.com. Or, under Advanced, paste a token: it can be limited to one repo and works for private repos.
-2. **Choose your repo.** Any repo you can write to, such as the one your site is built from.
+1. **Continue with GitHub.** You approve on GitHub's own page. No tokens to make.
+2. **Choose your repository**, or create one. It holds everything: solutions, details, profile and website. You can change it later, and the old one stays as it is.
 3. **Pick your platforms.** LeetCode and CodeChef use your sign-in in this browser. Codeforces needs [an API key of your own](https://codeforces.com/settings/api), because it only shares your code with one.
-4. **Import your history.** New solves are saved from now on. Older ones wait for the Import button.
+4. **Your history is imported.** The page shows each step. You can close it: the import carries on in the background and survives a restart.
+5. **Deploy your portfolio**, if you like. The website is in your repository already, and the guide in the extension takes you through Vercel. Your solutions are saved either way.
 
-Below the steps, **Your site** can copy the portfolio site into the repo's `site/` folder, in one commit, and explains how to put it online with Vercel. It asks first if there is a `site/` folder already. The copy is the one in `template/`, packed into the extension. **Your profile** saves a name, a picture and profile links to `solvecommit.json` in the repo, and the site shows them at the top. The site shows all three platforms.
+After that, every accepted solution is saved by itself. The dashboard shows whether you are **Synced**, **Syncing**, **Pending** or **Failed**, and why.
+
+## GitHub permissions
+
+| Sign-in | What GitHub grants |
+|---|---|
+| GitHub App, once [set up](../docs/GITHUB_APP_SETUP.md) | Read and write files in the repositories you pick, public or private. Nothing else. |
+| Code on GitHub (until then) | `public_repo`: your public repositories. `repo`, which includes private ones, only if you press **Allow private repositories**. GitHub has nothing narrower for this. |
+
+SolveCommit writes only to the repository you chose. It never deletes a repository, never force-pushes, and never sees your password.
+
+The sign-in is kept in the extension's storage in your browser. Other websites and extensions can't read it, but it isn't encrypted: someone who can use your browser profile can. **Disconnect GitHub** deletes it and keeps your settings. **Log out** deletes everything on this computer. Neither changes your repository.
+
+## What can be imported
+
+| Platform | Imported | Not available |
+|---|---|---|
+| LeetCode | Your latest accepted solution to every problem, with runtime, memory, percentiles, difficulty and topics | Submissions LeetCode no longer lists |
+| Codeforces | Contest and problemset solutions, with time, memory, rating and tags | Gym problems, difficulty and tags that Codeforces hasn't set |
+| CodeChef | Full-mark solutions from practice, courses and contests, with time, memory and rating | Partly accepted ones, and those CodeChef shows to nobody but you while you are signed out |
+
+What a platform doesn't tell is left out. Nothing is guessed. Platforms limit how fast they can be read, so a history of several hundred problems can take a while.
 
 ## What it writes
 
@@ -30,13 +50,13 @@ codeforces/1352A-sum-of-round-numbers/    the same three files
 codechef/FLOW001-add-two-numbers/         the same three files
 ```
 
-Each new solve is one commit, dated when you solved it. Solves more than a day old go up with at most 5 problems per commit. Extra fields you add to `meta.json` are kept. A folder you delete is pushed again on the next sync. Nothing else in the repo is touched, except that an empty repo gets a README first, and `site/` is written when you add the site.
+Each new solve is one commit, dated when you solved it. Solves more than a day old go up with at most 5 problems per commit. Extra fields you add to `meta.json` are kept. A folder you delete is pushed again on the next sync. `solvecommit.json` holds your profile and `site/` the website. Nothing else in the repo is touched, except that an empty repo gets a README first. Website files you changed are only replaced after you agree.
 
 ## Good to know
 
 - **Contests:** solves from a contest that is still running wait until it is over.
-- **Private repos:** Connect GitHub reaches public repos only. Use a token for a private one.
-- **Token:** stored only in this browser and sent only to GitHub. Disconnect deletes it.
+- **Private repos** work. With the code sign-in, press **Allow private repositories** first.
+- **From version 1:** your settings, sign-in and progress stay. The website is only added or updated when you ask for it, and older solutions you haven't imported still wait for the Import button.
 - **CodeChef has no API for this,** so the extension reads the addresses CodeChef's own pages use. If they change, the sync stops with a message until the extension is updated.
 - **LeetHub folders:** folders whose `meta.json` has `"id": null` count as up to date until you solve the problem again.
 
@@ -52,9 +72,9 @@ npm run build:chrome    # writes build/chrome-mv3
 
 To try it: in Chrome or Edge open `chrome://extensions`, turn on Developer mode, press Load unpacked and choose `build/chrome-mv3`. In Firefox open `about:debugging#/runtime/this-firefox`, press Load Temporary Add-on and choose `build/firefox-mv3/manifest.json`.
 
-## Connect GitHub
+## Sign-in setup
 
-Sign-in uses the SolveCommit OAuth App with GitHub's device flow. Its Client ID is in `lib/config.js`. The ID is public; no client secret is used, and none belongs in this repo. The app must keep **Enable Device Flow** ticked in its settings at https://github.com/settings/developers.
+`lib/config.js` holds the public IDs. The GitHub App for one-click sign-in is switched on there after [the setup guide](../docs/GITHUB_APP_SETUP.md). Its secret is only ever in Vercel, never in this repo. Until then sign-in uses the SolveCommit OAuth App with GitHub's device flow, which needs no secret. That app must keep **Enable Device Flow** ticked at https://github.com/settings/developers.
 
 ## Develop
 
@@ -67,15 +87,8 @@ Sign-in uses the SolveCommit OAuth App with GitHub's device flow. Its Client ID 
 | `npm run lint:firefox` | Mozilla's add-on check on `build/firefox-mv3` |
 | `npm run zip:all` | Store packages in `build/`: Chrome and Edge, Firefox, and the sources zip Mozilla asks for |
 
-| Where | What |
-|---|---|
-| `lib/config.js` | Client ID and scope for Connect GitHub |
-| `lib/strings.js` | Every word the extension shows |
-| `lib/leetcode.js`, `codeforces.js`, `codechef.js` | All calls to each platform |
-| `lib/github.js`, `device.js`, `repos.js`, `site.js` | GitHub: commits, sign-in, repos, the site copy |
-| `lib/sync.js` | What to push, and when |
-| `lib/migrate.js` | Settings from older versions |
+[ARCHITECTURE.md](ARCHITECTURE.md) explains the parts, the sync and the website.
 
 To publish, bump `version` in `package.json`, add it to `CHANGELOG.md` and `lib/changelog.js`, then follow [STORE_LISTING.md](STORE_LISTING.md). The Firefox add-on ID in `wxt.config.js` must never change.
 
-[Privacy policy](PRIVACY.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
+[Architecture](ARCHITECTURE.md) · [Privacy policy](PRIVACY.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
