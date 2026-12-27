@@ -3,7 +3,7 @@ import { topicCounts } from '../data';
 
 const SHOWN = 12;
 
-/** "What You're Learning": topics by how many solved problems carry them. */
+/** "Topics": topics by how many solved problems carry them. */
 export function Learning({ index }) {
   const [all, setAll] = useState(false);
   const topics = topicCounts(index);
@@ -15,7 +15,7 @@ export function Learning({ index }) {
   return (
     <section className="panel learning" aria-labelledby="learn-h">
       <header className="sec-head">
-        <h2 id="learn-h">What You're Learning</h2>
+        <h2 id="learn-h">Topics</h2>
         <p>{topics.length} topics across {index.problems.length} problems</p>
       </header>
       <p className="learn-ends">

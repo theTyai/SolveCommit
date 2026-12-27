@@ -1,26 +1,29 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { codeforcesRating, readProfile } from '../scripts/profile.mjs';
+import { codeforcesRating, readProfile, readSettings } from '../scripts/profile.mjs';
+import { languages, levelsOf, platformCounts, ratingRows, search, weekdays } from '../src/stats.js';
 import { topicNames } from '../src/topics.js';
 
 const site = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Builds the data of a made-up repo: { 'codeforces/1A-x': meta }. */
-function build(folders) {
+/** Builds the data of a made-up repo: { 'codeforces/1A-x': meta }. Returns its problems, or everything with `whole`. */
+function build(folders, { profile, whole = false } = {}) {
   const repo = mkdtempSync(join(tmpdir(), 'site-'));
   for (const part of ['scripts', 'src', 'package.json']) cpSync(join(site, part), join(repo, 'site', part), { recursive: true });
   for (const [folder, meta] of Object.entries(folders)) {
     mkdirSync(join(repo, folder), { recursive: true });
     writeFileSync(join(repo, folder, 'meta.json'), typeof meta === 'string' ? meta : JSON.stringify(meta));
-    writeFileSync(join(repo, folder, 'solution.cpp'), '');
+    writeFileSync(join(repo, folder, 'solution.cpp'), `// ${folder}\n`);
   }
+  if (profile) writeFileSync(join(repo, 'solvecommit.json'), JSON.stringify(profile));
   execFileSync(process.execPath, [join(repo, 'site/scripts/build-data.mjs')], { env: { ...process.env, SITE_REPO: 'me/x', SITE_TIME_ZONE: '' }, stdio: 'pipe' });
-  return JSON.parse(readFileSync(join(repo, 'site/public/data/index.json'), 'utf8')).problems;
+  const data = JSON.parse(readFileSync(join(repo, 'site/public/data/index.json'), 'utf8'));
+  return whole ? { ...data, out: join(repo, 'site/public') } : data.problems;
 }
 const solved = (...times) => ({ solves: times.map((solvedAt) => ({ solvedAt })) });
 
@@ -41,6 +44,48 @@ test('all three platforms, newest first, with days in UTC', () => {
 
 test('one platform on its own, and a broken meta.json is skipped', () => {
   assert.equal(build({ 'codechef/ABC7-ab': { problem: 'ABC7', ...solved('2026-12-19T01:00:00Z') }, 'codechef/BAD-x': '{' }).length, 1);
+});
+
+test("a problem carries its code and only what is known about it", () => {
+  const latest = { ext: 'cpp', langName: 'C++', runtime: '0 ms', runtimeBeats: 100, memory: null };
+  const data = build({ 'leetcode/0001-two-sum': { number: 1, title: 'Two Sum', difficulty: 'Easy', latest, ...solved('2026-12-17T10:00:00Z', '2026-12-18T10:00:00Z') } }, { whole: true });
+  const [p] = data.problems;
+  assert.deepEqual([p.runtime, p.runtimeBeats, 'memory' in p, 'contest' in p, p.solves], ['0 ms', 100, false, false, 2]);
+  assert.equal(readFileSync(join(data.out, p.code), 'utf8'), '// leetcode/0001-two-sum\n');
+  assert.equal(data.title, 'me');
+});
+
+test('the settings in solvecommit.json: title, time zone, and no code', () => {
+  const site = { title: 'My solutions', showCode: false, timeZone: 'Asia/Kolkata' };
+  const data = build({ 'leetcode/0001-two-sum': { number: 1, ...solved('2026-12-17T20:00:00Z') } }, { whole: true, profile: { name: 'Ada', site } });
+  assert.deepEqual([data.title, data.timeZone, data.profile.name, data.problems[0].days], ['My solutions', 'Asia/Kolkata', 'Ada', ['2026-12-18']]);
+  assert.equal(data.problems[0].code, undefined);
+  assert.equal(existsSync(join(data.out, 'data/code/leetcode-1.txt')), false);
+  const root = mkdtempSync(join(tmpdir(), 'site-'));
+  writeFileSync(join(root, 'solvecommit.json'), JSON.stringify({ site: { timeZone: 'Mars/Base' } }));
+  assert.deepEqual(readSettings(root), { title: '', showCode: true, timeZone: '' });
+});
+
+test('search, filters, sorting and the counts', () => {
+  const problems = build({
+    'leetcode/0001-two-sum': { number: 1, title: 'Two Sum', difficulty: 'Easy', topics: [{ name: 'Array' }], latest: { langName: 'C++' }, ...solved('2026-12-17T10:00:00Z') },
+    'leetcode/0004-median': { number: 4, title: 'Median', difficulty: 'Hard', topics: [{ name: 'Array' }], latest: { langName: 'Python3' }, ...solved('2026-12-18T10:00:00Z') },
+    'codeforces/71A-long-words': { problem: '71A', title: 'Long Words', rating: 800, topics: [{ name: 'strings' }], latest: { langName: 'C++20 (GCC 13-64)' }, ...solved('2026-12-21T10:00:00Z') },
+  });
+  const index = { problems, platform: null, levels: levelsOf(problems) };
+  const ids = (query) => search(index, query).map((p) => p.id);
+  assert.deepEqual(ids({}), ['codeforces:71A', 'leetcode:4', 'leetcode:1']);
+  assert.deepEqual(ids({ text: 'sum two' }), ['leetcode:1']);
+  assert.deepEqual(ids({ text: '71a' }), ['codeforces:71A']);
+  assert.deepEqual(ids({ text: 'nothing' }), []);
+  assert.deepEqual(ids({ level: 'Hard' }), ['leetcode:4']);
+  assert.deepEqual(ids({ level: 'Under 1000' }), ['codeforces:71A']);
+  assert.deepEqual(ids({ topic: 'Array', lang: 'C++' }), ['leetcode:1']);
+  assert.deepEqual(ids({ sort: 'oldest' }), ['leetcode:1', 'leetcode:4', 'codeforces:71A']);
+  assert.deepEqual(languages(index), [['C++', 2], ['Python', 1]]);
+  assert.deepEqual(platformCounts(index).map((r) => r.count), [2, 1]);
+  assert.equal(ratingRows(index).reduce((n, r) => n + r.count, 0), 1);
+  assert.deepEqual(weekdays(index).filter((d) => d.count).map((d) => d.name), ['Monday', 'Thursday', 'Friday']);
 });
 
 test('topics share one name, and contest codes are left out', () => {

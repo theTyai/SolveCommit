@@ -17,15 +17,32 @@ function address(v) {
   }
 }
 
-export function readProfile(root, repo) {
-  let file = {};
+function readFile(root) {
   try {
-    file = JSON.parse(readFileSync(join(root, 'solvecommit.json'), 'utf8')) ?? {};
+    return JSON.parse(readFileSync(join(root, 'solvecommit.json'), 'utf8')) ?? {};
   } catch (e) {
     if (e.code !== 'ENOENT') console.warn('solvecommit.json is not valid JSON, so the profile is left out');
+    return {};
   }
+}
+
+/** The "site" part of solvecommit.json: { title, showCode, timeZone }. README.md explains them. */
+export function readSettings(root) {
+  const { site } = readFile(root);
+  let timeZone = text(site?.timeZone, 60);
+  try {
+    if (timeZone) new Intl.DateTimeFormat('en', { timeZone });
+  } catch {
+    console.warn(`solvecommit.json: there is no time zone called ${timeZone}`);
+    timeZone = '';
+  }
+  return { title: text(site?.title, 60), showCode: site?.showCode !== false, timeZone };
+}
+
+export function readProfile(root, repo) {
+  const file = readFile(root);
   const owner = handle(repo?.split('/')[0]);
-  const saved = Object.keys(file).length > 0;
+  const saved = Object.keys(file).some((k) => k !== 'site');
   // Someone who saved a profile without their GitHub name doesn't want it linked.
   const github = saved ? handle(file.github) : owner;
   const name = text(file.name, 60) || owner;

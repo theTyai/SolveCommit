@@ -1,23 +1,23 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router';
-import { countMix, familyId, topicGroups, useView } from '../data';
-import { Empty, PlatformFilter } from '../log/PlatformFilter';
-import { ProblemRow } from '../log/ProblemRow';
+import { countMix, familyId, topicGroups, usePage, useView } from '../data';
+import { Empty, PlatformFilter } from '../parts/PlatformFilter';
+import { ProblemRow } from '../parts/ProblemRow';
 
 /** Every problem, grouped by its most specific technique. */
 export function TopicsPage() {
   const index = useView();
   const { hash } = useLocation();
+  usePage('Topics');
   const groups = topicGroups(index);
   useEffect(() => {
-    document.title = 'Topics · SolveCommit';
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash]);
 
   if (!index.problems.length) return <Empty />;
   return (
     <article className="page topics">
-      <header className="topics-head">
+      <header className="page-head">
         <h1>Topics</h1>
         <p>{index.problems.length} problems in {groups.length} topics. Each problem sits under its most specific technique.</p>
       </header>

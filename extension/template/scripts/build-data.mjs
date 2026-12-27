@@ -1,14 +1,15 @@
 /**
  * Reads the meta.json of every problem folder in ../leetcode, ../codeforces and ../codechef and writes the
- * site's data to public/data/index.json: every problem with the days it was solved on. Any of the three may
- * be missing. Days start at 00:00 UTC on all of them, as on LeetCode. SITE_TIME_ZONE picks another zone.
+ * site's data to public/data: index.json with every problem and the days it was solved on, and the solutions in
+ * code/. Any of the three folders may be missing. Days start at 00:00 UTC, as on LeetCode. SITE_TIME_ZONE, or
+ * site.timeZone in solvecommit.json, picks another zone.
  * If a meta.json has no solve times, the folder's git commit dates are used.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { codeforcesRating, readProfile } from './profile.mjs';
+import { codeforcesRating, readProfile, readSettings } from './profile.mjs';
 import { LEETCODE_ZONE, dayIn } from '../src/day.js';
 import { topicNames } from '../src/topics.js';
 
@@ -16,7 +17,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(here, '../..');
 const PLATFORMS = ['leetcode', 'codeforces', 'codechef'];
 const OUT = resolve(here, '../public/data');
-const TIME_ZONE = process.env.SITE_TIME_ZONE || LEETCODE_ZONE;
+const settings = readSettings(ROOT);
+const TIME_ZONE = process.env.SITE_TIME_ZONE || settings.timeZone || LEETCODE_ZONE;
 
 function gitDates(folder) {
   try {
@@ -73,7 +75,10 @@ if (!folders.length) {
 }
 
 rmSync(OUT, { recursive: true, force: true });
-mkdirSync(OUT, { recursive: true });
+mkdirSync(join(OUT, 'code'), { recursive: true });
+
+/** Only what the platform really said. A missing value stays missing. */
+const known = (values) => Object.fromEntries(Object.entries(values).filter(([, v]) => v !== null && v !== undefined && v !== ''));
 
 const problems = [];
 for (const { platform, folder } of folders) {
@@ -92,8 +97,8 @@ for (const { platform, folder } of folders) {
   }
   const ext = file.split('.').pop();
   // LeetCode numbers its problems. The others have codes: 1296A, FLOW001.
-  const code = folder.split('-')[0];
-  const number = platform === 'leetcode' ? Number(meta.number ?? meta.id ?? code) : (meta.problem ?? code);
+  const prefix = folder.split('-')[0];
+  const number = platform === 'leetcode' ? Number(meta.number ?? meta.id ?? prefix) : (meta.problem ?? prefix);
   const latest = meta.latest ?? {};
 
   let times = (meta.solves ?? []).map((s) => s.solvedAt).filter(Boolean);
@@ -101,11 +106,15 @@ for (const { platform, folder } of folders) {
   if (!times.length) times = gitDates(`${platform}/${folder}`);
   times.sort();
 
+  // The solution's text, for its page. As .txt, so that no host tries to run it.
+  const code = settings.showCode ? `data/code/${platform}-${String(number).replace(/[^\w-]/g, '_')}.txt` : null;
+  if (code) copyFileSync(join(dir, file), join(OUT, '..', code));
+
   problems.push({
     id: `${platform}:${number}`,
     platform,
     number,
-    slug: meta.slug ?? folder.slice(code.length + 1),
+    slug: meta.slug ?? folder.slice(prefix.length + 1),
     title: meta.title ?? folder,
     url: meta.url ?? pageOf(platform, meta, number),
     ...(platform === 'leetcode' ? { difficulty: meta.difficulty ?? 'Unknown' } : { rating: Number(meta.rating) || null }),
@@ -114,6 +123,16 @@ for (const { platform, folder } of folders) {
     file,
     lang: ext,
     langName: latest.langName ?? ext,
+    ...known({
+      code,
+      runtime: latest.runtime,
+      runtimeBeats: latest.runtimeBeats,
+      memory: latest.memory,
+      memoryBeats: latest.memoryBeats,
+      acceptance: meta.acceptance,
+      contest: meta.contest ?? meta.contestId,
+    }),
+    solves: times.length,
     solvedAt: times.at(-1) ?? null,
     days: [...new Set(times.map((t) => dayIn(t, TIME_ZONE)))],
   });
@@ -129,6 +148,7 @@ const index = {
   repo,
   branch: branchName(),
   profile,
+  title: settings.title || (profile ? profile.name : 'Coding portfolio'),
   problems: problems.sort((a, b) => (b.solvedAt ?? '').localeCompare(a.solvedAt ?? '') || a.id.localeCompare(b.id, 'en', { numeric: true })),
 };
 writeFileSync(join(OUT, 'index.json'), JSON.stringify(index));
