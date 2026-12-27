@@ -11,8 +11,8 @@
 </section>
 
 <section data-topic="GitHub"><h2>GitHub</h2>
-<details><summary>Can I use a private repo?</summary><p>Yes, with a token instead of Connect GitHub. Open <b>Advanced</b> in the first setup step. A token can be limited to that one repo.</p></details>
-<details><summary>Can I use a repo that already has other things in it?</summary><p>Yes. It writes the folders <code>leetcode</code>, <code>codeforces</code> and <code>codechef</code>, and <code>site</code> if you add the portfolio. Nothing else is touched.</p></details>
+<details><summary>Can I use a private repo?</summary><p>Yes. Press <b>Allow private repositories</b> where you choose the repository, and approve on GitHub once more.</p></details>
+<details><summary>Can I use a repo that already has other things in it?</summary><p>Yes. It writes the folders <code>leetcode</code>, <code>codeforces</code> and <code>codechef</code>, <code>site</code> for the website and <code>solvecommit.json</code> for your profile. Nothing else is touched.</p></details>
 <details><summary>What does a commit look like?</summary><p>One commit per problem, named after it and dated when you solved it. Solves more than a day old, such as an import, go up with at most 5 problems per commit.</p></details>
 <details><summary>What if I delete a folder in my repo?</summary><p>It is pushed again on the next sync, because the repo is compared with your history.</p></details>
 </section>
@@ -20,7 +20,7 @@
 <section data-topic="Synchronization"><h2>Synchronization</h2>
 <details><summary>When does it sync?</summary><p>After each submission, every 30 minutes, and when the browser starts. The browser has to be open.</p></details>
 <details><summary>Does it save every attempt?</summary><p>No, only your latest accepted solution to each problem. Solving a problem again replaces the file, and git keeps the older one.</p></details>
-<details><summary>What about problems I solved before installing it?</summary><p>They wait until you press <b>Import</b>, on the setup page or in the popup.</p></details>
+<details><summary>What about problems I solved before installing it?</summary><p>They are imported by themselves once you choose a repository. If you used SolveCommit before version 2, they wait until you press <b>Import</b> on the dashboard.</p></details>
 <details><summary>What happens during a contest?</summary><p>Solves from a contest that is still running wait until it ends, so your code doesn't become public too early.</p></details>
 </section>
 
@@ -33,16 +33,23 @@
 </section>
 
 <section data-topic="Privacy"><h2>Privacy</h2>
-<details><summary>Who can see my solutions?</summary><p>Anyone, if the repo is public. For a private repo, connect with a token.</p></details>
-<details><summary>Who gets my GitHub token?</summary><p>Only GitHub. It is stored in your browser. <b>Disconnect</b> on the setup page deletes it from there.</p></details>
-<details><summary>How do I take back access on GitHub?</summary><p>For Connect GitHub, at <a href="https://github.com/settings/applications">github.com/settings/applications</a>. For a token, at <a href="https://github.com/settings/personal-access-tokens">github.com/settings/personal-access-tokens</a>.</p></details>
-<details><summary>Is there a SolveCommit server?</summary><p>No. The extension runs in your browser and talks to GitHub and the platforms you switch on. The <a href="/privacy">privacy policy</a> lists everything it reads.</p></details>
+<details><summary>Who can see my solutions?</summary><p>Anyone, if the repository or your deployed website is public. Set <code>showCode</code> to <code>false</code> in <code>solvecommit.json</code> to leave the code off the website.</p></details>
+<details><summary>Who gets my GitHub token?</summary><p>It is stored in your browser and sent to GitHub. Other websites and extensions can't read it, but it isn't encrypted, so someone who can use your browser profile can. <b>Disconnect GitHub</b> in Settings deletes it. The <a href="/privacy">privacy policy</a> says what our sign-in function does with it.</p></details>
+<details><summary>How do I take back access on GitHub?</summary><p>At <a href="https://github.com/settings/applications">github.com/settings/applications</a>. For a token you made yourself, at <a href="https://github.com/settings/personal-access-tokens">github.com/settings/personal-access-tokens</a>.</p></details>
+<details><summary>Is there a SolveCommit server?</summary><p>None that gets your solutions: they go from your browser straight to GitHub. For one-click sign-in, GitHub wants a secret that an extension can't keep, so a small function on this website adds it. It stores nothing. The <a href="/privacy">privacy policy</a> has the details.</p></details>
+</section>
+
+<section data-topic="Portfolio"><h2>Portfolio</h2>
+<details><summary>Do I have to deploy the website?</summary><p>No. Your solutions are saved either way, and the website waits in your repository.</p></details>
+<details><summary>Can I change the website?</summary><p>Yes, it is yours. When a new version of SolveCommit has a newer website, unchanged files update with one click, and it asks before it replaces a file you changed.</p></details>
+<details><summary>Can I host it somewhere other than Vercel?</summary><p>Yes, anywhere that serves files. <code>site/DEPLOY.md</code> in your repository says how.</p></details>
+<details><summary>Does it work without SolveCommit?</summary><p>Yes. It is a complete project that reads the solution folders next to it.</p></details>
 </section>
 
 <section data-topic="Troubleshooting"><h2>Troubleshooting</h2>
 <details><summary>A solve is missing. What now?</summary><p>Open the popup and press <b>Sync now</b>. If something went wrong, it says what, and often has a button that helps. Solves from a contest that is still running wait until it ends.</p></details>
-<details><summary>It says I'm signed in with another account.</summary><p>Your record belongs to one account per platform. Sign in with that account again, or press <b>Save</b> under Pick your platforms to switch to the new one.</p></details>
-<details><summary>GitHub no longer accepts the sign-in.</summary><p>Press <b>Reconnect GitHub</b> in the popup and connect again. What you solved in the meantime is picked up.</p></details>
+<details><summary>It says I'm signed in with another account.</summary><p>Your record belongs to one account per platform. Sign in with that account again, or press <b>Save platforms</b> in Settings to switch to the new one.</p></details>
+<details><summary>GitHub no longer accepts the sign-in.</summary><p>Press <b>Sign in again</b> in the popup. What you solved in the meantime is picked up.</p></details>
 <details><summary>It says a platform asked to slow down.</summary><p>Nothing is broken. It waits as long as it is asked to, then continues by itself.</p></details>
 <details><summary>Every solve is pushed twice.</summary><p>LeetHub is probably still installed. Turn it off.</p></details>
 </section>

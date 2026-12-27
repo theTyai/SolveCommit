@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.0.0 (27 December 2026)
+
+Added
+- One path from start to finish: Continue with GitHub, choose a repository, your history is imported, and your portfolio website is ready to deploy.
+- Choose your repository from a list with its description, visibility and branch, or create a new one without leaving SolveCommit.
+- Your history is imported by itself after you choose a repository, with a page that shows every step. It carries on after a restart or a lost connection.
+- A dashboard with your sync status, the last six months, each platform, your latest solutions, recent activity and your website.
+- The portfolio website is added by itself for new repositories, under your own GitHub name.
+- The website has new pages: Activity, Problems with search, filters and sorting, a page for every solution with its code, and Statistics.
+- A guide for deploying the website with Vercel, with a checklist.
+- Private repositories work without making a token.
+- Settings for automatic sync, retrying, Disconnect GitHub and Log out.
+- Sign-in through a GitHub App is built in, for a later version: one click, and only the repositories you pick.
+
+Changed
+- There is no field for pasting a token any more. A token you use already keeps working, and you can switch to GitHub's sign-in in Settings.
+- Status is now one word: Synced, Syncing, Pending or Failed.
+- The website updates with one click if you didn't change its files. If you did, SolveCommit lists them and asks first.
+- If you used SolveCommit before, nothing is imported or added to your repository until you ask for it.
+
+Fixed
+- The latest solutions are listed by when you solved them, not by when they were uploaded.
+- An archived repository is refused before anything is written.
+
 ## 1.4.0 (24 December 2026)
 
 Added
