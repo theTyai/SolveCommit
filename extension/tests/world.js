@@ -23,6 +23,11 @@ export class World {
   /** The one repo that exists. */
   repo = 'theTyai/GrindStuck';
   empty = false;
+  isPrivate = false;
+  /** Whether the sign-in may make repos. */
+  canCreate = true;
+  /** What GitHub says about the last deployment: a status such as 'success', or null for none. */
+  deployed = null;
   /** Device flow: the answers to give, in order, while the person hasn't approved. The last one repeats. */
   device = { answers: [], asked: 0, clientId: null, scope: null };
   requireLeetCodeOrigin = false;
@@ -189,22 +194,52 @@ export class World {
     return { status: 404, body: { error: 'Not Found' } };
   }
 
+  card() {
+    return {
+      full_name: this.repo,
+      name: this.repo.split('/')[1],
+      owner: { login: this.repo.split('/')[0] },
+      private: this.isPrivate,
+      default_branch: 'main',
+      description: 'My solutions',
+      pushed_at: '2026-12-26T00:00:00Z',
+      permissions: { push: true },
+    };
+  }
+
   github(method, u, headers, body) {
     const ok = (b, status = 200) => ({ status, body: b });
     const no = (status, message) => ({ status, body: { message } });
     if (headers.authorization !== `Bearer ${this.token}`) return no(401, 'Bad credentials');
-    if (u.pathname === '/user') return ok({ id: 42, login: 'theTyai', name: null });
+    if (u.pathname === '/user')
+      return ok({ id: 42, login: 'theTyai', name: null, avatar_url: 'https://avatars.githubusercontent.com/u/42?v=4' });
+    if (u.pathname === '/user/repos' && method === 'POST') {
+      if (!this.canCreate) return no(403, 'Resource not accessible by integration');
+      if (`theTyai/${body.name}` === this.repo) return no(422, 'Repository creation failed.');
+      // The old repo's commits stay reachable, under its own name.
+      this.kept = { repo: this.repo, main: this.main };
+      this.repo = `theTyai/${body.name}`;
+      this.isPrivate = body.private;
+      const tree = this.addTree(new Map([['README.md', this.addBlob(`# ${body.name}\n`)]]));
+      this.main = this.addCommit({ message: 'Initial commit', tree, parents: [], author: { date: '2026-12-27T00:00:00Z' } });
+      return ok(this.card(), 201);
+    }
     if (u.pathname === '/user/repos') {
       return ok([
-        { full_name: this.repo, permissions: { push: true } },
         { full_name: 'someone/readonly', permissions: { push: false } },
         { full_name: 'theTyai/old', permissions: { push: true }, archived: true },
+        { full_name: 'theTyai/notes', permissions: { push: true }, pushed_at: '2025-01-01T00:00:00Z' },
+        this.card(),
       ]);
     }
+    if (u.pathname === '/user/installations') return ok({ installations: [{ id: 9 }] });
+    if (u.pathname === '/user/installations/9/repositories') return ok({ repositories: [this.card()] });
     const path = u.pathname.replace(`/repos/${this.repo}`, '');
     if (path === u.pathname) return no(404, 'Not Found');
     if (method !== 'GET' && !this.canWrite) return no(403, 'Resource not accessible by personal access token');
-    if (path === '') return ok({ default_branch: 'main', permissions: { push: true } });
+    if (path === '') return ok({ ...this.card(), permissions: { push: true } });
+    if (path === '/deployments') return ok(this.deployed ? [{ id: 5, created_at: '2026-12-27T00:00:00Z' }] : []);
+    if (path === '/deployments/5/statuses') return ok([{ state: this.deployed, created_at: '2026-12-27T00:01:00Z' }]);
     if (path === '/contents/README.md' && method === 'PUT') {
       this.empty = false;
       return ok({}, 201);

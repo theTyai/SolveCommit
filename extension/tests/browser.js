@@ -1,6 +1,7 @@
 /**
  * Runs the built extension in a real Chromium against the simulated LeetCode and GitHub.
- * `sync` (a token, syncing, being stopped, updating from 1.1) or `wizard` (Connect GitHub, your site's address),
+ * `sync` (a token from an earlier version, syncing, being stopped, updating from 1.1) or `wizard` (from the welcome screen
+ * to a deployed portfolio, then every setting),
  * or `codechef` (a submission there, saved as soon as its verdict is in) as the argument.
  * CHROME is the browser to use: Chromium or Edge, because Google Chrome no longer loads extensions this way. SHOTS is a folder for screenshots.
  */
@@ -124,7 +125,7 @@ const port = server.address().port;
 
 const extension = join(dir, 'extension');
 cpSync(resolve('build/chrome-mv3'), extension, { recursive: true });
-if (wizard || codechef) {
+{
   // No one is there to answer the browser's access question.
   const manifest = JSON.parse(readFileSync(join(extension, 'manifest.json'), 'utf8'));
   manifest.host_permissions.push('https://github.com/*', 'https://www.codechef.com/*');
@@ -174,9 +175,9 @@ const watch = (p) =>
 ctx.on('page', watch);
 ctx.pages().forEach(watch);
 try {
-  await until('setup page opens by itself after install', () => ctx.pages().some((p) => p.url().endsWith('/setup.html')));
-  const setup = ctx.pages().find((p) => p.url().endsWith('/setup.html'));
-  const base = setup.url().replace(/\/setup\.html$/, '');
+  await until('the welcome page opens by itself after install', () => ctx.pages().some((p) => p.url().includes('/options.html')));
+  const setup = ctx.pages().find((p) => p.url().includes('/options.html'));
+  const base = setup.url().replace(/\/options\.html.*$/, '');
 
   await (wizard ? checkWizard : codechef ? checkCodeChef : checkSync)(setup, base);
   // A dropped or refused request is logged by the browser itself. Anything else is ours.
@@ -261,54 +262,137 @@ async function checkWizard(setup, base) {
   await until('popup invites to set up', () => popup.isVisible('#welcome'));
   await shot(popup, 'popup-welcome', false);
   await setup.bringToFront();
-  await shot(setup, 'wizard-1');
-  await setup.click('#sign-in-button');
-  await until('the code is shown', async () => (await setup.textContent('#code')) === 'WDJB-MJHT');
-  await shot(setup, 'wizard-1-code');
-  assert.equal(w.device.clientId, GITHUB_CLIENT_ID);
-  await setup.click('#code-cancel');
-  await until('cancelled at once, ready to try again', () => setup.isEnabled('#sign-in-button'), 2);
-  await setup.click('#sign-in-button');
-  await until('a new code is shown', async () => (await setup.textContent('#code')) === 'WDJB-MJHT');
-  const tab = ctx.waitForEvent('page');
-  await setup.click('#code-open');
-  await until('GitHub opens', async () => (await tab).url().startsWith('https://github.com/login/device'));
-  await (await tab).close();
-  w.device.answers = [];
-  await until('approved: connected, and the repo step opens', () => setup.isVisible('#pick-form'), 30);
-  await until('repos are suggested', async () => (await setup.locator('#repo-list option').count()) === 1);
-  await shot(setup, 'wizard-2');
+  await setup.setViewportSize({ width: 1280, height: 860 });
+  await shot(setup, '1-welcome');
 
-  await setup.fill('#repo-pick', 'theTyai/GrindStuck');
-  await setup.click('#pick-form button');
-  await until('the platforms step opens', () => setup.isVisible('#platforms-form'));
+  // --- Signing in ---
+  const github = () => ctx.pages().find((p) => p.url().startsWith('https://github.com/login/device'));
+  await setup.click('#sign-in');
+  await until('GitHub opens for the code', () => github());
+  assert.equal(w.device.clientId, GITHUB_CLIENT_ID);
+  await setup.bringToFront();
+  assert.equal(await setup.textContent('#code'), 'WDJB-MJHT');
+  await shot(setup, '2-code');
+  await setup.click('.code-box button:not(.main)');
+  await until('cancelled at once, ready to try again', () => setup.isVisible('#sign-in'), 3);
+  await github().close();
+  w.device.answers = [{ error: 'access_denied' }];
+  await setup.click('#sign-in');
+  await until('a refusal is explained', async () => (await setup.textContent('.problem')).length > 10, 20);
+  await shot(setup, '2-refused');
+  await github()?.close();
+  w.device.answers = [];
+  await setup.bringToFront();
+  await setup.click('#sign-in');
+  await until('approved: the repositories are listed', () => setup.isVisible('[data-repo="theTyai/GrindStuck"]'), 30);
+  assert.equal(await setup.textContent('#who'), 'theTyai');
+  assert.equal(await setup.locator('.repos button').count(), 2, 'only repos that can be written to');
+
+  // --- The repo ---
+  await setup.fill('#repo-search', 'grind');
+  assert.equal(await setup.locator('.repos button').count(), 1);
+  await setup.click('[data-repo="theTyai/GrindStuck"]');
+  await until('what is in it is said before it is used', async () =>
+    /empty|no solutions|fresh|nothing/i.test(await setup.textContent('.about')),
+  );
+  await shot(setup, '3-repository');
+  await setup.click('[role=tab]:nth-child(2)');
+  await setup.fill('#repo-name', 'GrindStuck');
+  await setup.click('#pane-new .main');
+  await until('a name that is taken is explained', async () => /already/.test(await setup.textContent('.narrow > .problem')));
+  await setup.fill('#repo-name', 'my-solutions');
+  await shot(setup, '3-new');
+  await setup.click('#pane-new .main');
+  await until('a new repo is made and used', () => setup.isVisible('.platform-form'), 20);
+  assert.equal(w.repo, 'theTyai/my-solutions');
+
+  // --- Platforms ---
   await setup.check('#on-codeforces');
-  await setup.click('#platforms-button');
+  await setup.click('#platforms-save');
   await until(
     'a missing handle is explained, with the cursor in it',
     async () =>
-      /Codeforces handle/.test(await setup.textContent('#platforms .problem')) &&
+      /Codeforces handle/.test(await setup.textContent('.platform-form .problem')) &&
       (await setup.evaluate('document.activeElement.id')) === 'cf-handle',
   );
-  await shot(setup, 'wizard-4');
+  await shot(setup, '4-platforms');
   await setup.uncheck('#on-codeforces');
-  await setup.click('#platforms-button');
-  await until('six older solves are offered', async () => (await setup.textContent('#history-rows')).includes('Import 6 problems'), 30);
-  await shot(setup, 'wizard-5');
-  await setup.click('#history-rows button');
-  await until('imported', () => savedCount() === 6, 60);
-  await until('all four steps done', async () => (await setup.textContent('#progress-text')) === '4 of 4 steps done', 20);
-  await shot(setup, 'wizard-done');
-  assert(
-    Object.keys(w.files()).every((p) => !p.startsWith('site')),
-    'the site is not added unasked',
+
+  // --- The import, interrupted once ---
+  offline = true;
+  await setup.click('#platforms-save');
+  await until('offline: the import waits and says why', async () => /Can't reach/.test(await setup.textContent('.progress')), 30);
+  await shot(setup, '4-offline');
+  offline = false;
+  await setup.click('.narrow .main');
+  await until('six solutions are being imported', () => savedCount() >= 1, 60);
+  await shot(setup, '4-import');
+  await until('all imported, the website too: finished by itself', () => setup.isVisible('.finished'), 60);
+  assert.equal(savedCount(), 6);
+  await shot(setup, '5-done');
+  const files = w.files();
+  assert.match(files['site/package.json'], /solvecommit-site/);
+  assert.equal(JSON.parse(files['solvecommit.json']).github, 'theTyai', 'the website belongs to who signed in');
+  assert.match(files['site/DEPLOY.md'], /theTyai\/my-solutions/);
+  const added = Object.keys(files).filter((p) => !/^(README\.md$|solvecommit\.json$|leetcode\/|site\/)/.test(p));
+  assert.deepEqual(added, [], 'nothing else is added to the repo');
+  const commits = w.history().length;
+
+  // --- Deploying ---
+  await popup.bringToFront();
+  await until('the popup offers to deploy', () => popup.isVisible('#deploy'));
+  await shot(popup, 'popup-ok', false);
+  await setup.bringToFront();
+  await setup.click('#deploy');
+  await until('the deploy guide opens', () => setup.isVisible('.checklist'));
+  await setup.check('#step-import');
+  await setup.check('#step-root');
+  await until('the checklist counts', async () => /2 of 5/.test(await setup.textContent('.count')));
+  await setup.fill('#site-url', 'nope');
+  await setup.click('#address-form button');
+  await until('a wrong address is explained', async () => /full address/.test(await setup.textContent('#address-form .problem')));
+  await setup.fill('#site-url', 'my-solutions.vercel.app');
+  await setup.click('#address-form button');
+  await until('address saved, step ticked', () => setup.isChecked('#step-address'));
+  await shot(setup, '6-deploy');
+  await setup.reload();
+  assert(await setup.isChecked('#step-root'), 'the checklist is remembered');
+
+  // --- The dashboard ---
+  w.deployed = 'success';
+  await setup.click('#nav a[href="#dashboard"]');
+  await until('the dashboard says Synced', async () => (await setup.textContent('.status')) === 'Synced');
+  await until('and how the website is doing', async () => /my-solutions\.vercel\.app/.test(await setup.textContent('#portfolio')));
+  await until('with the last deployment', async () => /ago|just now/.test(await setup.textContent('#portfolio')));
+  assert.equal(await setup.locator('#latest li a').count(), 6);
+  assert.equal(await setup.getAttribute('#open-repo', 'href'), 'https://github.com/theTyai/my-solutions');
+  await shot(setup, '7-dashboard');
+  const page = await ctx.newPage();
+  await page.goto('https://leetcode.com/problems/two-sum/');
+  const id = nextId;
+  await page.evaluate(`submit('two-sum')`);
+  await until('a new solve is saved', arrived(id), 45);
+  await until('and shows up on the dashboard', async () => /Two Sum/.test(await setup.textContent('#latest')), 10);
+  assert.equal(w.history().length, commits + 1, 'one commit for it');
+  await page.close();
+
+  // --- Settings ---
+  await setup.bringToFront();
+  await setup.click('#nav a[href="#settings"]');
+  await until('settings open', () => setup.isVisible('#s-account'));
+  await shot(setup, '8-settings');
+  await setup.uncheck('#auto');
+  await until(
+    'automatic sync is off',
+    async () => (await setup.evaluate('chrome.storage.local.get("config")')).config.prefs.auto === false,
   );
-  await setup.click('#profile .head');
-  await until('the profile form is filled in from what is known', async () => (await setup.inputValue('#profile-leetcode')) === w.user);
-  assert.equal(await setup.inputValue('#profile-github'), 'theTyai');
-  assert(!w.files()['solvecommit.json'], 'nothing is saved unasked');
+  await setup.check('#auto');
+  await setup.click('#edit-profile');
+  await until(
+    'the profile form shows what is in the repo',
+    async () => (await setup.inputValue('#profile-github').catch(() => '')) === 'theTyai',
+  );
   await setup.fill('#profile-name', 'Ada Lovelace');
-  await setup.fill('#profile-bio', 'Solving one problem a day.');
   await setup.fill('#profile-website', 'nope');
   await setup.click('#profile-save');
   await until(
@@ -317,57 +401,76 @@ async function checkWizard(setup, base) {
   );
   await setup.fill('#profile-website', 'ada.dev');
   await setup.click('#profile-save');
-  await until('profile saved', async () => /^Saved/.test(await setup.textContent('#profile-result')));
-  assert.deepEqual(JSON.parse(w.files()['solvecommit.json']), {
-    name: 'Ada Lovelace',
-    bio: 'Solving one problem a day.',
-    leetcode: w.user,
-    github: 'theTyai',
-    website: 'https://ada.dev/',
-  });
-  await shot(setup, 'profile-saved');
-  w.outsideCommit('site/package.json', 'mine');
-  await setup.click('#site .head');
-  await setup.click('#site-add');
-  await until('a site folder that is already there: asked first', () => setup.isVisible('#site-ask'));
-  assert.equal(await setup.textContent('#site-files'), 'site/package.json');
-  assert.equal(w.files()['site/package.json'], 'mine');
-  await shot(setup, 'site-ask');
+  await until('profile saved', () => /Ada Lovelace/.test(w.files()['solvecommit.json']));
+  w.outsideCommit('site/src/styles.css', 'mine');
+  await setup.click('#site-update');
+  await until('a changed website file: asked first', () => setup.isVisible('#site-replace'));
+  assert.equal(await setup.textContent('.paths'), 'site/src/styles.css');
+  await shot(setup, '8-site-ask');
+  await setup.click('#site-keep');
+  assert.equal(w.files()['site/src/styles.css'], 'mine');
+  await setup.click('#site-update');
   await setup.click('#site-replace');
-  await until('site added, and the Vercel steps are shown', () => setup.isVisible('#site-deploy'));
-  assert.match(w.files()['site/package.json'], /solvecommit-site/);
-  await shot(setup, 'site-added');
-  await setup.fill('#site-url', 'nope');
-  await setup.click('#site-form button');
-  await until('a wrong site address is explained', async () => /full address/.test(await setup.textContent('#site .problem')));
-  await setup.fill('#site-url', 'grind-stuck.vercel.app');
-  await setup.click('#site-form button');
-  await until('site address saved', async () => (await setup.textContent('#site .state')) === 'grind-stuck.vercel.app');
-  const added = Object.keys(w.files()).filter((p) => !/^(README\.md$|solvecommit\.json$|0747-|leetcode\/|site\/)/.test(p));
-  assert.deepEqual(added, [], 'only solutions are added to the repo');
-  await popup.bringToFront();
-  assert.equal(await popup.getAttribute('#site', 'href'), 'https://grind-stuck.vercel.app/');
-  await shot(popup, 'popup-ok', false);
-  await setup.bringToFront();
+  await until('replaced once agreed', () => w.files()['site/src/styles.css'] !== 'mine');
+
+  // --- Another repo: everything goes there, and the old one stays as it is ---
+  const old = w.repo;
+  const before = w.main;
+  await setup.click('#change-repo');
+  await setup.click('#s-repo [role=tab]:nth-child(2)');
+  await setup.fill('#repo-name', 'second');
+  await setup.click('#pane-new .main');
+  await until('switching asks first', () => setup.isVisible('dialog'));
+  await shot(setup, '8-switch');
+  await setup.click('dialog .main, dialog button:first-of-type');
+  await until('the history is imported into the new repo', () => w.repo === 'theTyai/second' && savedCount() === 7, 90);
+  await until('and the website', () => Boolean(w.files()['site/package.json']), 30);
+  assert.deepEqual([w.kept.repo, w.kept.main], [old, before], 'the old repo is untouched');
+  await until(
+    'the dashboard or the last screen follows',
+    async () => (await setup.isVisible('.finished')) || setup.isVisible('.dashboard'),
+    20,
+  );
+
   await setup.setViewportSize({ width: 390, height: 800 });
-  assert(await setup.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'no sideways scrolling on a narrow window');
+  for (const route of ['dashboard', 'settings', 'deploy', 'help', 'done']) {
+    await setup.goto(`${base}/options.html#${route}`);
+    await setup.waitForTimeout(400);
+    assert(await setup.evaluate('document.documentElement.scrollWidth <= innerWidth'), `no sideways scrolling: ${route}`);
+    await shot(setup, `phone-${route}`);
+  }
+
+  // --- Stopping in the middle ---
+  await setup.setViewportSize({ width: 1280, height: 860 });
+  await setup.goto(`${base}/options.html#settings/account`);
   for (let i = 11; i <= 22; i++) w.subs.push({ id: i, ts: now(), slug: `problem-${i}`, status: 'Accepted' });
   const read = w.leetDetails;
-  await setup.click('#connect .head');
   await popup.click('#sync');
   await until('a sync with twelve new solves is under way', () => w.leetDetails >= read + 2);
   await setup.click('#disconnect');
+  await until('disconnecting asks first', () => setup.isVisible('dialog'));
+  await setup.click('dialog .main, dialog button:first-of-type');
+  await until('disconnected', async () => !(await setup.evaluate('chrome.storage.local.get("config")')).config.token);
   await new Promise((r) => setTimeout(r, 1500));
   const requests = w.log.length;
-  // Solves are pushed one by one as they are read, so the first may have arrived before the click.
   const pushed = savedCount();
-  assert(pushed < 6 + 12, 'stopped before the end');
+  assert(pushed < 7 + 12, 'stopped before the end');
   await new Promise((r) => setTimeout(r, 12_000));
   assert.equal(w.log.length, requests, 'no request after disconnecting');
-  assert.equal(savedCount(), pushed, 'nothing pushed after disconnecting');
   console.log('ok  disconnecting stops a running sync');
-  await until('disconnected: the popup says so', () => popup.isVisible('#welcome'));
+  await until('the popup says so', () => popup.isVisible('#welcome'));
   assert(!JSON.stringify(await setup.evaluate('chrome.storage.local.get()')).includes(w.token), 'the token is gone from storage');
+  await shot(setup, '9-disconnected');
+
+  await setup.click('#sign-in');
+  await until('signing in again: settings kept, the rest is pushed', () => savedCount() === 19, 90);
+  await setup.goto(`${base}/options.html#settings/account`);
+  await setup.click('#logout');
+  await setup.click('dialog .main, dialog button:first-of-type');
+  await until('logged out: the first screen', async () => (await setup.isVisible('.field-of-days')) && setup.isVisible('#sign-in'), 20);
+  await new Promise((r) => setTimeout(r, 1500));
+  const { config } = await setup.evaluate('chrome.storage.local.get()');
+  assert(!config?.token && !config?.repo, 'nothing is left on this computer');
 }
 
 async function checkSync(setup, base) {
@@ -382,27 +485,38 @@ async function checkSync(setup, base) {
     });
   const older = new Set(w.subs.filter((s) => s.status === 'Accepted').map((s) => s.slug)).size;
 
-  // What 1.1 left behind is read as it is, and setup counts as done.
-  await setup.click('#advanced summary');
-  const token = '#token-form button';
-  await setup.fill('#token', 'github_pat_wrong');
-  await shot(setup, 'setup-token');
-  await setup.click(token);
-  await until('a wrong token is explained', async () => /no longer accepts/.test((await setup.textContent('#connect .problem')) ?? ''));
-  await setup.fill('#token', w.token);
-  await setup.click(token);
-  await until('connected: the repo step opens', () => setup.isVisible('#pick-form'));
-  await setup.fill('#repo-pick', 'https://github.com/theTyai/GrindStuck.git');
-  await setup.click('#pick-form button');
-  await until('repo chosen: the platforms step opens', () => setup.isVisible('#platforms-form'));
-  assert.equal(savedCount(), 0);
-  await setup.selectOption('#zone', { label: 'Asia/Kolkata' }).catch(() => setup.selectOption('#zone', { label: 'Asia/Calcutta' }));
-  await setup.click('#platforms-button');
-  await until(
-    'setup finds older solves without pushing them',
-    async () => (await setup.textContent('#history-rows')).includes(`Import ${older} problems`) && !savedCount(),
+  // Someone who used 1.3 with a token, and chose not to import what is older.
+  await setup.evaluate(
+    async ([token, since]) => {
+      await globalThis.chrome.storage.local.set({
+        config: {
+          version: 2,
+          setupDone: true,
+          token,
+          auth: { kind: 'token', login: 'theTyai' },
+          repo: 'theTyai/GrindStuck',
+          timeZone: 'Asia/Kolkata',
+          importSince: since,
+          leetcode: { enabled: true },
+        },
+      });
+    },
+    [w.token, now()],
   );
-  await shot(setup, 'setup-history');
+  await setup.reload();
+  await until('settings of 1.3: straight to the dashboard', () => setup.isVisible('.dashboard'));
+  await setup.click('#sync');
+  await until(
+    'older solves are found and offered, not pushed',
+    async () => (await setup.textContent('#platforms')).includes(`Import ${older} older problems`) && !savedCount(),
+    30,
+  );
+  assert.equal(
+    Object.keys(w.files()).some((p) => p.startsWith('site/')),
+    false,
+    'the website is not added unasked',
+  );
+  await shot(setup, 'dashboard-1.3');
 
   const popup = await ctx.newPage();
   await popup.setViewportSize({ width: 360, height: 560 });
@@ -495,20 +609,20 @@ async function checkSync(setup, base) {
   await popup.click('#sync');
   await until(
     'token expired: the popup offers to reconnect',
-    async () => (await popup.textContent('#platforms')).includes('Reconnect GitHub'),
+    async () => (await popup.textContent('#platforms')).includes('Sign in again'),
     30,
   );
   await shot(popup, 'popup-expired', false);
   await setup.bringToFront();
-  await setup.reload();
-  await until('the setup page opens on step 1', () => setup.isVisible('#sign-in-button'));
-  if (!(await setup.isVisible('#token'))) await setup.click('#advanced summary');
-  await setup.fill('#token', w.token);
-  await setup.click(token);
+  await until('the page says that the sign-in ended', async () => /sign-in/i.test(await setup.textContent('h1')), 20);
+  await shot(setup, 'ended');
+  w.device.answers = [];
+  await setup.click('#sign-in');
+  await until('signed in again: back on the dashboard', () => setup.isVisible('.dashboard'), 30);
   await until(
     'reconnected: syncing again, nothing lost',
     async () =>
-      !(await popup.textContent('#platforms')).includes('Reconnect') &&
+      !(await popup.textContent('#platforms')).includes('Sign in again') &&
       (await popup.textContent('.count')) === `${older + 4} of ${older + 5}`,
     45,
   );
