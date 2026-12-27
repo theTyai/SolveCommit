@@ -68,8 +68,8 @@ Copy the user's accepted LeetCode solutions (and, if the user switches them on, 
 | `declarativeNetRequestWithHostAccess` | LeetCode answers its API only for requests that come from leetcode.com. One session rule sets the Origin and Referer headers on the extension's own requests to leetcode.com/graphql. It applies only to requests the extension itself makes. |
 | Host `https://leetcode.com/*` | Reads the signed-in user's submission history, accepted code and problem details. |
 | Host `https://api.github.com/*` | Writes the solutions into the user's chosen repository, and lists the user's repositories during setup so they can pick one. Also writes the user's portfolio website into the `site/` folder of that repository and their profile into `solvecommit.json`, as the page for choosing a repository says. Files the user changed are only replaced after they agree. |
-| `identity` (only in builds with the GitHub App switched on) | Opens GitHub's official sign-in page and returns to the extension once the user approves. The user's browser account is not read. |
-| Optional host `https://github.com/*` | Asked for only when the user signs in with a code. Used for two addresses of GitHub's OAuth device flow, `/login/device/code` and `/login/oauth/access_token`, which don't allow requests from other origins without it. No page on github.com is read or changed. |
+| `identity` | Opens GitHub's official sign-in page and returns to the extension once the user approves. The user's browser account is not read. |
+| Optional host `https://github.com/*` | Asked for only when the user signs in with a code, which is needed for "Allow private repositories" on an older sign-in. Used for two addresses of GitHub's OAuth device flow, `/login/device/code` and `/login/oauth/access_token`, which don't allow requests from other origins without it. No page on github.com is read or changed. |
 | Optional host `https://codeforces.com/*` | Asked for only when the user switches Codeforces on. Reads the user's submissions and accepted code through the official Codeforces API, with the user's own API key, and the public contest list. |
 | Optional host `https://www.codechef.com/*` | Asked for only when the user switches CodeChef on. Reads the signed-in user's recent submissions, accepted code and public problem details. |
 
@@ -90,7 +90,7 @@ The manifest declares `websiteContent` and `authenticationInfo` as required, for
 
 ## Test instructions for reviewers
 
-1. Install. A page opens. Press Continue with GitHub and approve on GitHub. If a code is shown, it is copied already: paste it on the GitHub page that opened.
+1. Install. A page opens. Press Continue with GitHub and approve on GitHub. If no repository is listed, follow the link that gives SolveCommit access to one on GitHub, then come back.
 2. Choose a repository or create one, then press Start the import with LeetCode on. Existing solutions are imported, and the website is added in one commit.
 3. Sign in to leetcode.com in the same browser and submit an accepted solution to any problem.
 4. Within a minute the solution appears in the repository under `leetcode/`, and the popup shows the count.
@@ -102,9 +102,12 @@ The manifest declares `websiteContent` and `authenticationInfo` as required, for
 
 Paste this section and the test instructions above into "Notes to Reviewer".
 
-New in 2.0.0:
-- Sign-in uses GitHub's OAuth device flow. The Client ID in the code is public by design, and the extension holds no client secret. The scope is `public_repo`, and `repo` only after the user presses "Allow private repositories". There is no field for pasting a token any more.
-- The code for signing in through a GitHub App is included but switched off while `GITHUB_APP` in `lib/config.js` is empty. Then nothing contacts solvecommit.vercel.app, and `identity` is not requested.
+New in 2.0.1:
+- Sign-in now goes through our GitHub App, with `identity.launchWebAuthFlow`, PKCE and a state value. That is why the `identity` permission is new. The user picks the repositories on GitHub. The App may read and write files in them, and read their metadata and deployment status.
+- GitHub requires the App's secret to issue a token, and the extension holds no secret. So it sends the one-time code to https://solvecommit.vercel.app/api/github/token, and later the refresh token to `/refresh` and, on log out, the token to `/revoke`. The function adds the secret, passes the request on to GitHub and stores and logs nothing. Its source is public: https://github.com/theTyai/SolveCommit/tree/main/web/api/github. Nothing else is sent to that server.
+- GitHub's device flow, where the user pastes a code, stays for "Allow private repositories" on older sign-ins, and as a fallback. Its scope is `public_repo`, or `repo` after that button.
+
+Since 2.0.0:
 - After the user chooses a repository, their history is imported into it, and the text files of a portfolio website, packed in the extension (`template/` in the sources), are written to its `site/` folder. The extension never runs them. For people who update from version 1, this only happens when they press the button.
 - The profile in `solvecommit.json` starts with the user's GitHub name and usernames. Firefox asks for the optional data permission `personallyIdentifyingInfo` when a repository is chosen. Without it, no name is written.
 - Codeforces, CodeChef and github.com are optional host permissions, asked for when they are needed.

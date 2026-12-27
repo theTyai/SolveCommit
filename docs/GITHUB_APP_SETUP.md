@@ -75,7 +75,7 @@ curl -i -X POST https://solvecommit.vercel.app/api/github/refresh -H "Origin: ch
 
 ## 4. Switch it on in the extension
 
-In `extension/lib/config.js`, fill in the two public values:
+Done for `github.com/apps/solvecommit` since 2.0.1. For another App, fill in the two public values in `extension/lib/config.js`:
 
 ```js
 export const GITHUB_APP = { clientId: 'Iv…', slug: 'solvecommit', server: `${WEBSITE}/api/github` };
@@ -88,6 +88,7 @@ Do steps 1 to 3 before publishing such a build. If the functions can't be reache
 ## 5. Try it before publishing
 
 1. Chrome gives an unpacked extension another ID. Load `build/chrome-mv3`, copy its ID from `chrome://extensions`, add it to `ALLOWED_EXTENSION_IDS`, and add `https://THAT-ID.chromiumapp.org/` as a redirect URI of the App. Remove both when you are done.
+   In Firefox none of this is needed: load `build/firefox-mv3/manifest.json` at `about:debugging#/runtime/this-firefox`. It has the published add-on's ID.
 2. Press **Continue with GitHub**, approve, and choose which repositories SolveCommit may use.
 3. The repository list shows those, and the import starts after the platforms step.
 4. In Settings, **Log out** withdraws the token on GitHub. At https://github.com/settings/apps/authorizations it is gone.

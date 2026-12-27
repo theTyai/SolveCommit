@@ -34,7 +34,7 @@ The background script does all the work. The pages only read what it stored and 
 
 **GitHub App.** `identity.launchWebAuthFlow` opens github.com with a random `state` and a PKCE challenge. GitHub returns a code. The function `web/api/github/token` adds the client secret and swaps the code for a token. Tokens last 8 hours. `freshConfig` renews one when less than 30 minutes are left, before a sync starts. A refresh token works only once, so a lock shared by all pages makes sure that only one of them renews.
 
-**Device flow.** Used while no GitHub App is set up, or when our server can't be reached. The person pastes a code on GitHub, and the extension asks GitHub directly. It needs no secret.
+**Device flow.** Used for "Allow private repositories" on a sign-in made this way, when our server can't be reached and github.com is already allowed, and in builds without a GitHub App. The person pastes a code on GitHub, and the extension asks GitHub directly. It needs no secret.
 
 When GitHub refuses a token or a renewal, the error has the kind `github-auth`. The sync stops, the icon shows a mark, and the options page asks to sign in again. Settings, progress and waiting solutions stay.
 

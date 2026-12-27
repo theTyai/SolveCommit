@@ -1,6 +1,14 @@
 /** What's new, as shown on the Help page. Newest first. The full story is in CHANGELOG.md. */
 export const changelog = [
   {
+    version: '2.0.1',
+    date: '2026-12-27',
+    changes: [
+      'Continue with GitHub is one click now. There is no code to paste, and you choose which repositories SolveCommit may use.',
+      'Already signed in? Nothing changes. To switch, press Disconnect GitHub in Settings and continue with GitHub again. Your settings stay.',
+    ],
+  },
+  {
     version: '2.0.0',
     date: '2026-12-27',
     changes: [

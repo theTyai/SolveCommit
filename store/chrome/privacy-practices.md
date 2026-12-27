@@ -30,7 +30,7 @@ Notices that a submission was made on leetcode.com (or codeforces.com and codech
 LeetCode answers its API only for requests that come from leetcode.com. One session rule sets the Origin and Referer headers on the extension's own requests to leetcode.com/graphql. It does not apply to requests made by pages.
 ```
 
-## identity (the form shows this only for a build with the GitHub App switched on)
+## identity
 
 ```text
 Opens GitHub's official sign-in page and returns to the extension once the user approves. The user's browser account is not read.
@@ -42,7 +42,7 @@ Opens GitHub's official sign-in page and returns to the extension once the user 
 leetcode.com: reads the signed-in user's submission history, accepted code and problem details.
 api.github.com: lists the user's repositories so they can choose one, and writes the solutions, the profile and the portfolio website to it.
 Optional, asked for only when the user turns the feature on:
-github.com: GitHub's sign-in with a code (device flow), when the user presses Continue with GitHub.
+github.com: GitHub's sign-in with a code (device flow), used when an older sign-in is given access to private repositories, and as a fallback.
 codeforces.com: reads the user's submissions through the official API, with the user's own API key.
 www.codechef.com: reads the signed-in user's submissions and accepted code.
 ```

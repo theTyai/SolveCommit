@@ -22,8 +22,8 @@ After that, every accepted solution is saved by itself. The dashboard shows whet
 
 | Sign-in | What GitHub grants |
 |---|---|
-| GitHub App, once [set up](../docs/GITHUB_APP_SETUP.md) | Read and write files in the repositories you pick, public or private. Nothing else. |
-| Code on GitHub (until then) | `public_repo`: your public repositories. `repo`, which includes private ones, only if you press **Allow private repositories**. GitHub has nothing narrower for this. |
+| GitHub App, from 2.0.1 ([setup](../docs/GITHUB_APP_SETUP.md)) | Read and write files in the repositories you pick, public or private. Nothing else. |
+| Code on GitHub (2.0.0, and as a fallback) | `public_repo`: your public repositories. `repo`, which includes private ones, only if you press **Allow private repositories**. GitHub has nothing narrower for this. |
 
 SolveCommit writes only to the repository you chose. It never deletes a repository, never force-pushes, and never sees your password.
 
@@ -74,7 +74,7 @@ To try it: in Chrome or Edge open `chrome://extensions`, turn on Developer mode,
 
 ## Sign-in setup
 
-`lib/config.js` holds the public IDs. The GitHub App for one-click sign-in is switched on there after [the setup guide](../docs/GITHUB_APP_SETUP.md). Its secret is only ever in Vercel, never in this repo. Until then sign-in uses the SolveCommit OAuth App with GitHub's device flow, which needs no secret. That app must keep **Enable Device Flow** ticked at https://github.com/settings/developers.
+`lib/config.js` holds the public IDs. The GitHub App for one-click sign-in was set up with [the setup guide](../docs/GITHUB_APP_SETUP.md). Its secret is only ever in Vercel, never in this repo. The fallback is the SolveCommit OAuth App with GitHub's device flow, which needs no secret. That app must keep **Enable Device Flow** ticked at https://github.com/settings/developers.
 
 ## Develop
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.1 (27 December 2026)
+
+Added
+- Continue with GitHub is one click: approve on GitHub and you are back, without a code to paste. SolveCommit can only use the repositories you pick there, public or private.
+- If you are signed in already, nothing changes. To switch, press Disconnect GitHub in Settings and continue with GitHub again. Your settings stay.
+
+Fixed
+- The steps at the top show GitHub while you sign in.
+
 ## 2.0.0 (27 December 2026)
 
 Added
