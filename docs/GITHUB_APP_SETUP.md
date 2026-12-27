@@ -21,8 +21,9 @@ Open https://github.com/settings/apps/new and fill in:
 |---|---|
 | GitHub App name | `SolveCommit`. If it is taken, for example `SolveCommit Sync`. People see this name. |
 | Homepage URL | `https://solvecommit.vercel.app` |
-| Callback URL, first | `https://mbgjpijffmlkhbmpjhcnlaooiedmhoka.chromiumapp.org/` |
-| Callback URL, second (press **Add callback URL**) | `https://9028b139c9ef2bcf7d2ccf866515f31ad59d060d.extensions.allizom.org/` |
+| Redirect URI, first | `https://mbgjpijffmlkhbmpjhcnlaooiedmhoka.chromiumapp.org/` |
+| Redirect URI, second (press **Add redirect URI**) | `https://9028b139c9ef2bcf7d2ccf866515f31ad59d060d.extensions.allizom.org/` |
+| Allow wildcard matching | Off |
 | Expire user authorization tokens | On |
 | Request user authorization (OAuth) during installation | **Off** |
 | Enable Device Flow | Off |
@@ -30,9 +31,9 @@ Open https://github.com/settings/apps/new and fill in:
 | Redirect on update | On |
 | Webhook, Active | Off |
 
-The first callback is for Chrome, Edge and Brave, the second for Firefox. Both must be exactly as above, with the slash at the end. The Firefox one is made from the add-on's ID. To check it, open the console of the extension in `about:debugging` and run `browser.identity.getRedirectURL()`.
+The first address is for Chrome, Edge and Brave, the second for Firefox. Both must be exactly as above, with the slash at the end. The Firefox one is made from the add-on's ID. To check it, open the console of the extension in `about:debugging` and run `browser.identity.getRedirectURL()`.
 
-**Request user authorization during installation** has to stay off. With it on, GitHub sends people to the callback address in a normal tab, where it is an error page.
+**Request user authorization during installation** has to stay off. With it on, GitHub sends people to the redirect address in a normal tab, where it is an error page.
 
 Under **Repository permissions** choose:
 
@@ -86,7 +87,7 @@ Do steps 1 to 3 before publishing such a build. If the functions can't be reache
 
 ## 5. Try it before publishing
 
-1. Chrome gives an unpacked extension another ID. Load `build/chrome-mv3`, copy its ID from `chrome://extensions`, add it to `ALLOWED_EXTENSION_IDS`, and add `https://THAT-ID.chromiumapp.org/` as a callback URL of the App. Remove both when you are done.
+1. Chrome gives an unpacked extension another ID. Load `build/chrome-mv3`, copy its ID from `chrome://extensions`, add it to `ALLOWED_EXTENSION_IDS`, and add `https://THAT-ID.chromiumapp.org/` as a redirect URI of the App. Remove both when you are done.
 2. Press **Continue with GitHub**, approve, and choose which repositories SolveCommit may use.
 3. The repository list shows those, and the import starts after the platforms step.
 4. In Settings, **Log out** withdraws the token on GitHub. At https://github.com/settings/apps/authorizations it is gone.
