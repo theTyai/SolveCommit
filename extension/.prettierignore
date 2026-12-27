@@ -7,3 +7,4 @@ package-lock.json
 *.html
 *.css
 template/
+lib/site-versions.json

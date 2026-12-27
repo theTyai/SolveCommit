@@ -327,24 +327,23 @@ describe('the portfolio website in the repo', () => {
 
   /** The website as version 1 put it there. */
   const oldSite = () => {
-    // Blobs the extension knows by their sha only. The stand-in stores them under that sha.
+    // The oldest version is listed last. Blobs the extension knows by their sha only. The stand-in stores them under that sha.
     for (const [path, shas] of Object.entries(versions)) {
       const now = SITE_FILES[path];
       const same =
         now !== undefined &&
-        shas.includes(
+        shas.at(-1) ===
           createHash('sha1')
             .update(`blob ${Buffer.byteLength(now)}\0${now}`)
-            .digest('hex'),
-        );
+            .digest('hex');
       if (same) {
         w.outsideCommit(path, now);
         continue;
       }
       w.outsideCommit(path, `old ${path}`);
       const t = new Map(w.trees.get(w.commits.get(w.main).tree));
-      w.blobs.set(shas[0], `old ${path}`);
-      t.set(path, shas[0]);
+      w.blobs.set(shas.at(-1), `old ${path}`);
+      t.set(path, shas.at(-1));
       w.main = w.addCommit({ message: 'old', tree: w.addTree(t), parents: [w.main], author: { date: path } });
     }
   };
