@@ -21,7 +21,7 @@ const t = strings.github;
 
 const API = 'https://api.github.com';
 
-class HttpError extends Error {
+export class HttpError extends Error {
   constructor(status, message) {
     super(message);
     this.status = status;
@@ -38,24 +38,28 @@ export class GitHub {
   branch = '';
   author = null;
 
-  /** `auth` is 'token' for a pasted token or 'oauth' for Connect GitHub. It only changes how errors are explained. */
+  /** `auth` is how the person signed in: 'oauth', 'app' or 'token' (see auth.js). It only changes how errors are explained. */
   constructor(fetcher, now, repo, token, auth = 'token') {
     this.fetcher = fetcher;
     this.now = now;
     this.repo = repo;
     this.token = token;
     this.say =
-      auth === 'oauth'
-        ? { ended: t.signInEnded, cannotWrite: t.signInCannotWrite, cannotSee: t.signInCannotSee }
+      auth !== 'token'
+        ? {
+            ended: t.signInEnded,
+            cannotWrite: auth === 'app' ? t.appCannotWrite : t.signInCannotWrite,
+            cannotSee: auth === 'app' ? t.appCannotWrite : t.signInCannotSee,
+          }
         : { ended: t.tokenEnded, cannotWrite: t.cannotWrite, cannotSee: t.cannotSee };
     // With a sign-in only another repo helps. A token may just lack the permission, so a new one is the way out.
-    this.readOnly = auth === 'oauth' ? 'repo' : 'github-auth';
+    this.readOnly = auth === 'token' ? 'github-auth' : 'repo';
   }
 
-  /** Who the token belongs to: { login, name }. */
+  /** Who the token belongs to: { login, name, avatar }. */
   async me() {
     const user = await this.call('GET', '/user');
-    return { login: user.login, name: user.name || user.login };
+    return { login: user.login, name: user.name || user.login, avatar: user.avatar_url ?? '' };
   }
 
   async call(method, path, body) {
@@ -110,6 +114,7 @@ export class GitHub {
     if (repo.permissions && !repo.permissions.push) {
       throw new SyncError(this.readOnly, this.say.cannotWrite(this.repo));
     }
+    if (repo.archived) throw new SyncError('repo', t.archived(this.repo));
     // GitHub forwards the old name of a renamed repo. From here on the current one is used.
     this.repo = repo.full_name ?? this.repo;
     const user = await this.call('GET', '/user');

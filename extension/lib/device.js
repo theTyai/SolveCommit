@@ -1,8 +1,9 @@
 /**
- * "Connect GitHub" without a server: GitHub's OAuth device flow. The person types a short code on github.com
+ * "Continue with GitHub" without a server: GitHub's OAuth device flow. The person types a short code on github.com
  * and the extension asks GitHub, every few seconds, whether they have done so.
  * https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#device-flow
  */
+import { grantFrom } from './auth';
 import { GITHUB_CLIENT_ID, GITHUB_SCOPES } from './config';
 import { SyncError } from './state';
 import { strings } from './strings';
@@ -31,8 +32,8 @@ async function post(fetcher, path, params, signal) {
 }
 
 /** The code to show: { userCode, url, deviceCode, interval, expiresAt }. Times are unix seconds. */
-export async function requestCode(fetcher, now, clientId = GITHUB_CLIENT_ID) {
-  const r = await post(fetcher, '/device/code', { client_id: clientId, scope: GITHUB_SCOPES });
+export async function requestCode(fetcher, now, { clientId = GITHUB_CLIENT_ID, scope = GITHUB_SCOPES } = {}) {
+  const r = await post(fetcher, '/device/code', { client_id: clientId, scope });
   if (!r.device_code || !r.user_code) throw new SyncError('sign-in', t.unavailable);
   return {
     userCode: r.user_code,
@@ -63,13 +64,7 @@ export async function waitForToken(fetcher, now, sleep, code, { signal, clientId
       if (e.kind === 'network') continue;
       throw e;
     }
-    if (r.access_token)
-      return {
-        token: r.access_token,
-        scopes: String(r.scope ?? '')
-          .split(/[\s,]+/)
-          .filter(Boolean),
-      };
+    if (r.access_token) return grantFrom(r, now());
     if (r.error === 'authorization_pending') continue;
     if (r.error === 'slow_down') {
       interval = Math.max(interval + 5, Number(r.interval) || 0);
@@ -81,3 +76,7 @@ export async function waitForToken(fetcher, now, sleep, code, { signal, clientId
   }
   throw new SyncError('sign-in', t.expired);
 }
+
+/** A new token for an expired one. GitHub asks for no secret here, because the first token came from the device flow. */
+export const refreshDevice = (fetcher, refreshToken, clientId) =>
+  post(fetcher, '/oauth/access_token', { client_id: clientId, grant_type: 'refresh_token', refresh_token: refreshToken });
