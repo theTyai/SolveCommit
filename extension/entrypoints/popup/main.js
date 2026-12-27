@@ -71,7 +71,9 @@ async function draw() {
   const views = platforms.map((p) => platformView(p.site, p.state, { ...p, now: now(), clock }));
   const all = overall(views);
   if ($('overall').textContent !== all.text) $('overall').textContent = all.text;
-  $('overall').className = all.tone;
+  $('status').textContent = all.status;
+  $('status').className = all.tone;
+  $('deploy').hidden = Boolean(config.siteUrl) || !['current', 'outdated', 'custom'].includes(config.site?.state);
 
   // Redrawing replaces the rows, so keep the keyboard where it was.
   const rows = [...$('platforms').children];
@@ -83,7 +85,7 @@ async function draw() {
   $('sync').textContent = busy ? t.syncing : t.syncNow;
   $('sync').disabled = busy;
 
-  const recent = latestPushes(platforms);
+  const recent = latestPushes(platforms, $('deploy').hidden ? 5 : 3);
   $('recent-empty').hidden = recent.length > 0;
   $('recent').hidden = !recent.length;
   $('recent').replaceChildren(...recent.map((r) => recentRow(r, `https://github.com/${config.repo}`)));

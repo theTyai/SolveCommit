@@ -12,13 +12,14 @@
       <a id="site" class="button" target="_blank" rel="noreferrer" data-t="popup.viewSite" hidden></a>
     </header>
     <main>
-      <a id="news" href="/setup.html#about" target="_blank" hidden></a>
+      <a id="news" href="/options.html#help/new" target="_blank" hidden></a>
       <section id="welcome" hidden>
         <h1 id="welcome-title"></h1>
         <p id="welcome-text"></p>
-        <a id="welcome-button" class="button main" href="/setup.html" target="_blank"></a>
+        <a id="welcome-button" class="button main" href="/options.html" target="_blank"></a>
       </section>
       <div id="ready" hidden>
+        <p id="status"></p>
         <p id="overall" role="status"></p>
         <ul id="platforms" aria-label="Platforms"></ul>
         <button id="sync" class="main"></button>
@@ -27,12 +28,13 @@
           <p id="recent-empty" data-t="popup.recentEmpty" hidden></p>
           <ol id="recent"></ol>
         </section>
+        <a id="deploy" class="button" href="/options.html#deploy" target="_blank" data-t="popup.deploy" hidden></a>
       </div>
     </main>
     <footer>
       <a id="repo" target="_blank" rel="noreferrer" data-t="popup.openRepo" hidden></a>
-      <a href="/setup.html" target="_blank" data-t="popup.settings"></a>
-      <a href="/setup.html#about" target="_blank" data-t="popup.help"></a>
+      <a href="/options.html#dashboard" target="_blank" data-t="popup.dashboard"></a>
+      <a href="/options.html#settings" target="_blank" data-t="popup.settings"></a>
       <span id="version"></span>
     </footer>
     <script type="module" src="./main.js"></script>

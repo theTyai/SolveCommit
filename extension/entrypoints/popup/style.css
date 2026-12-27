@@ -9,8 +9,10 @@ main { padding: 16px; }
 #welcome h1 { font: 650 22px/1.2 var(--sans); letter-spacing: -.01em; margin: 6px 0 8px; text-wrap: balance; }
 #welcome p { margin: 0 0 18px; color: var(--soft); }
 #welcome .button, #sync { display: block; width: 100%; }
-#overall { margin: 0 0 14px; font: 650 19px/1.3 var(--sans); letter-spacing: -.01em; }
-#overall.bad { color: var(--bad); }
+#status { margin: 0; font: 700 30px/1.1 var(--sans); letter-spacing: -.02em; }
+#status.ok { color: var(--h4); } #status.wait { color: var(--medium); } #status.bad { color: var(--bad); }
+#overall { margin: 4px 0 14px; color: var(--soft); }
+#deploy { display: block; margin-top: 16px; }
 #platforms { margin: 0 0 16px; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .platform { padding: 12px 0; border-bottom: 1px solid var(--line); }
 .line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 7px; }

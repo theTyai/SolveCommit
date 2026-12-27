@@ -1,4 +1,5 @@
 import { browser } from 'wxt/browser';
+import { freshConfig } from '../lib/auth';
 import { CodeChef } from '../lib/codechef';
 import { Codeforces } from '../lib/codeforces';
 import { CONTEST_PAGE_HOLD, contestSlugFromUrl } from '../lib/contest';
@@ -6,6 +7,7 @@ import { GitHub } from '../lib/github';
 import { LeetCode } from '../lib/leetcode';
 import { log } from '../lib/log';
 import { migrateConfig } from '../lib/migrate';
+import { checkPortfolio, ensurePortfolio, personFrom } from '../lib/portfolio';
 import * as store from '../lib/store';
 import { emptyState } from '../lib/state';
 import { strings } from '../lib/strings';
@@ -84,8 +86,14 @@ export default defineBackground(() => {
 
   /** One pass over every site that is switched on. Each has its own record, so one failing never holds up the others. */
   async function once() {
-    const config = await store.loadConfig();
+    let config = await store.loadConfig();
     if (!store.isReady(config)) return badge();
+    try {
+      config = await freshConfig(store, web, now);
+    } catch (e) {
+      // The sync below says what is wrong: GitHub turns the old token down. A connection that is down just means later.
+      log('Renewing the sign-in failed:', e.message);
+    }
     // If the browser puts us to sleep halfway through, this brings us back.
     await browser.alarms.create('resume', { delayInMinutes: 1, periodInMinutes: 1 });
     const wakes = [];
@@ -107,10 +115,57 @@ export default defineBackground(() => {
       // The page that changed the settings starts the next sync itself, once the records are ready for it.
       if (stopped) break;
     }
+    const later = await portfolio();
+    if (later) wakes.push(later);
     await browser.alarms.clear('resume');
     const next = wakes.filter(Boolean).sort((a, b) => a - b)[0];
     if (next) await wakeAt(next);
     await badge();
+  }
+
+  /**
+   * The portfolio website, once the solutions are up: every commit makes the person's host build it again, so it goes
+   * last. Returns when to try again, or 0.
+   */
+  async function portfolio() {
+    const config = await store.loadConfig();
+    if (!store.isReady(config) || !['pending', 'check'].includes(config.site?.state)) return 0;
+    const mine = (run = { portfolio: true, config, state: {}, stopped: false });
+    const ask = (...args) => (mine.stopped ? Promise.reject(new Error('stopped')) : web(...args));
+    const hub = new GitHub(ask, now, config.repo, config.token, config.auth?.kind);
+    const keep = (site) => store.updateConfig((c) => (c.repo === config.repo && c.token ? { site } : {}));
+    try {
+      if (config.site.state === 'check') await keep(await checkPortfolio(hub));
+      else {
+        const { state, mine: changed } = await ensurePortfolio(hub, (await mayShareName()) ? personFrom(config) : null);
+        await keep({ state: state === 'added' ? 'current' : state, mine: changed });
+        if (state === 'added') await store.addActivity({ at: now(), kind: 'site' });
+      }
+      return 0;
+    } catch (e) {
+      if (mine.stopped) return 0;
+      log('The portfolio website:', e.message);
+      await keep({ ...config.site, error: e.message || strings.errors.unknown });
+      return Math.max(e.retryAt ?? 0, now() + 300);
+    } finally {
+      run = null;
+    }
+  }
+
+  /** Firefox lets people decide whether an extension may send their name anywhere. Without it the website shows the repo's owner. */
+  const mayShareName = async () =>
+    !import.meta.env.FIREFOX || (await browser.permissions.contains({ data_collection: ['personallyIdentifyingInfo'] }).catch(() => false));
+
+  /** Settings from version 1 know the account's name but not its picture. Asked for once. */
+  async function fillAccount() {
+    const config = await store.loadConfig();
+    if (!config?.token || config.auth?.avatar !== undefined) return;
+    try {
+      const me = await new GitHub(web, now, config.repo, config.token, config.auth?.kind).me();
+      await store.updateConfig((c) => (c.token === config.token ? { auth: { ...c.auth, ...me } } : {}));
+    } catch (e) {
+      log('No account details:', e.message);
+    }
   }
 
   /** Syncs LeetCode (site null) or one of the other sites. Returns when to look again, or 0. */
@@ -147,6 +202,8 @@ export default defineBackground(() => {
         await saveRecord(site, state);
         await badge();
       },
+      pushed: (solves) =>
+        store.addActivity({ at: now(), kind: 'pushed', site: site ?? 'leetcode', n: solves.length, title: solves.at(-1).question.title }),
       // Only the username is ours to write. The settings page may have changed the rest meanwhile.
       saveConfig: async () => {
         const latest = await store.loadConfig();
@@ -164,6 +221,8 @@ export default defineBackground(() => {
     if (hub.repo !== config.repo && !mine.stopped) {
       await store.updateConfig((latest) => (latest.repo === config.repo ? { repo: hub.repo } : {}));
     }
+    if (state.error && state.error.tries === 1 && state.error.kind !== 'rate')
+      await store.addActivity({ at: now(), kind: 'failed', site: site ?? 'leetcode', message: state.error.message });
     if (state.error) log(src.name ?? 'LeetCode', 'stopped while:', state.error.step, '-', state.error.message);
     return next;
   }
@@ -205,6 +264,11 @@ export default defineBackground(() => {
     });
   }
 
+  /** A start nobody pressed a button for. */
+  const autoStart = async () => {
+    if (store.autoSync(await store.loadConfig())) await sync();
+  };
+
   // --- What starts a sync ---
 
   // 1. A submission, seen on the network. This works on every LeetCode page, and
@@ -225,7 +289,7 @@ export default defineBackground(() => {
         await browser.alarms.create('hint', { delayInMinutes: 0.5 });
       })();
       clearTimeout(hint);
-      hint = setTimeout(() => void sync(), 2500);
+      hint = setTimeout(() => void autoStart(), 2500);
     },
     { urls: ['https://leetcode.com/*/submit*', 'https://leetcode.com/submissions/detail/*'] },
   );
@@ -253,7 +317,7 @@ export default defineBackground(() => {
         await browser.alarms.create('hint', { delayInMinutes: 0.5 });
       })();
       clearTimeout(verdict);
-      verdict = setTimeout(() => void sync(), VERDICT_QUIET);
+      verdict = setTimeout(() => void autoStart(), VERDICT_QUIET);
     },
     { urls: ['https://www.codechef.com/api/ide/submit?*'] },
   );
@@ -261,7 +325,8 @@ export default defineBackground(() => {
   // 2. Every 30 minutes, plus any wake-up we asked for.
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === 'resume' && current) return; // still going, nothing to resume
-    void sync();
+    // A sync that was cut off is finished whoever started it.
+    void (alarm.name === 'resume' ? sync() : autoStart());
   });
 
   // 3. The browser starting, or the extension being installed or updated.
@@ -270,17 +335,24 @@ export default defineBackground(() => {
     void (async () => {
       if (reason === 'update' && previousVersion !== browser.runtime.getManifest().version) {
         await store.saveNews(browser.runtime.getManifest().version);
-        // Settings from 1.0 and 1.1 are written back in the new shape once. Reading them works either way.
-        if (await store.loadConfig()) await store.updateConfig({});
+        // Settings from older versions are written back in the new shape once. Reading them works either way.
+        // This version may come with a newer portfolio website, so the one in the repo is compared again.
+        if (await store.loadConfig())
+          await store.updateConfig((c) => ({
+            site: ['current', 'outdated', 'custom'].includes(c.site?.state) ? { state: 'check' } : c.site,
+          }));
       }
       await start();
     })();
-    if (reason === 'install') void browser.tabs.create({ url: browser.runtime.getURL('/setup.html') });
+    if (reason === 'install') void browser.tabs.create({ url: browser.runtime.getURL('/options.html') });
   });
 
   // Disconnecting, or choosing another repo or account, stops a sync that is still working with the old settings.
   browser.storage.onChanged.addListener((changes) => {
-    if (run && changes.config && !sameTarget(run.config, migrateConfig(changes.config.newValue), run.site)) run.stopped = true;
+    if (!run || !changes.config) return;
+    const next = migrateConfig(changes.config.newValue);
+    const same = run.portfolio ? next?.token === run.config.token && next.repo === run.config.repo : sameTarget(run.config, next, run.site);
+    if (!same) run.stopped = true;
   });
 
   // 4. The buttons.
@@ -316,12 +388,13 @@ export default defineBackground(() => {
         for (const site of store.OTHER_SITES)
           if (store.siteOn(await store.loadConfig(), site)) await store.saveSiteState(site, retry(await store.loadSiteState(site)));
       }
-      await start();
+      await start(true);
     })();
   });
 
-  async function start() {
+  async function start(asked = false) {
     await browser.alarms.create('regular', { delayInMinutes: 30, periodInMinutes: 30 });
-    await sync();
+    void fillAccount();
+    await (asked ? sync() : autoStart());
   }
 });
