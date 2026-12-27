@@ -1,5 +1,16 @@
-/** What's new, as shown on the setup page. Newest first. The full story is in CHANGELOG.md. */
+/** What's new, as shown on the Help page. Newest first. The full story is in CHANGELOG.md. */
 export const changelog = [
+  {
+    version: '2.0.0',
+    date: '2026-12-27',
+    changes: [
+      'A new start: continue with GitHub, choose or create a repository, and your history is imported by itself.',
+      'A dashboard shows your sync status, platforms, latest solutions and recent activity.',
+      'The portfolio website has new pages for activity, problems, statistics and every single solution. If you added it before, update it in Settings, Portfolio website.',
+      'A guide takes you through putting your portfolio online.',
+      'Private repositories work without making a token.',
+    ],
+  },
   {
     version: '1.4.0',
     date: '2026-12-24',

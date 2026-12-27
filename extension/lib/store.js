@@ -11,15 +11,21 @@ async function read(key) {
 
 /**
  * {
- *   version, setupDone,
- *   token, auth: { kind: 'oauth' | 'token', login, scopes },   token is '' after Disconnect
- *   repo: 'owner/name', timeZone, importSince, username,
+ *   version, timeZone, importSince, username,
+ *   token, auth: { kind: 'oauth' | 'app' | 'token', login, name, avatar, scopes, expiresAt, refreshToken },
+ *                                                              token is '' after Disconnect
+ *   repo: 'owner/name', setupDone,                             setupDone once platforms were chosen for this repo
+ *   onboarded,                                                 whether the first import was seen through
  *   leetcode: { enabled },
  *   codeforces: { enabled, handle, key, secret, importSince, username },
  *   codechef: { enabled, handle, importSince, username },
  *   profile: { name },                                         set once a profile was saved to the repo, see profile.js
- *   siteAdded,                                                 whether the portfolio site was copied into the repo
- *   siteUrl,                                                   the person's own site, for View my site; '' without one
+ *   site: { state, mine, error },                              the portfolio website in the repo:
+ *       pending   to be added at the end of the next sync      check     to be compared with this version
+ *       current | outdated | custom                            see portfolio.js
+ *       off       the person has a repo from version 1 without it
+ *   siteUrl,                                                   the address of the person's site; '' without one
+ *   prefs: { auto },                                           auto false: only sync when asked to
  * }
  * Only solves at or after importSince (unix seconds, 0 for all) are pushed. Older shapes are migrated on reading.
  */
@@ -50,6 +56,24 @@ export const saveNudges = (ids) => area().set({ nudges: ids.slice(-50) });
 
 /** Whether syncing can run: connected, with a repo, and platforms chosen. */
 export const isReady = (config) => Boolean(config?.token && config.repo && config.setupDone);
+
+/** What happened lately, newest first: { at, kind, site, n, title, message }. The words are in views.js. */
+export const loadActivity = async () => (await read('activity')) ?? [];
+export async function addActivity(entry) {
+  const list = await loadActivity();
+  const last = list[0];
+  // A run of pushes from one platform is one line.
+  if (entry.kind === 'pushed' && last?.kind === 'pushed' && last.site === entry.site && entry.at - last.at < 900)
+    list[0] = { ...entry, n: last.n + entry.n };
+  else list.unshift(entry);
+  await area().set({ activity: list.slice(0, 30) });
+}
+
+/** Whether syncing starts by itself. */
+export const autoSync = (config) => config?.prefs?.auto !== false;
+
+/** Forgets everything in this browser. The repo stays as it is. */
+export const clearAll = () => area().clear();
 
 /** The version whose news the popup should mention, or undefined. */
 export const loadNews = () => read('news');

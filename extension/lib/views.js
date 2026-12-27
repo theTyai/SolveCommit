@@ -1,9 +1,9 @@
-/** What the popup and the setup page say about a platform. Worked out here, without a page, so it can be tested. */
+/** What the popup and the dashboard say. Worked out here, without a page, so it can be tested. */
 import { releaseTime } from './contest';
 import { SITES } from './format';
 import { STALE_AFTER } from './state';
 import { strings } from './strings';
-import { sortOut } from './sync';
+import { solvedAt, sortOut } from './sync';
 
 const t = strings.status;
 export const siteName = (site) => (site === 'leetcode' ? 'LeetCode' : SITES[site].name);
@@ -11,16 +11,18 @@ const ownHolds = (_ts, key, holds) => holds[key] ?? 0;
 
 export const ago = (seconds) => {
   const s = Math.max(0, Math.round(seconds));
-  return s < 60 ? t.secondsAgo(s) : s < 3600 ? t.minutesAgo(Math.round(s / 60)) : t.hoursAgo(Math.round(s / 3600));
+  if (s < 60) return t.secondsAgo(s);
+  if (s < 3600) return t.minutesAgo(Math.round(s / 60));
+  return s < 172_800 ? t.hoursAgo(Math.round(s / 3600)) : t.daysAgo(Math.round(s / 86_400));
 };
 
-/** The button that fixes an error, by its kind: a link to the site, or a step of the setup page. */
+/** The button that fixes an error, by its kind: a link to the site, or a part of the SolveCommit page. */
 function fixFor(site, kind) {
-  if (kind === 'github-auth') return { label: t.reconnect, href: '/setup.html#connect' };
-  if (kind === 'repo' || kind === 'empty') return { label: t.checkRepo, href: '/setup.html#repo' };
+  if (kind === 'github-auth') return { label: t.reconnect, href: '/options.html#connect' };
+  if (kind === 'repo' || kind === 'empty') return { label: t.checkRepo, href: '/options.html#settings/repo' };
   if (kind === 'leetcode-signin') return { label: t.openSite('LeetCode'), href: 'https://leetcode.com/accounts/login/' };
   if (kind === 'signin') return { label: t.openSite('CodeChef'), href: 'https://www.codechef.com/login' };
-  if (kind === 'setup' || kind === 'wrong-account') return { label: t.openSettings, href: '/setup.html#platforms' };
+  if (kind === 'setup' || kind === 'wrong-account') return { label: t.openSettings, href: '/options.html#settings/platforms' };
   return null;
 }
 
@@ -36,9 +38,11 @@ export function platformView(site, state, { importSince = 0, holds = {}, now, cl
   const stalled = state.running && state.heartbeat > 0 && now - state.heartbeat > STALE_AFTER;
   const running = state.running && !stalled;
   const error = running ? null : state.error;
-  // Being told to slow down is a wait, not a fault.
+  // Being told to slow down is a wait, not a fault. So is a dropped connection: it is tried again without anyone's help.
   const waiting = error?.kind === 'rate';
-  const tone = stalled || (error && !waiting) ? 'bad' : running ? 'busy' : waiting || !state.lastOk || missing ? 'wait' : 'ok';
+  const offline = error?.kind === 'network';
+  const tone =
+    stalled || (error && !waiting && !offline) ? 'bad' : running ? 'busy' : waiting || offline || !state.lastOk || missing ? 'wait' : 'ok';
   const text = stalled
     ? t.stalled
     : running
@@ -73,6 +77,9 @@ export function platformView(site, state, { importSince = 0, holds = {}, now, cl
     site,
     name,
     counts: c,
+    /** Whether the whole history was read at least once. */
+    read: state.fullScanDone,
+    lastOk: state.lastOk,
     known: state.fullScanDone || c.leetcode > 0,
     tone,
     text,
@@ -84,21 +91,110 @@ export function platformView(site, state, { importSince = 0, holds = {}, now, cl
   };
 }
 
-/** The latest pushes of all platforms together, newest first. Those from before 1.2 have no time and come last. */
-export const latestPushes = (platforms) =>
+/** The latest saved solutions of all platforms together, newest first. */
+export const latestPushes = (platforms, n = 5) =>
   platforms
     .flatMap((p) => p.state.recent)
-    .sort((a, b) => (b.at ?? 0) - (a.at ?? 0))
-    .slice(0, 5);
+    .sort((a, b) => solvedAt(b) - solvedAt(a))
+    .slice(0, n);
 
-/** The one line at the top of the popup, for all platforms together. */
+/** Everything together: `status` is one of Synced, Syncing, Pending and Failed, and `text` says why. */
 export function overall(views) {
   const missing = views.reduce((n, v) => n + v.counts.waiting + v.counts.failed, 0);
   const saved = views.reduce((n, v) => n + v.counts.github, 0);
-  if (views.some((v) => v.tone === 'bad')) return { tone: 'bad', text: t.needsYou };
-  if (views.some((v) => v.running)) return { tone: 'busy', text: t.syncing };
-  if (missing) return { tone: 'wait', text: t.toPush(missing) };
-  if (views.some((v) => v.tone === 'wait'))
-    return { tone: 'wait', text: views.some((v) => v.text === t.starting) ? t.starting : t.waitingShort };
-  return { tone: 'ok', text: saved ? t.allSaved(saved) : t.ready };
+  const say = (tone, text) => ({ tone, status: t.name[tone], text });
+  if (views.some((v) => v.tone === 'bad')) return say('bad', t.needsYou);
+  if (views.some((v) => v.running)) return say('busy', missing ? t.toPush(missing) : t.checkingAll);
+  if (missing) return say('wait', t.toPush(missing));
+  if (views.some((v) => v.tone === 'wait')) return say('wait', views.some((v) => v.text === t.starting) ? t.starting : t.waitingShort);
+  return say('ok', saved ? t.allSaved(saved) : t.ready);
+}
+
+/** The accepted problems of the last `weeks` weeks for the dashboard's calendar: weeks of days { day, n }, Sunday first, today last. */
+export function calendar(platforms, now, weeks = 26) {
+  const dayOf = (ts) => new Date(ts * 1000).toISOString().slice(0, 10);
+  const solved = new Map();
+  for (const { site, state } of platforms)
+    for (const a of Object.values(state.accepted)) {
+      const day = dayOf(a.ts);
+      if (!solved.has(day)) solved.set(day, new Set());
+      solved.get(day).add(`${site}:${a.slug}`);
+    }
+  const today = Math.floor(now / 86400);
+  const first = today - new Date(now * 1000).getUTCDay() - 7 * (weeks - 1);
+  return Array.from({ length: weeks }, (_, w) =>
+    Array.from({ length: 7 }, (_, d) => first + 7 * w + d)
+      .filter((n) => n <= today)
+      .map((n) => ({ day: dayOf(n * 86400), n: solved.get(dayOf(n * 86400))?.size ?? 0 })),
+  );
+}
+
+/**
+ * The first import, step by step: [{ id, text, note, tone, part, fix }], tone 'done', 'busy', 'todo' or 'bad'.
+ * `done` when nothing is left to do, `stuck` when only the person can bring it further.
+ */
+export function importProgress(config, views) {
+  const p = strings.progress;
+  const missing = (v) => v.counts.waiting + v.counts.failed;
+  const steps = [
+    { id: 'github', text: p.github, note: config.auth?.login ?? '', tone: 'done' },
+    { id: 'repo', text: p.repo, note: config.repo, tone: 'done' },
+  ];
+  for (const v of views) {
+    const bad = v.tone === 'bad' && !v.running;
+    steps.push({
+      id: v.site,
+      text: p.fetching(v.name),
+      note: v.read ? p.found(v.counts.leetcode) : bad || v.running || v.tone === 'wait' ? v.text : '',
+      tone: v.read ? 'done' : bad ? 'bad' : v.running ? 'busy' : 'todo',
+      fix: v.read ? null : v.fix,
+    });
+  }
+  const total = views.reduce((n, v) => n + v.counts.leetcode - v.counts.held - v.counts.older, 0);
+  const saved = views.reduce((n, v) => n + v.counts.github, 0);
+  const left = views.reduce((n, v) => n + missing(v), 0);
+  const failed = views.reduce((n, v) => n + v.counts.failed, 0);
+  const allRead = views.every((v) => v.read);
+  const running = views.some((v) => v.running);
+  // A platform whose history is read can still be stopped while its solutions go up.
+  const blocked = views.find((v) => v.read && v.tone === 'bad' && missing(v));
+  const uploaded = allRead && !left;
+  steps.push({
+    id: 'upload',
+    text: p.upload,
+    note: blocked ? blocked.text : total ? p.uploaded(saved, total, failed) : uploaded ? p.nothing : '',
+    tone: uploaded ? 'done' : blocked ? 'bad' : left && running ? 'busy' : 'todo',
+    part: total ? saved / total : 0,
+    fix: blocked?.fix ?? null,
+  });
+  const site = config.site ?? {};
+  // It comes last, so what went wrong the time before says nothing while solutions are still going up.
+  const siteBad = site.error && !running && !views.some((v) => v.errorKind);
+  const siteDone = ['current', 'outdated', 'custom'].includes(site.state);
+  steps.push({
+    id: 'site',
+    text: p.site,
+    note: siteDone ? p.siteDone[site.state] : siteBad ? site.error : '',
+    tone: siteDone ? 'done' : siteBad ? 'bad' : uploaded ? 'busy' : 'todo',
+  });
+  const stopped = views.filter((v) => v.errorKind);
+  return {
+    steps,
+    saved,
+    total,
+    failed,
+    done: uploaded && siteDone,
+    stuck: !running && Boolean(stopped.length || siteBad || failed),
+    // Nothing to fix: it carries on once the connection is back.
+    offline: !running && stopped.length > 0 && stopped.every((v) => v.errorKind === 'network'),
+  };
+}
+
+/** One line of "Recent activity". */
+export function activityText(a) {
+  const k = strings.activity;
+  const name = a.site ? siteName(a.site) : '';
+  if (a.kind === 'pushed') return a.n === 1 ? k.pushedOne(a.title, name) : k.pushed(a.n, name);
+  if (a.kind === 'failed') return k.failed(name, a.message);
+  return k[a.kind]?.(a) ?? '';
 }

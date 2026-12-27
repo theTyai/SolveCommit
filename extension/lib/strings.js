@@ -1,6 +1,6 @@
 /**
  * Every word the extension shows, in one place. To translate it, copy this file and pick one by browser language.
- * Entries are plain text, or functions where a name or a number goes in. HTML pages use them through data-t="setup.title".
+ * Entries are plain text, or functions where a name or a number goes in. HTML pages use them through data-t="popup.title".
  * Text that is written into the repo (commit messages, READMEs) is in format.js, because it is data and must not vary.
  */
 const problems = (n) => `${n} ${n === 1 ? 'problem' : 'problems'}`;
@@ -17,13 +17,15 @@ export const strings = {
   },
 
   github: {
-    tokenEnded: 'GitHub no longer accepts the token. It may have expired. Add a new one in settings.',
-    signInEnded: 'GitHub no longer accepts this sign-in. It may have been revoked. Connect GitHub again.',
+    tokenEnded: 'GitHub no longer accepts the token. It may have expired. Sign in with GitHub to replace it.',
+    signInEnded: 'GitHub no longer accepts this sign-in. It may have been revoked or run out. Sign in again.',
     cannotWrite: (repo) => `The token can't write to ${repo}. It needs "Contents: Read and write" for that repo.`,
     signInCannotWrite: (repo) => `Your GitHub account can't write to ${repo}. Pick a repo you own, or ask its owner for access.`,
     cannotSee: (repo) => `The token can't see ${repo}. Check the name, and that the token includes this repo.`,
     signInCannotSee: (repo) =>
-      `Your GitHub sign-in can't see ${repo}. Check the name. For a private repo, connect with a token instead (step 1, Advanced).`,
+      `Your GitHub sign-in can't see ${repo}. Check the name. If it is private, allow private repositories under Settings, Repository.`,
+    appCannotWrite: (repo) => `SolveCommit has no access to ${repo}. Give it access on GitHub, then try again.`,
+    archived: (repo) => `${repo} is archived on GitHub, so nothing can be saved there. Pick another one, or unarchive it.`,
     empty: (repo) => `${repo} is empty. Add a README on GitHub first, then sync again.`,
     tooManyFiles: (repo) => `${repo} has too many files for GitHub to list.`,
     slow: 'GitHub took too long to answer. Will try again with a smaller push.',
@@ -63,7 +65,7 @@ export const strings = {
   sync: {
     signIn: (name) => `Sign in to ${name} in this browser. Nothing is lost: missed solves are picked up after that.`,
     otherAccount: (name, saved, user) =>
-      `You are signed in to ${name} as "${user}", but this repo is for "${saved}". Sign in as "${saved}", or press Save under Pick your platforms to switch.`,
+      `You are signed in to ${name} as "${user}", but this repo is for "${saved}". Sign in as "${saved}", or press Save under Settings, Platforms to switch.`,
     checkingSignIn: (name) => `Checking your ${name} sign-in`,
     readingRepo: (repo) => `Reading what is already in ${repo}`,
     readingHistory: (name) => `Reading your ${name} history`,
@@ -78,9 +80,11 @@ export const strings = {
     secondsAgo: (n) => `${n} s ago`,
     minutesAgo: (n) => `${n} min ago`,
     hoursAgo: (n) => `${n} h ago`,
+    daysAgo: (n) => `${n} days ago`,
+    name: { ok: 'Synced', busy: 'Syncing', wait: 'Pending', bad: 'Failed' },
     checking: 'Checking for new solves',
+    checkingAll: 'Looking for new solves.',
     starting: 'Starting…',
-    syncing: 'Syncing…',
     ready: 'Ready. Your next accepted solve goes to GitHub.',
     needsYou: 'Something needs your attention.',
     waitingShort: 'Waiting to carry on.',
@@ -96,14 +100,14 @@ export const strings = {
     lastStep: (step, ago) => `Last step: ${step} (${ago}).`,
     failedWhile: (step, ago, minutes) =>
       `Failed while: ${step}${ago ? ` (${ago})` : ''}. Next try on its own ${minutes ? `in ${minutes} min` : 'soon'}.`,
-    reconnect: 'Reconnect GitHub',
+    reconnect: 'Sign in again',
     openSite: (name) => `Open ${name}`,
     openSettings: 'Open settings',
     checkRepo: 'Check the repo',
   },
 
   popup: {
-    viewSite: 'View my site',
+    viewSite: 'Portfolio',
     platforms: 'Platforms',
     onGitHub: (saved, total) => `${saved} of ${total}`,
     onGitHubLabel: (name, saved, total) => `${name}: ${saved} of ${total} solved problems are on GitHub`,
@@ -111,31 +115,57 @@ export const strings = {
     import: (n) => `Import ${n} older`,
     syncNow: 'Sync now',
     syncing: 'Syncing…',
-    recent: 'Last pushed',
-    recentEmpty: 'Nothing pushed yet. Solve a problem and it shows up here.',
-    openRepo: 'Open repo',
+    recent: 'Latest solutions',
+    recentEmpty: 'Nothing saved yet. Solve a problem and it shows up here.',
+    openRepo: 'Repository',
+    dashboard: 'Dashboard',
     settings: 'Settings',
-    help: 'Help',
+    deploy: 'Deploy your portfolio',
     updated: (version) => `Updated to ${version}. See what's new`,
-    welcomeTitle: 'Your solutions, on your GitHub',
-    welcome: 'Connect GitHub once. After that, every accepted solution on LeetCode, Codeforces and CodeChef is saved to your own repo.',
-    setUp: 'Set up',
+    welcomeTitle: 'Your coding journey, automatically documented.',
+    welcome: 'Sign in with GitHub once. Every accepted solution is then saved to your own repository.',
+    setUp: 'Get started',
     finishTitle: 'Setup is almost done',
-    finish: 'A few steps are left before syncing can start.',
+    finish: 'A step or two is left before syncing can start.',
     finishButton: 'Finish setup',
     disconnectedTitle: 'GitHub is disconnected',
-    disconnected: 'Syncing is paused. Connect again and everything you solved meanwhile is picked up.',
+    disconnected: 'Syncing is paused. Sign in again and everything you solved meanwhile is picked up.',
   },
 
   signIn: {
     cancelled: 'Sign-in cancelled.',
-    unavailable: 'GitHub sign-in is not available right now. Use a token under Advanced instead.',
-    denied: 'You cancelled on GitHub, so nothing was connected. Press Connect GitHub to try again.',
-    expired: 'The code ran out before it was used. Press Connect GitHub for a new one.',
+    closed: 'The GitHub window was closed before you approved. Press Continue with GitHub to try again.',
+    mismatch: "The answer didn't belong to this sign-in, so it was ignored. Press Continue with GitHub to try again.",
+    unavailable: "GitHub sign-in isn't available right now. Try again in a few minutes.",
+    denied: 'You cancelled on GitHub, so nothing was connected. Press Continue with GitHub to try again.',
+    expired: 'The code ran out before it was used. Press Continue with GitHub for a new one.',
   },
 
   site: {
-    commit: 'Add the portfolio site',
+    commit: 'Add the portfolio website',
+    updateCommit: 'Update the portfolio website',
+  },
+
+  activity: {
+    pushedOne: (title, name) => `Saved ${title} from ${name}`,
+    pushed: (n, name) => `Saved ${problems(n)} from ${name}`,
+    failed: (name, message) => `${name}: ${message}`,
+    site: () => 'Added the portfolio website to your repository',
+    updated: () => 'Updated the portfolio website',
+    connected: (a) => `Signed in as ${a.title}`,
+    repo: (a) => `Now saving to ${a.title}`,
+  },
+
+  progress: {
+    github: 'Connecting to GitHub',
+    repo: 'Checking your repository',
+    fetching: (name) => `Fetching ${name} history`,
+    found: (n) => (n ? `${problems(n)} solved` : 'No accepted solutions yet'),
+    upload: 'Reading and uploading solutions',
+    uploaded: (saved, total, failed) => `${saved} of ${total}${failed ? `, ${failed} to retry` : ''}`,
+    nothing: 'Nothing to upload',
+    site: 'Creating your portfolio website',
+    siteDone: { current: 'In your repository', outdated: 'Already there', custom: 'Already there, your changes are kept' },
   },
 
   profile: {
@@ -154,147 +184,104 @@ export const strings = {
 
   repo: {
     description: 'My accepted solutions, saved by SolveCommit',
-    invalid: 'Write the repo as owner/name, for example your-name/solutions.',
+    nameMissing: 'Give the repository a name, for example solutions.',
+    nameTaken: (name) => `You already have a repository called ${name}. Pick it from the list, or choose another name.`,
+    cannotCreate: "This sign-in can't make repositories. Make it on GitHub instead, then pick it from the list.",
     badSite: 'Write the full address of your site, for example https://my-site.vercel.app, or leave it empty.',
   },
 
-  setup: {
-    pageTitle: 'Set up SolveCommit',
-    skip: 'Skip to setup',
-    title: 'Set up SolveCommit',
-    intro: 'Your latest accepted solution to every problem, saved to a GitHub repo of your own.',
-    progress: (done, total) => `${done} of ${total} steps done`,
-    locked: 'Finish the steps above first',
+  /** The SolveCommit page: onboarding, dashboard, settings, deploying and help. */
+  page: {
+    title: 'SolveCommit',
+    skip: 'Skip to content',
     working: 'Checking…',
+    cancel: 'Cancel',
+    copy: 'Copy',
+    copied: 'Copied',
+    steps: ['Welcome', 'GitHub', 'Repository', 'Import', 'Done'],
+    stepOf: (n, total, name) => `Step ${n} of ${total}: ${name}`,
+    nav: { dashboard: 'Dashboard', settings: 'Settings', help: 'Help' },
 
-    connect: {
-      title: 'Connect GitHub',
-      text: 'You get a short code to enter on github.com. The extension never sees your password.',
-      button: 'Connect GitHub',
-      codeLabel: 'Your code',
-      codeHint: 'Enter this code on GitHub and approve. This page notices by itself.',
+    welcome: {
+      title: 'Your coding journey, automatically documented.',
+      text: 'SolveCommit saves every accepted LeetCode, Codeforces and CodeChef solution to a GitHub repository of your own, and turns it into a portfolio website.',
+      button: 'Continue with GitHub',
+      next: 'You sign in on github.com. SolveCommit never sees your password.',
+      scope: 'GitHub asks you to allow access to your public repositories. SolveCommit writes only to the one you pick next.',
+      scopeApp: 'On GitHub you choose which repositories SolveCommit may use.',
+      opening: 'Opening GitHub…',
+      needAccess: 'The browser did not allow access to GitHub, so you could not be signed in. Press the button again and choose Allow.',
+      backTitle: 'GitHub is disconnected',
+      backText: (repo) => `Syncing to ${repo} is paused. Sign in again and everything you solved meanwhile is picked up.`,
+      endedTitle: 'Sign in to GitHub again',
+      endedText: (repo) => `GitHub no longer accepts the sign-in for ${repo}. Your settings are still here, and nothing you solve is lost.`,
+    },
+    code: {
+      title: 'Paste this code on GitHub',
+      copied: 'It is copied already. Paste it on the GitHub page that opened, then approve. This page continues by itself.',
+      notCopied: 'Copy the code, paste it on GitHub and approve. This page continues by itself.',
       open: 'Copy code and open GitHub',
-      copied: 'Code copied. Paste it on the GitHub page that opened.',
-      cancel: 'Cancel',
-      waiting: 'Waiting for you to approve on GitHub…',
-      scope: 'GitHub will ask for access to your public repos, to save solutions there.',
-      advanced: 'Advanced: use a token instead',
-      tokenOnly: 'Connect with a GitHub token',
-      advancedText: 'A fine-grained token can be limited to a single repo, and works for private repos too. The repo has to exist first.',
-      makeRepo: 'Make a repo on GitHub',
-      makeToken: 'Create the token on GitHub',
-      list1: 'Under Repository access, pick "Only select repositories" and choose your repo.',
-      list2: 'Contents is filled in as "Read and write". That is all it needs.',
-      list3: 'Generate the token, copy it, and paste it here.',
-      tokenLabel: 'GitHub token',
-      tokenNote: 'Stored only in this browser, and sent only to GitHub.',
-      tokenButton: 'Use this token',
-      tokenMissing: 'Paste the token you created on GitHub.',
-      needAccess: 'The browser did not allow access to GitHub, so nothing could be connected. Press the button again and choose Allow.',
-      done: (login) => (login ? `Connected as ${login}` : 'Connected'),
-      doneToken: (login) => (login ? `Connected as ${login}, with a token` : 'Connected with a token'),
-      ended: 'Connect again',
-      disconnect: 'Disconnect',
-      disconnectText: 'Disconnecting deletes the token from this browser and pauses syncing. Your repo stays as it is.',
-      revoke: 'Manage access on GitHub',
+      again: 'Open GitHub again',
+      waiting: 'Waiting for your approval on GitHub…',
     },
 
     repo: {
-      title: 'Choose your repo',
-      createLink: 'No repo yet? Make one on GitHub',
-      pickLabel: 'Repo',
-      pickHint:
-        'Owner and name, as in its GitHub address. Solutions go into their own folders; nothing else in the repo is touched. An empty repo gets a README first.',
-      pick: 'Use this repo',
-      done: (repo) => repo,
-      trouble: (repo) => `Can't save to ${repo}`,
-      changeNote: 'Changing the repo starts a fresh record there. The old repo stays as it is.',
-    },
-
-    profile: {
-      title: 'Your profile',
-      optional: 'Optional',
-      text: 'Shown at the top of your portfolio site. Every field is optional, and you can clear any you do not want shown.',
-      public: (repo) => `Saved as solvecommit.json in ${repo}. If that repo or your site is public, everyone can see it.`,
+      title: 'Choose your repository',
+      text: 'One repository holds everything: your solutions, their details and your portfolio website. You can change it later.',
+      existing: 'Your repositories',
+      create: 'New repository',
+      search: 'Find a repository',
+      searchHint: 'By name, or as owner/name',
+      loading: 'Reading your repositories…',
+      none: 'No repository you can write to yet. Create one instead.',
+      noMatch: 'No repository matches. Write it as owner/name to use one that is not listed.',
+      more: (n) => `${n} more. Search to find them.`,
+      typed: (name) => `Use ${name}`,
+      public: 'Public',
+      private: 'Private',
+      branch: (name) => `branch ${name}`,
+      looking: 'Looking inside…',
+      found: (n, site) =>
+        `${problems(n)} saved here already${site ? ', and the website' : ''}. SolveCommit carries on from there and uploads nothing twice.`,
+      fresh: 'Nothing from SolveCommit in here yet. It adds its own folders and leaves your files alone.',
+      siteFolder: 'There is a site folder already. It stays as it is.',
+      use: (name) => `Use ${name}`,
+      usePlain: 'Use this repository',
       name: 'Name',
-      bio: 'About you, in one line',
-      avatar: 'Picture address',
-      avatarHint: 'Leave it empty to use your GitHub picture.',
-      links: 'Profiles',
-      linksHint: 'Your username, or the address of your profile.',
-      leetcode: 'LeetCode',
-      codeforces: 'Codeforces',
-      codechef: 'CodeChef',
-      github: 'GitHub',
-      linkedin: 'LinkedIn',
-      x: 'X',
-      website: 'Website',
-      reading: 'Reading…',
-      button: 'Save profile',
-      needAccess: 'Firefox needs your OK to save your name and profile links to GitHub. Press Save profile again and allow it.',
-      saved: 'Saved. Your site shows it once it has rebuilt, usually within a minute or two.',
-      same: 'Nothing to change: this is what your repo already has.',
-      savedNote: (name) => name || 'Saved',
-    },
-
-    site: {
-      title: 'Your site',
-      optional: 'Optional',
-      added: 'Added, no address yet',
-      text: 'The portfolio site shows your solves from every platform: a heatmap, streaks and topics. This copies it into the site folder of your repo, in one commit. You then put it online with a free Vercel account.',
-      example: 'See an example',
-      button: 'Add the portfolio site',
-      again: 'Check for a newer version',
-      working: 'Adding…',
-      askTitle: 'Your repo already has a site folder',
-      ask: (replace, add) =>
-        [
-          replace
-            ? `${replace} ${replace === 1 ? 'file' : 'files'} would be replaced, listed below.`
-            : 'None of your files would be replaced.',
-          add ? `${add} would be added.` : '',
-          'Everything else stays, and git keeps the old versions.',
-        ]
-          .filter(Boolean)
-          .join(' '),
-      replace: 'Go ahead',
-      keep: 'Leave it as it is',
-      isAdded: (repo) => `The site is in ${repo}.`,
-      isSame: (repo) => `${repo} already has this version of the site. Nothing was changed.`,
-      deployTitle: 'Now deploy it on Vercel',
-      step1: 'Open Vercel, sign in with GitHub and import your repo.',
-      step2: 'Set Root Directory to "site". Vercel finds the other settings, and no environment variables are needed.',
-      step3:
-        'Keep "Include files outside the root directory in the Build Step" on, as it is by default. The site reads your solutions from there.',
-      step4: 'Press Deploy, then enter the address you get below. From then on the site updates with every solution.',
-      open: 'Open Vercel',
-      label: 'Site address',
-      hint: 'The popup links to it. Any site works, not only this one.',
-      save: 'Save address',
-      saved: 'Saved.',
+      visibility: 'Who can see it',
+      publicHint: 'Anyone can see it. Good for a portfolio.',
+      privateHint: 'Only you, and people you invite, can see it. The website can still be public.',
+      createButton: 'Create repository',
+      privateOff: 'You allowed access to public repositories only.',
+      privateAllow: 'Allow private repositories too',
+      privateWarn:
+        'GitHub has no smaller permission for this: it covers all your private repositories. SolveCommit still writes only to the one you pick.',
+      giveAccess: 'Give SolveCommit access to a repository',
+      giveAccessText: 'A repository is listed once you have given SolveCommit access to it on GitHub. Come back here afterwards.',
+      onGitHub: 'Create it on GitHub',
+      thenAccess: 'Then give SolveCommit access to it, and pick it under Your repositories.',
+      reload: 'Read the list again',
     },
 
     platforms: {
-      title: 'Pick your platforms',
-      text: 'Each platform gets its own folder in the repo. The browser asks for access when you switch one on.',
+      title: 'Where do you solve problems?',
+      text: 'Everything you solved so far is imported, then every new solution is saved by itself.',
       leetcode: 'LeetCode',
-      leetcodeHint: 'Stay signed in to leetcode.com in this browser. Nothing else to fill in.',
+      leetcodeHint: 'Uses your sign-in on leetcode.com in this browser.',
       codeforces: 'Codeforces',
+      codeforcesHint: 'Needs an API key of your own.',
       cfHandle: 'Codeforces handle',
-      cfWhy:
-        'Codeforces shares your code only with an API key of your own. The secret is never sent: it signs the requests on this computer.',
+      cfWhy: 'Codeforces shows your code only to your own API key. The secret stays on this computer: it signs the requests.',
       cfMake: 'Make a key on Codeforces',
       cfKey: 'API key',
       cfSecret: 'API secret',
       codechef: 'CodeChef',
+      codechefHint: 'Uses your sign-in on codechef.com in this browser.',
       ccHandle: 'CodeChef username',
-      ccHint:
-        'Stay signed in to CodeChef in this browser, so that all your solutions can be read. Practice, courses and contests are all saved.',
-      zone: 'Time zone',
-      zoneHint: 'Used to date the commits, so a late-night solve lands on the right day on GitHub.',
       saved: 'Saved. Paste a new one only to replace it.',
-      button: 'Save and start syncing',
-      save: 'Save',
+      start: 'Start the import',
+      save: 'Save platforms',
+      isSaved: 'Saved.',
       none: 'Switch on at least one platform.',
       cfHandleBad: 'Write your Codeforces handle, as in your profile address.',
       cfKeyMissing: 'Paste the key of your Codeforces API key.',
@@ -302,35 +289,211 @@ export const strings = {
       ccHandleBad: 'Write your CodeChef username, as in your profile address.',
       needAccess: (hosts) => `SolveCommit needs access to ${hosts} to read your solves. Press the button again and choose Allow.`,
       checking: (name) => `Checking ${name}…`,
+      leethub: 'If LeetHub is still installed, turn it off. Otherwise both will save every solution.',
     },
 
-    history: {
-      title: 'Import your history',
-      text: 'New solves are saved from now on. Older ones wait until you import them: one folder per problem, with your latest accepted solution.',
-      row: (name, saved, total) => `${name}: ${saved} of ${total} on GitHub`,
-      reading: (name) => `${name}: reading your history…`,
-      import: (n) => `Import ${problems(n)}`,
-      importAll: (n) => `Import all ${problems(n)}`,
-      done: 'Nothing left to import',
-      waiting: (n) => `${problems(n)} can be imported`,
-      running: 'Syncing',
-      close: 'You can close this page. It carries on in the background, and the toolbar icon shows how far it is.',
-      leethub: 'If LeetHub is still installed, turn it off now. Otherwise both will push every solve.',
+    importing: {
+      title: 'Importing your history',
+      text: 'One folder per problem, with your latest accepted solution. You can close this page: it carries on in the background.',
+      stuckTitle: 'The import needs you',
+      stuckText: 'Fix what is marked below and it carries on. Or go on without it: it is retried by itself.',
+      offlineTitle: 'Waiting for a connection',
+      offlineText: 'What was read so far is kept. It carries on by itself, or press Try again.',
+      long: 'A long history takes a while. Older solutions go up five at a time, so that your repository keeps a readable history.',
+      retry: 'Try again',
+      skip: 'Go to the dashboard',
     },
 
-    about: {
-      title: 'Help and about',
+    done: {
+      title: 'Your coding portfolio is ready!',
+      text: 'Your SolveCommit portfolio has been generated and pushed to GitHub.',
+      next: 'Your next step is to deploy it.',
+      deploy: 'Deploy Your Portfolio',
+      later: 'Go to the dashboard',
+      optional: 'Deploying can wait. Your solutions are saved either way.',
+      account: 'GitHub',
+      repo: 'Repository',
+      imported: 'Imported',
+      importedValue: (n) => problems(n),
+      platforms: 'Platforms',
+      status: 'Sync',
+    },
+
+    dashboard: {
+      sync: 'Sync now',
+      syncing: 'Syncing…',
+      last: (ago) => `Last synced ${ago}.`,
+      never: 'Not synced yet.',
+      paused: 'Automatic syncing is off.',
+      openRepo: 'Open repository',
+      openSite: 'Open portfolio',
+      calendar: 'Problems solved in the last six months',
+      calendarSum: (n, days) => `${problems(n)} on ${days} ${days === 1 ? 'day' : 'days'} in the last six months`,
+      day: (n, day) => `${problems(n)} on ${day}`,
+      platforms: 'Platforms',
+      total: (n) => `${problems(n)} saved`,
+      latest: 'Latest accepted solutions',
+      latestEmpty: 'Solve a problem and it shows up here.',
+      activity: 'Recent activity',
+      activityEmpty: 'Nothing yet.',
+      portfolio: 'Portfolio website',
+      site: {
+        pending: 'Will be added to your repository after the import.',
+        check: 'Comparing it with the newest version.',
+        ready: 'In your repository, not deployed yet as far as SolveCommit knows.',
+        live: (host) => `Deployed at ${host}`,
+        building: 'The host is building it.',
+        failed: 'The last build failed. Open your host to see why.',
+        built: (ago) => `Last built ${ago}.`,
+        outdated: 'A newer version of the website is available.',
+        custom: 'Your repository has its own version of the website. It stays as it is.',
+        off: 'Your repository has no website yet.',
+      },
+      deploy: 'Deploy Your Portfolio',
+      add: 'Add the website',
+      update: 'Update the website',
+      issue: 'Needs your attention',
+      import: (n) => `Import ${n} older ${n === 1 ? 'problem' : 'problems'}`,
+    },
+
+    settings: {
+      title: 'Settings',
+      account: 'GitHub account',
+      signedIn: { oauth: 'Signed in with GitHub', app: 'Signed in with GitHub', token: 'Connected with a token' },
+      tokenNote:
+        'You connected with a token in an earlier version. It keeps working. Signing in replaces it, and there is nothing to renew.',
+      signInInstead: 'Sign in with GitHub instead',
+      profileLink: 'Open GitHub profile',
+      access: 'Manage access on GitHub',
+      disconnect: 'Disconnect GitHub',
+      disconnectText: 'Removes the sign-in from this browser and pauses syncing. Your settings stay, so you can sign in again later.',
+      logout: 'Log out',
+      logoutText: 'Removes the sign-in, your settings and the sync history from this browser. Your repository is not touched.',
+      disconnectAsk: 'Disconnect GitHub?',
+      logoutAsk: 'Log out of SolveCommit?',
+      revokeNote: 'To also withdraw the permission on GitHub, use Manage access on GitHub afterwards.',
+
+      repo: 'Repository',
+      repoText: 'Solutions, details and the website all live here.',
+      change: 'Change repository',
+      switchAsk: (to) => `Save to ${to} from now on?`,
+      switchText: (from, to) =>
+        `Your history and the website are added to ${to}. Everything in ${from} stays there, and nothing is deleted. A deployed website keeps showing ${from} until you deploy the new one.`,
+      switchButton: 'Change repository',
+      allowPrivate: 'Allow private repositories',
+      moreAccess: 'Choose repositories on GitHub',
+
+      platforms: 'Platforms',
+      sync: 'Syncing',
+      auto: 'Save new solutions automatically',
+      autoHint: 'After each accepted submission, every 30 minutes and when the browser starts. Off: only when you press Sync now.',
+      zone: 'Time zone',
+      zoneHint: 'Dates the commits, so a late-night solve lands on the right day on GitHub.',
+      manual: 'Sync now',
+      retry: (n) => `Retry ${n} failed`,
+      importOlder: (n) => `Import ${problems(n)} from before`,
+      importHint: 'Solved before you installed SolveCommit, and not in your repository.',
+      nothingFailed: 'Everything found on your platforms is in your repository.',
+
+      profile: 'Profile',
+      profileText: 'Shown at the top of your portfolio website. Filled in from GitHub, and every field is optional.',
+      public: (repo) => `Saved as solvecommit.json in ${repo}. If that repository or your website is public, everyone can see it.`,
+      name: 'Name',
+      bio: 'About you, in one line',
+      avatar: 'Picture address',
+      avatarHint: 'Leave it empty to use your GitHub picture.',
+      links: 'Links',
+      linksHint: 'Your username, or the address of your profile.',
+      fields: {
+        leetcode: 'LeetCode',
+        codeforces: 'Codeforces',
+        codechef: 'CodeChef',
+        github: 'GitHub',
+        linkedin: 'LinkedIn',
+        x: 'X',
+        website: 'Website',
+      },
+      edit: 'Edit profile',
+      reading: 'Reading…',
+      saveProfile: 'Save profile',
+      nameAccess: 'Firefox needs your OK to save your name and links to GitHub. Press Save profile again and allow it.',
+      profileSaved: 'Saved. Your website shows it after its next build, usually within a minute or two.',
+      profileSame: 'Nothing to change: your repository has this already.',
+
+      site: 'Portfolio website',
+      siteText: 'It lives in the site folder of your repository and is yours to change.',
+      check: 'Check for a newer version',
+      adding: 'Adding…',
+      updated: 'The website is up to date.',
+      added: (repo) => `The website is in ${repo}.`,
+      askTitle: 'You changed some of these files',
+      ask: (n) =>
+        `${n} ${n === 1 ? 'file' : 'files'} you changed would be replaced by the new version. Git keeps your versions. Your own extra files stay.`,
+      replace: 'Replace them',
+      keep: 'Keep my version',
+      url: 'Address of your deployed website',
+      urlHint: 'SolveCommit links to it. It needs nothing else from it.',
+      urlSave: 'Save address',
+      urlSaved: 'Saved.',
+      urlRemoved: 'Removed.',
+      guide: 'How to deploy it',
+    },
+
+    deploy: {
+      title: 'Deploy your portfolio',
+      why: 'Your website is a folder of files in your repository. A host builds it and gives it an address that you can share. Vercel does that for free, and builds it again each time a solution is saved.',
+      optional: 'This is optional. SolveCommit keeps saving your solutions without it.',
+      progress: (done, total) => `${done} of ${total} done`,
+      open: 'Open Vercel',
+      steps: {
+        import: [
+          'Import your repository',
+          'Sign in to Vercel with GitHub, then import this repository. Not listed? Press Adjust GitHub App Permissions and give Vercel access to it.',
+        ],
+        root: ['Set the Root Directory', 'Press Edit next to Root Directory and choose this folder:'],
+        build: [
+          'Leave the build settings as they are',
+          'Vercel reads them from the folder: framework Vite, build command npm run build, output directory dist. No environment variables. Under Root Directory, keep "Include files outside the root directory" on, because the website reads your solutions from there.',
+        ],
+        deploy: ['Press Deploy', 'The first build takes about a minute. If it fails, check the Root Directory first.'],
+        address: [
+          'Save its address here',
+          'Copy the address under Domains on the project page, not the longer one of a single deployment.',
+        ],
+      },
+      mark: (step) => `Done: ${step}`,
+      live: (host) => `Saved. Your portfolio is at ${host}.`,
+      back: 'Back to the dashboard',
+      notYet: 'The website is added to your repository at the end of the import. Deploy it after that.',
+    },
+
+    help: {
+      title: 'Help',
       version: (v) => `Version ${v}`,
-      q1: 'When does it sync?',
-      a1: 'Shortly after each submission, every 30 minutes, and when the browser starts. It compares your history with the repo, so a missed solve is always picked up later.',
-      q2: 'A solve is missing',
-      a2: 'Open the popup: it says what is being waited for. Usually you are signed out of the platform. Solves from a contest that is still running are held until it ends.',
-      q3: 'Where is my data?',
-      a3: 'Your token and settings stay in this browser. Solutions, and your profile if you save one, go only to your GitHub repo. There is no SolveCommit server and no tracking.',
-      q4: 'What does it change in my repo?',
-      a4: 'Only the folders leetcode/, codeforces/ and codechef/. An empty repo also gets a README. The site folder is only written when you add the site, and solvecommit.json when you save your profile.',
+      questions: [
+        [
+          'When does it sync?',
+          'Shortly after each submission, every 30 minutes, and when the browser starts. It compares your history with the repository, so a missed solve is always picked up later.',
+        ],
+        [
+          'A solution is missing',
+          'The dashboard says what is being waited for. Usually you are signed out of the platform. Solves from a contest that is still running are held until it ends.',
+        ],
+        [
+          'What can be imported?',
+          'LeetCode: every accepted submission. Codeforces: every accepted submission outside groups and private gyms, with your API key. CodeChef: every accepted submission its site shows you while you are signed in. Runtime, memory and difficulty are saved where the platform has them, and left empty where it does not.',
+        ],
+        [
+          'Where is my data?',
+          'Your sign-in and settings stay in this browser. Solutions, your profile and your website go only to your GitHub repository. There is no tracking.',
+        ],
+        [
+          'What does it change in my repository?',
+          'The folders leetcode, codeforces and codechef, the site folder when there is none, and solvecommit.json. Your other files are never touched, and changes you make to the website are kept.',
+        ],
+      ],
       changes: "What's new",
-      website: 'Website',
+      website: 'SolveCommit website',
       faq: 'More questions',
       privacy: 'Privacy policy',
       problem: 'Report a problem',
@@ -350,17 +513,25 @@ export function fillText(root = document) {
   for (const el of root.querySelectorAll('[data-t]')) el.textContent = text(el.dataset.t);
 }
 
-/** DEPLOY.md, saved next to the site. */
-export const deployGuide = (repo) => `# Put this site online
+/** DEPLOY.md, saved next to the website. */
+export const deployGuide = (repo) => `# Put this website online
 
-This is the portfolio site. It shows the solutions in the \`leetcode\`, \`codeforces\` and \`codechef\` folders of this repo.
+This is your portfolio website. It shows the solutions in the \`leetcode\`, \`codeforces\` and \`codechef\` folders of this repository, and it is a complete project of its own: it needs nothing from SolveCommit to run.
 
-1. Open https://vercel.com/new, sign in with GitHub and import \`${repo}\`.
-2. Set **Root Directory** to \`site\`. Vercel finds the other settings, and no environment variables are needed.
-3. Keep **Include files outside the root directory in the Build Step** on, as it is by default. The site reads your solutions from there.
-4. Press **Deploy**. Then enter the address on the setup page of SolveCommit, and the popup links to it.
+## With Vercel (free)
 
-Every solution that is saved updates the site.
+1. Open https://vercel.com/new and sign in with GitHub.
+2. Import \`${repo}\`. If it isn't listed, press **Adjust GitHub App Permissions** and give Vercel access to it.
+3. Set **Root Directory** to \`site\`. Vercel reads the other settings from \`site/vercel.json\`: framework Vite, build command \`npm run build\`, output directory \`dist\`. No environment variables are needed.
+4. Keep **Include files outside the root directory in the Build Step** on, as it is by default. The website reads your solutions from there.
+5. Press **Deploy** and wait for the build, usually about a minute.
+6. Copy the address from the **Domains** line of the project, for example \`https://solutions-you.vercel.app\`, and save it in SolveCommit under Settings, Portfolio website.
 
-By default a day starts at 00:00 UTC, as on LeetCode. For your own time zone, add the environment variable \`SITE_TIME_ZONE\` in Vercel, for example \`Asia/Kolkata\`.
+From then on every solution that SolveCommit saves makes Vercel build the website again.
+
+## Anywhere else
+
+Build it with \`npm ci && npm run build\` inside \`site/\`, with the whole repository checked out, and serve \`site/dist\`. For a website under a path, such as GitHub Pages, set \`BASE_PATH=/repository-name/\` for the build.
+
+[README.md](README.md) says what you can change.
 `;

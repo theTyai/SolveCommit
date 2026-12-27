@@ -22,7 +22,7 @@ export const emptyState = () => ({
   failures: {},
   /** A problem that stops everything, such as a missing sign-in: { kind, message, tries, nextAt, step, at }. */
   error: null,
-  /** The latest pushes, for the popup: { id, number, title, difficulty, folder, at }. */
+  /** The latest pushes, for the popup and the dashboard: { id, number, title, difficulty, folder, at }. */
   recent: [],
   running: false,
   /** What the running sync is doing, shown in the popup, and kept with an error. */

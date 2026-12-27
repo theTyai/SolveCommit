@@ -3,6 +3,9 @@ import { folderFor, LEETHUB_SLACK, repoKey } from './format';
 import { SyncError } from './state';
 import { strings } from './strings';
 
+/** When something in `state.recent` was solved. Before 2.0 only the time of the push was kept, and before 1.2 nothing. */
+export const solvedAt = (r) => r.solvedAt ?? r.at ?? 0;
+
 /** A solve this recent is pushed as soon as it is read, in a commit of its own. Older ones share a commit, a few at a time. */
 const RECENT = 24 * 60 * 60;
 const OLD_BATCH = 5;
@@ -130,6 +133,7 @@ async function scan(d, src) {
  * One full pass. Returns when to run again (unix seconds), or 0 to wait for the normal schedule.
  * `d` is everything it works with: { leet, hub, config, state, holds, save, saveConfig, now, sleep }.
  * `d.stopped`, if given, says whether to give up, because the settings this run started with no longer hold.
+ * `d.pushed`, if given, hears about the solves of every commit.
  * `d.nudges`, if given, are submission ids whose verdict was just seen in the browser. Only for a `src` with `submission(id)`.
  * `d.src` reads another site in place of LeetCode (see codeforces.js); `d.state` and `d.config` are then that site's.
  */
@@ -230,9 +234,12 @@ export async function runSync(d) {
             difficulty: s.question.difficulty,
             folder: folderFor(s.question),
             at: d.now(),
+            solvedAt: s.ts,
           });
         }
-        state.recent.length = Math.min(state.recent.length, 5);
+        state.recent.sort((a, b) => solvedAt(b) - solvedAt(a));
+        state.recent.length = Math.min(state.recent.length, 20);
+        if (pushed.length) await d.pushed?.(pushed);
       }
       await d.save();
     }
