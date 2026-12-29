@@ -14,6 +14,11 @@ export const strings = {
     slowDown: (name) => `${name} asked us to slow down. Will continue on its own.`,
     unexpected: (message) => `Unexpected error: ${message}`,
     unknown: 'Something went wrong. Will try again.',
+    changed: (name) =>
+      `${name} seems to have changed its site, so your solves there have to wait for an update of SolveCommit. Nothing is lost.`,
+    refused: (name) => `${name} refused to answer. Open it in this browser and check that you can see your submissions. Will try again.`,
+    noDetails: (problem) => `No details for ${problem} yet. They come with the next history read`,
+    noCode: (name) => `${name} didn't show the code of this submission`,
   },
 
   github: {
@@ -31,6 +36,7 @@ export const strings = {
     slow: 'GitHub took too long to answer. Will try again with a smaller push.',
     commitFailed: (status) => `GitHub didn't accept the commit (error ${status}). Will try again.`,
     refused: (message) => `GitHub refused the push: ${message}`,
+    summaryCommit: 'Update the solved summary',
   },
 
   leetcode: {
@@ -45,10 +51,12 @@ export const strings = {
     badKey: 'Codeforces does not accept the API key and secret. Check them in settings, or make a new key.',
     noUser: (handle) => `There is no Codeforces account called "${handle}". Fix the handle in settings.`,
     said: (comment) => `Codeforces said: ${comment}`,
-    incomplete: 'Add your Codeforces handle, API key and secret in settings.',
-    noDetails: (problem) => `No details for ${problem} yet. They come with the next history read`,
-    noCode: "Codeforces didn't send the code of this submission",
+    incomplete: 'Add your Codeforces handle in settings.',
+    noCode: "Codeforces didn't show the code of this submission",
     checking: 'Checking your Codeforces API key',
+    checkingHandle: 'Checking your Codeforces handle',
+    blocked:
+      'Codeforces checks for a person before it shows your code. Open one of your submissions there, signed in, and sync again. If it keeps asking, add an API key in settings: that always works.',
   },
 
   codechef: {
@@ -60,6 +68,14 @@ export const strings = {
     otherUser: (user, handle) =>
       `You are signed in to CodeChef as "${user}", but your settings say "${handle}". Sign in as "${handle}", or change the username in settings.`,
     noCode: (why, handle) => `CodeChef didn't return the code${why ? ` (${why})` : ''}. Check that you're signed in as ${handle}`,
+  },
+
+  gfg: {
+    incomplete: 'Add your GeeksforGeeks username in settings.',
+    signIn: (handle) => `Sign in to GeeksforGeeks in this browser as "${handle}". Nothing is lost: missed solves are picked up after that.`,
+    otherUser: (user, handle) =>
+      `You are signed in to GeeksforGeeks as "${user}", but your settings say "${handle}". Sign in as "${handle}", or change the username in settings.`,
+    noSubmission: (handle) => `GeeksforGeeks showed no accepted submission. Check that you're signed in as ${handle}`,
   },
 
   sync: {
@@ -109,6 +125,12 @@ export const strings = {
   popup: {
     viewSite: 'Portfolio',
     platforms: 'Platforms',
+    on: (name) => `Save from ${name}`,
+    off: 'Off',
+    lastOne: 'At least one platform stays on.',
+    ago: (when) => `Checked ${when}`,
+    problem: 'Report a problem',
+    idea: 'Suggest a feature',
     onGitHub: (saved, total) => `${saved} of ${total}`,
     onGitHubLabel: (name, saved, total) => `${name}: ${saved} of ${total} solved problems are on GitHub`,
     unknownCount: '–',
@@ -175,6 +197,8 @@ export const strings = {
       leetcode: "That doesn't look like a LeetCode username.",
       codeforces: "That doesn't look like a Codeforces handle.",
       codechef: "That doesn't look like a CodeChef username.",
+      cses: 'Write the address of your CSES profile, for example cses.fi/user/12345.',
+      geeksforgeeks: "That doesn't look like a GeeksforGeeks username.",
       github: "That doesn't look like a GitHub username.",
       linkedin: 'Write the address of your LinkedIn profile, for example linkedin.com/in/your-name.',
       x: "That doesn't look like an X username.",
@@ -198,13 +222,13 @@ export const strings = {
     cancel: 'Cancel',
     copy: 'Copy',
     copied: 'Copied',
-    steps: ['Welcome', 'GitHub', 'Repository', 'Import', 'Done'],
+    steps: ['Welcome', 'GitHub', 'Setup', 'Import', 'Done'],
     stepOf: (n, total, name) => `Step ${n} of ${total}: ${name}`,
     nav: { dashboard: 'Dashboard', settings: 'Settings', help: 'Help' },
 
     welcome: {
       title: 'Your coding journey, automatically documented.',
-      text: 'SolveCommit saves every accepted LeetCode, Codeforces and CodeChef solution to a GitHub repository of your own, and turns it into a portfolio website.',
+      text: 'SolveCommit saves every accepted solution from LeetCode, Codeforces, CodeChef, CSES and GeeksforGeeks to a GitHub repository of your own, and turns it into a portfolio website.',
       button: 'Continue with GitHub',
       next: 'You sign in on github.com. SolveCommit never sees your password.',
       scope: 'GitHub asks you to allow access to your public repositories. SolveCommit writes only to the one you pick next.',
@@ -223,6 +247,16 @@ export const strings = {
       open: 'Copy code and open GitHub',
       again: 'Open GitHub again',
       waiting: 'Waiting for your approval on GitHub…',
+    },
+
+    setup: {
+      title: 'Where should your solutions go?',
+      text: 'Pick a repository and the platforms you use. Everything you solved so far is imported, then every new solution is saved by itself.',
+      repo: 'Repository',
+      platforms: 'Platforms',
+      pickRepo: 'Pick a repository first, or make a new one.',
+      opened: 'GitHub opened in a new tab. Choose the repositories SolveCommit may use and come back here.',
+      nameAccess: 'Your name was not allowed, so your website will show your GitHub username.',
     },
 
     repo: {
@@ -269,24 +303,35 @@ export const strings = {
       leetcode: 'LeetCode',
       leetcodeHint: 'Uses your sign-in on leetcode.com in this browser.',
       codeforces: 'Codeforces',
-      codeforcesHint: 'Needs an API key of your own.',
+      codeforcesHint: 'Try it with just your handle, or add an API key for the reliable way.',
       cfHandle: 'Codeforces handle',
-      cfWhy: 'Codeforces shows your code only to your own API key. The secret stays on this computer: it signs the requests.',
+      cfMore: 'Add an API key (recommended)',
+      cfWhy:
+        'With a key, your code comes from the official Codeforces API. Without one it is read from the website, where Codeforces often stops to check for a person. The secret stays on this computer: it signs the requests.',
       cfMake: 'Make a key on Codeforces',
       cfKey: 'API key',
       cfSecret: 'API secret',
       codechef: 'CodeChef',
       codechefHint: 'Uses your sign-in on codechef.com in this browser.',
       ccHandle: 'CodeChef username',
+      cses: 'CSES',
+      csesHint: 'Uses your sign-in on cses.fi in this browser.',
+      geeksforgeeks: 'GeeksforGeeks',
+      geeksforgeeksHint: 'Uses your sign-in on geeksforgeeks.org in this browser.',
+      ggHandle: 'GeeksforGeeks username',
+      experimental: 'Experimental',
+      experimentalText: 'GeeksforGeeks has no official way to read submissions, so a change on its site can pause this until an update.',
+      removeKey: 'Remove the saved key',
       saved: 'Saved. Paste a new one only to replace it.',
       start: 'Start the import',
       save: 'Save platforms',
       isSaved: 'Saved.',
       none: 'Switch on at least one platform.',
       cfHandleBad: 'Write your Codeforces handle, as in your profile address.',
-      cfKeyMissing: 'Paste the key of your Codeforces API key.',
-      cfSecretMissing: 'Paste the secret of your Codeforces API key.',
+      cfKeyMissing: 'Paste the key too, or leave both fields empty.',
+      cfSecretMissing: 'Paste the secret too, or leave both fields empty.',
       ccHandleBad: 'Write your CodeChef username, as in your profile address.',
+      ggHandleBad: 'Write your GeeksforGeeks username, as in your profile address.',
       needAccess: (hosts) => `SolveCommit needs access to ${hosts} to read your solves. Press the button again and choose Allow.`,
       checking: (name) => `Checking ${name}…`,
       leethub: 'If LeetHub is still installed, turn it off. Otherwise both will save every solution.',
@@ -389,6 +434,11 @@ export const strings = {
       autoHint: 'After each accepted submission, every 30 minutes and when the browser starts. Off: only when you press Sync now.',
       zone: 'Time zone',
       zoneHint: 'Dates the commits, so a late-night solve lands on the right day on GitHub.',
+      readme: 'Show a summary in the README',
+      readmeHint:
+        'A small table of solved problems per platform in the README of your repository. Only the part between its two marks changes, your own text stays.',
+      readmeAdded: 'The README has the summary.',
+      readmeGone: 'The summary was taken out of the README.',
       manual: 'Sync now',
       retry: (n) => `Retry ${n} failed`,
       importOlder: (n) => `Import ${problems(n)} from before`,
@@ -408,6 +458,8 @@ export const strings = {
         leetcode: 'LeetCode',
         codeforces: 'Codeforces',
         codechef: 'CodeChef',
+        cses: 'CSES',
+        geeksforgeeks: 'GeeksforGeeks',
         github: 'GitHub',
         linkedin: 'LinkedIn',
         x: 'X',
@@ -481,7 +533,11 @@ export const strings = {
         ],
         [
           'What can be imported?',
-          'LeetCode: every accepted submission. Codeforces: every accepted submission outside groups and private gyms, with your API key. CodeChef: every accepted submission its site shows you while you are signed in. Runtime, memory and difficulty are saved where the platform has them, and left empty where it does not.',
+          'LeetCode: every accepted submission. Codeforces: every accepted submission outside groups and private gyms. CodeChef: every accepted submission its site shows you while you are signed in. CSES and GeeksforGeeks: every problem marked as solved, while you are signed in. Runtime, memory and difficulty are saved where the platform has them, and left empty where it does not.',
+        ],
+        [
+          'Codeforces asks to see a person',
+          'Codeforces often checks that a person is there before it shows the code of a submission. Open one of your submissions in this browser and pass the check, then sync again. An API key, under Settings, Platforms, avoids it altogether.',
         ],
         [
           'Where is my data?',
@@ -489,7 +545,7 @@ export const strings = {
         ],
         [
           'What does it change in my repository?',
-          'The folders leetcode, codeforces and codechef, the site folder when there is none, and solvecommit.json. Your other files are never touched, and changes you make to the website are kept.',
+          'One folder per platform, the site folder when there is none, solvecommit.json, and, if you want it, a summary in the README between two marks. Your other files and your own text are never touched, and changes you make to the website are kept.',
         ],
       ],
       changes: "What's new",
@@ -516,7 +572,7 @@ export function fillText(root = document) {
 /** DEPLOY.md, saved next to the website. */
 export const deployGuide = (repo) => `# Put this website online
 
-This is your portfolio website. It shows the solutions in the \`leetcode\`, \`codeforces\` and \`codechef\` folders of this repository, and it is a complete project of its own: it needs nothing from SolveCommit to run.
+This is your portfolio website. It shows the solutions in the platform folders of this repository, such as \`leetcode\` and \`codeforces\`, and it is a complete project of its own: it needs nothing from SolveCommit to run.
 
 ## With Vercel (free)
 

@@ -42,7 +42,11 @@ const EXTENSIONS = {
 export const SITES = {
   codeforces: { name: 'Codeforces' },
   codechef: { name: 'CodeChef' },
+  cses: { name: 'CSES' },
+  geeksforgeeks: { name: 'GeeksforGeeks' },
 };
+/** Every platform's name, by the name of its folder. */
+export const PLATFORM_NAMES = { leetcode: 'LeetCode', ...Object.fromEntries(Object.entries(SITES).map(([k, s]) => [k, s.name])) };
 const isOther = (q) => Boolean(q.platform && SITES[q.platform]);
 
 /** "Sum of Round Numbers" -> "sum-of-round-numbers". */
@@ -90,9 +94,10 @@ export function oldFolderOf(path, q, folder) {
 
 export const solutionName = (lang) => `solution.${extensionFor(lang)}`;
 
-/** "leetcode/0746-min-cost-climbing-stairs/meta.json" (or codeforces/..., codechef/...) -> the folder, or null for any other file. */
+const META = new RegExp(`^(leetcode/\\d+-[^/]+|(?:${Object.keys(SITES).join('|')})/[^/]+-[^/]+)/meta\\.json$`);
+/** "leetcode/0746-min-cost-climbing-stairs/meta.json" (or codeforces/..., codechef/... and so on) -> the folder, or null for any other file. */
 export function metaFolder(path) {
-  const m = /^(leetcode\/\d+-[^/]+|(?:codeforces|codechef)\/[^/]+-[^/]+)\/meta\.json$/.exec(path);
+  const m = META.exec(path);
   return m ? m[1] : null;
 }
 
@@ -145,6 +150,51 @@ export function bulkMessage(solves) {
   return `Add ${n} ${n === 1 ? 'problem' : 'problems'} from ${from}\n\n${solves.map((s) => commitMessage(s).split('\n')[0]).join('\n')}`;
 }
 
+const START = '<!-- solvecommit:start -->';
+const END = '<!-- solvecommit:end -->';
+
+/** How many problems each platform's folder holds, from the paths in the repo: { leetcode: 12, … }. */
+export function countSolved(paths) {
+  const out = {};
+  for (const path of paths) {
+    const platform = metaFolder(path)?.split('/')[0];
+    if (platform) out[platform] = (out[platform] ?? 0) + 1;
+  }
+  return out;
+}
+
+/** The part of the repo's README that SolveCommit keeps up to date. */
+export function summary(counts, siteUrl = '') {
+  const rows = Object.entries(PLATFORM_NAMES).filter(([k]) => counts[k]);
+  const total = rows.reduce((n, [k]) => n + counts[k], 0);
+  return [
+    START,
+    '## Solved problems',
+    '',
+    '| Platform | Solved |',
+    '| :-- | --: |',
+    ...rows.map(([k, name]) => `| [${name}](${k}) | ${counts[k]} |`),
+    `| **Total** | **${total}** |`,
+    ...(siteUrl ? ['', `[See them on my portfolio](${siteUrl})`] : []),
+    END,
+  ].join('\n');
+}
+
+/**
+ * A README with the summary in it, or without it when `block` is ''. Only what is between the two marks changes: the rest
+ * is the person's own. With half a pair of marks nothing is changed, because it isn't clear what is whose.
+ */
+export function withSummary(text, block) {
+  const from = text.indexOf(START);
+  const to = text.indexOf(END);
+  if (from < 0 && to < 0) return block ? `${text.replace(/\s*$/, '')}${text.trim() ? '\n\n' : ''}${block}\n` : text;
+  if (from < 0 || to < from) return text;
+  const after = text.slice(to + END.length);
+  return block
+    ? text.slice(0, from) + block + after
+    : `${text.slice(0, from).replace(/\s*$/, '')}\n${after.replace(/^\s*/, '\n').trimEnd()}`.trimEnd() + '\n';
+}
+
 export const firstReadme = (name) => `# ${name}\n\nMy accepted solutions, saved by SolveCommit.\n`;
 
 const round = (n) => (n === null ? null : Math.round(n * 100) / 100);
@@ -174,6 +224,7 @@ export function buildMeta(old, s) {
       title: q.title,
       url: q.url,
       rating: q.rating ?? null,
+      ...(q.level && { difficulty: q.level }),
       topics: q.topics,
       file: solutionName(s.lang),
       latest: {
@@ -221,7 +272,7 @@ export function buildMeta(old, s) {
 export function readme(q) {
   const topics = q.topics.map((t) => t.name).join(', ');
   if (isOther(q)) {
-    const about = [q.rating ? `Rating ${q.rating}` : '', topics].filter(Boolean).join(' · ');
+    const about = [q.rating ? `Rating ${q.rating}` : (q.level ?? ''), topics].filter(Boolean).join(' · ');
     return `# ${q.problem}. ${q.title}\n\n${about ? `${about}\n\n` : ''}[Open on ${SITES[q.platform].name}](${q.url})\n`;
   }
   return `# ${q.id}. ${q.title}\n\n${q.difficulty}${topics ? ` · ${topics}` : ''}\n\n[Open on LeetCode](https://leetcode.com/problems/${q.slug}/)\n`;

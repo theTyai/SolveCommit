@@ -92,7 +92,7 @@ async function scan(d, src) {
   const cur = (state.scan ??= { offset: 0, maxId: 0, minPending: null });
   let judging = false;
   for (;;) {
-    const page = await src.history(cur.offset);
+    const page = await (src.wholeList ? src.history(cur.offset, state.accepted) : src.history(cur.offset));
     for (const s of page.items) {
       // Some sites send the problem's details along with the history.
       if (s.question && (!state.questions[s.slug] || state.questions[s.slug].partial || !s.question.partial))
@@ -110,8 +110,9 @@ async function scan(d, src) {
     cur.offset = page.nextOffset ?? cur.offset + page.items.length;
     await step(d, strings.sync.readingHistorySoFar(src.name ?? 'LeetCode', cur.seen));
     const caughtUp = state.fullScanDone && page.items.some((s) => s.id <= state.scannedTo);
-    if (!page.hasNext || !page.items.length || caughtUp) break;
-    await d.sleep(PAUSE);
+    // Some sites say at once what is solved. There the list itself says when it is done.
+    if (!page.hasNext || (!src.wholeList && (!page.items.length || caughtUp))) break;
+    if (!src.paced) await d.sleep(PAUSE);
   }
   // Never mark a submission as read while it is still being judged.
   state.scannedTo = Math.max(state.scannedTo, cur.minPending === null ? cur.maxId : Math.min(cur.maxId, cur.minPending - 1));
@@ -121,8 +122,12 @@ async function scan(d, src) {
   for (const id of d.nudges ?? []) {
     if (seen.has(id) || state.accepted[id]) continue;
     const s = await src.submission(id);
-    if (!s) continue;
-    state.accepted[id] = { ts: s.ts, slug: s.slug, title: s.title, contest: s.contest };
+    if (s?.pending) {
+      judging = true;
+      d.waiting?.push(id);
+    }
+    if (!s?.accepted) continue;
+    state.accepted[id] = { ts: s.ts, slug: s.slug, title: s.title, ...(s.contest && { contest: s.contest }) };
     state.questions[s.slug] ??= s.question;
   }
   await d.save();
@@ -135,6 +140,7 @@ async function scan(d, src) {
  * `d.stopped`, if given, says whether to give up, because the settings this run started with no longer hold.
  * `d.pushed`, if given, hears about the solves of every commit.
  * `d.nudges`, if given, are submission ids whose verdict was just seen in the browser. Only for a `src` with `submission(id)`.
+ * Those still being judged are added to `d.waiting`, to be passed again next time.
  * `d.src` reads another site in place of LeetCode (see codeforces.js); `d.state` and `d.config` are then that site's.
  */
 export async function runSync(d) {
@@ -157,7 +163,7 @@ export async function runSync(d) {
     }
 
     await step(d, strings.sync.readingRepo(config.repo));
-    const index = await d.hub.index(state.metaCache);
+    const index = await d.hub.index(state.metaCache, src.site);
     state.repo = index.repo;
     state.metaCache = index.cache;
     await step(d, strings.sync.readingHistory(name));
@@ -198,7 +204,7 @@ export async function runSync(d) {
           state.fetched[id] = solve;
           state.heartbeat = d.now();
           await d.save();
-          await d.sleep(PAUSE);
+          if (!src.paced) await d.sleep(PAUSE);
         } catch (e) {
           if (e instanceof SyncError) throw e;
           fail(d, id, e.message);

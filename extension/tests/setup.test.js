@@ -241,7 +241,11 @@ describe('the repo', () => {
     expect(made).toMatchObject({ fullName: 'theTyai/my-solutions-', private: true });
     const there = new GitHub(w.fetch, now, made.fullName, w.token, 'oauth');
     await openRepo(there);
-    expect(await lookInside(there)).toEqual({ solutions: { leetcode: 0, codeforces: 0, codechef: 0 }, total: 0, site: false });
+    expect(await lookInside(there)).toEqual({
+      solutions: { leetcode: 0, codeforces: 0, codechef: 0, cses: 0, geeksforgeeks: 0 },
+      total: 0,
+      site: false,
+    });
   });
 
   it('explains a name that is missing or taken, and a sign-in that may not make repos', async () => {

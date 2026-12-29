@@ -11,11 +11,27 @@ const HANDLES = {
   leetcode: [/^[\w-]{1,40}$/, /^leetcode\.com\/(?:u\/)?([^/?#]+)/i],
   codeforces: [/^[\w.-]{1,40}$/, /^codeforces\.com\/profile\/([^/?#]+)/i],
   codechef: [/^\w{1,40}$/, /^codechef\.com\/users\/([^/?#]+)/i],
+  // CSES profiles have a number, not a name, in their address.
+  cses: [/^\d{1,9}$/, /^cses\.fi\/user\/(\d+)/i],
+  geeksforgeeks: [/^[\w.-]{1,60}$/, /^geeksforgeeks\.org\/(?:user|profile)\/([^/?#]+)/i],
   github: [/^[a-z\d][a-z\d-]{0,38}$/i, /^github\.com\/([^/?#]+)/i],
   x: [/^\w{1,15}$/, /^(?:x|twitter)\.com\/([^/?#]+)/i],
 };
 /** In the order they are written and shown. */
-export const PROFILE_FIELDS = ['name', 'bio', 'avatar', 'leetcode', 'codeforces', 'codechef', 'github', 'linkedin', 'x', 'website'];
+export const PROFILE_FIELDS = [
+  'name',
+  'bio',
+  'avatar',
+  'leetcode',
+  'codeforces',
+  'codechef',
+  'cses',
+  'geeksforgeeks',
+  'github',
+  'linkedin',
+  'x',
+  'website',
+];
 
 const bad = (field) => Object.assign(new SyncError('input', t.bad[field]), { name: field });
 

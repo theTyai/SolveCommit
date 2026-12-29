@@ -2,11 +2,15 @@ import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CodeChef, parseRows, parseTime, placeOf, readProject } from '../lib/codechef';
 import { Codeforces, languageKey, signedQuery } from '../lib/codeforces';
+import { Cses, parseList, parseResults, parseTime as csesTime, userOf } from '../lib/cses';
+import { countSolved, summary, withSummary } from '../lib/format';
+import { GeeksforGeeks } from '../lib/gfg';
 import { GitHub } from '../lib/github';
 import { LeetCode } from '../lib/leetcode';
 import { emptyState } from '../lib/state';
 import { runSync, sortOut } from '../lib/sync';
 import { CodeChefStandIn } from './chef';
+import { CsesStandIn, GfgStandIn } from './newer';
 import { World } from './world';
 
 const T0 = Date.UTC(2026, 11, 14, 20, 40) / 1000;
@@ -18,8 +22,21 @@ class CodeforcesStandIn {
   subs = [];
   phases = { 1352: 'FINISHED', 2000: 'FINISHED' };
   calls = [];
+  /** What a submission's page answers with, instead of the code. */
+  wall = null;
   handle(url) {
     const u = new URL(url);
+    const page = /^\/contest\/(\d+)\/submission\/(\d+)$/.exec(u.pathname);
+    if (page) {
+      this.calls.push('page');
+      const s = this.subs.find((x) => x.id === Number(page[2]) && x.contestId === Number(page[1]));
+      return (
+        this.wall ?? {
+          status: 200,
+          html: `<pre id="program-source-text" class="prettyprint lang-cpp">${s.source.replaceAll('<', '&lt;')}</pre>`,
+        }
+      );
+    }
     const method = u.pathname.replace('/api/', '');
     const params = Object.fromEntries(u.searchParams);
     this.calls.push(method);
@@ -67,12 +84,13 @@ class CodeforcesStandIn {
   }
 }
 
-let cf, cc;
+let cf, cc, cs, gg;
 const fetcher = async (input, init) => {
   const url = String(input);
   const host = new URL(url).host;
-  if (host === 'codeforces.com' || host === 'www.codechef.com') {
-    const r = (host === 'codeforces.com' ? cf : cc).handle(url);
+  const site = { 'codeforces.com': cf, 'www.codechef.com': cc, 'cses.fi': cs, 'practiceapi.geeksforgeeks.org': gg }[host];
+  if (site) {
+    const r = site.handle(url, init);
     const res = new Response(r.html ?? JSON.stringify(r.body), {
       status: r.status,
       headers: { 'content-type': r.html ? 'text/html' : 'application/json' },
@@ -86,6 +104,8 @@ beforeEach(() => {
   w = new World();
   cf = new CodeforcesStandIn();
   cc = new CodeChefStandIn((id) => T0 + id);
+  cs = new CsesStandIn();
+  gg = new GfgStandIn();
   clock = T0 + 3600;
 });
 
@@ -93,10 +113,15 @@ const siteState = () => ({ ...emptyState(), holds: {} });
 const run = (site, state, conf = {}) => {
   const now = () => clock;
   const sleep = async () => {};
-  const src =
-    site === 'codeforces'
-      ? new Codeforces(fetcher, now, { ...KEY, ...conf }, sleep)
-      : new CodeChef(fetcher, now, { handle: 'chef', ...conf }, sleep);
+  const [Reader, own] = {
+    codeforces: [Codeforces, KEY],
+    codechef: [CodeChef, { handle: 'chef' }],
+    cses: [Cses, {}],
+    geeksforgeeks: [GeeksforGeeks, { handle: 'grinder' }],
+  }[site];
+  const src = new Reader(fetcher, now, { ...own, ...conf }, sleep);
+  const hub = new GitHub(fetcher, now, 'theTyai/GrindStuck', w.token);
+  hub.summary = conf.summary ?? null;
   const config = {
     repo: 'theTyai/GrindStuck',
     token: w.token,
@@ -107,7 +132,8 @@ const run = (site, state, conf = {}) => {
   return runSync({
     src,
     nudges: conf.nudges,
-    hub: new GitHub(fetcher, now, config.repo, config.token),
+    waiting: conf.waiting,
+    hub,
     config,
     state,
     holds: state.holds,
@@ -571,5 +597,216 @@ describe('CodeChef', () => {
         0,
       ),
     ).toEqual([{ id: 42, ts: 0, contest: 'PRACTICE', code: 'AB_1', result: 'accepted' }]);
+  });
+});
+
+describe('Codeforces without an API key', () => {
+  const bare = { key: '', secret: '' };
+
+  it('reads the code from the submission page', async () => {
+    const state = siteState();
+    cf.add(1, 1352, 'A', 'Sum of Round Numbers', { source: '#include <vector>\r\nint main() {}\r\n' });
+    cf.add(2, 1352, 'A', 'Sum of Round Numbers', { verdict: 'WRONG_ANSWER' });
+    await run('codeforces', state, bare);
+    expect(state.error).toBeNull();
+    expect(w.files()['codeforces/1352A-sum-of-round-numbers/solution.cpp']).toBe('#include <vector>\nint main() {}\n');
+    expect(cf.calls.filter((c) => c === 'page').length).toBe(1);
+    const before = cf.calls.length;
+    await run('codeforces', state, bare);
+    expect(cf.calls.slice(before)).not.toContain('page');
+  });
+
+  it('a check for a person, a missing sign-in and a "slow down" each say so, and nothing is lost', async () => {
+    cf.add(1, 1352, 'A', 'Sum of Round Numbers');
+    const state = siteState();
+    cf.wall = { status: 403, html: 'Just a moment...' };
+    await run('codeforces', state, bare);
+    expect(state.error).toMatchObject({ kind: 'signin', message: expect.stringMatching(/Open one of your submissions/) });
+    cf.wall = { status: 200, html: '<form id="enterForm">', url: 'https://codeforces.com/enter?back=%2F' };
+    await run('codeforces', state, bare);
+    expect(state.error).toMatchObject({ kind: 'signin', message: expect.stringMatching(/Sign in to Codeforces/) });
+    cf.wall = { status: 200, html: 'front page', url: 'https://codeforces.com/' };
+    await run('codeforces', state, bare);
+    expect(state.error.kind).toBe('rate');
+    cf.wall = null;
+    await run('codeforces', state, bare);
+    expect(counts(state)).toMatchObject({ github: 1, waiting: 0 });
+  });
+
+  it('a handle that does not exist is explained', async () => {
+    const state = siteState();
+    await run('codeforces', state, { ...bare, handle: 'ghost' });
+    expect(state.error?.message).toMatch(/no Codeforces account called "ghost"/);
+  });
+});
+
+describe('CSES', () => {
+  it('reads its pages: who is signed in, the list, and times in Finland', () => {
+    const { html } = cs.handle('https://cses.fi/problemset/list/');
+    expect(userOf(html)).toBe('grinder');
+    expect(userOf('<a class="account" href="/login">Login</a>')).toBe('');
+    expect(userOf('<h1>Something else</h1>')).toBeNull();
+    expect(parseList(html).map((t) => [t.id, t.title, t.section, t.solved])[2]).toEqual([
+      '1192',
+      'Counting Rooms',
+      'Graph Algorithms',
+      false,
+    ]);
+    expect(csesTime('2026-12-15 02:10:38')).toBe(Date.UTC(2026, 11, 15, 0, 10, 38) / 1000);
+    expect(csesTime('2026-07-15 02:10:38')).toBe(Date.UTC(2026, 6, 14, 23, 10, 38) / 1000);
+    expect(csesTime('2026-07-15 02:10:38 +0300')).toBe(Date.UTC(2026, 6, 14, 23, 10, 38) / 1000);
+    expect(parseResults('<a href="/problemset/result/5/">x<span class="task-score icon zero"></span></a>')).toEqual([]);
+  });
+
+  it('saves every solved problem with its latest accepted code, then only looks at new ones', async () => {
+    const state = siteState();
+    cs.add(10, '1068', T0 - 9 * 86400);
+    cs.add(11, '1068', T0 - 8 * 86400, { code: 'if (a < b && c > d) {}' });
+    cs.add(12, '1068', T0 - 7 * 86400, { result: 'WRONG ANSWER' });
+    cs.add(13, '1192', T0 - 5 * 86400, { language: 'Python3 (PyPy3)' });
+    cs.add(14, '1083', T0 - 4 * 86400, { result: 'WRONG ANSWER' });
+    await run('cses', state);
+    expect(state.error).toBeNull();
+    const files = w.files();
+    expect(files['cses/1068-weird-algorithm/solution.cpp']).toBe('if (a < b && c > d) {}\n');
+    expect(files['cses/1192-counting-rooms/solution.py']).toContain('// cses 13');
+    expect(paths('cses/1083')).toEqual([]);
+    expect(JSON.parse(files['cses/1068-weird-algorithm/meta.json'])).toMatchObject({
+      platform: 'cses',
+      problem: '1068',
+      url: 'https://cses.fi/problemset/task/1068',
+      topics: [{ name: 'Introductory Problems' }],
+      latest: { id: 11, langName: 'C++17', runtime: '0.12 s', runtimeMs: 120 },
+      solves: [{ id: 10 }, { id: 11 }],
+    });
+    cs.log = [];
+    await run('cses', state);
+    expect(cs.log).toEqual(['/problemset/list/']);
+    cs.add(9, '1193', T0 - 20 * 86400); // solved long ago on another computer, with a lower number
+    await run('cses', state);
+    expect(counts(state)).toMatchObject({ leetcode: 3, github: 3 });
+  });
+
+  it('finds an accepted submission that the problem page no longer lists', async () => {
+    const state = siteState();
+    cs.add(1, '1068', T0);
+    for (let id = 2; id < 8; id++) cs.add(id, '1068', T0 + id, { result: 'WRONG ANSWER' });
+    await run('cses', state);
+    expect(w.saved()['weird-algorithm']).toBe(1);
+  });
+
+  it('a problem solved again is saved from its page, once judged, and never someone else’s', async () => {
+    const state = siteState();
+    cs.add(1, '1068', T0);
+    await run('cses', state);
+    cs.add(2, '1068', T0 + 60, { status: 'TESTING 3/10', result: '--' });
+    cs.add(3, '1083', T0 + 70, { sender: 'student' });
+    cs.subs.find((s) => s.id === 3).task = '1068';
+    const waiting = [];
+    const next = await run('cses', state, { nudges: [2, 3], waiting });
+    expect([waiting, next]).toEqual([[2], clock + 30]);
+    expect(w.saved()['weird-algorithm']).toBe(1);
+    Object.assign(
+      cs.subs.find((s) => s.id === 2),
+      { status: 'READY', result: 'ACCEPTED' },
+    );
+    await run('cses', state, { nudges: [2] });
+    expect(w.saved()['weird-algorithm']).toBe(2);
+  });
+
+  it('signed out, as someone else, or with a changed site: it says so', async () => {
+    cs.add(1, '1068', T0);
+    let state = siteState();
+    cs.user = '';
+    await run('cses', state);
+    expect(state.error).toMatchObject({ kind: 'signin', message: expect.stringMatching(/Sign in to CSES/) });
+    cs.user = 'grinder';
+    await run('cses', state, { username: 'other' });
+    expect(state.error.kind).toBe('wrong-account');
+    cs.broken = true;
+    state = siteState();
+    await run('cses', state);
+    expect(state.error.message).toMatch(/changed its site/);
+  });
+});
+
+describe('GeeksforGeeks', () => {
+  it('saves what the solved list names, with difficulty, topics and the time in India', async () => {
+    const state = siteState();
+    gg.add('701889', 'missing-number-in-array1416', 'Missing in Array', 'Easy', T0 - 86400 * 3);
+    gg.add('700050', 'old-one', 'Old One', 'School', 0);
+    await run('geeksforgeeks', state);
+    expect(state.error).toBeNull();
+    const files = w.files();
+    expect(files['geeksforgeeks/701889-missing-in-array/solution.cpp']).toBe('class Solution {} // gfg 701889\n');
+    expect(JSON.parse(files['geeksforgeeks/701889-missing-in-array/meta.json'])).toMatchObject({
+      platform: 'geeksforgeeks',
+      difficulty: 'Medium',
+      url: 'https://www.geeksforgeeks.org/problems/missing-number-in-array1416/1',
+      topics: [{ name: 'Arrays' }, { name: 'Searching' }],
+      latest: { solvedAt: new Date((T0 - 86400 * 3) * 1000).toISOString().replace('.000Z', 'Z'), langName: 'C++' },
+    });
+    expect(files['geeksforgeeks/701889-missing-in-array/README.md']).toContain('Medium · Arrays, Searching');
+    // Without a time in the list, the submission's own time is used.
+    expect(JSON.parse(files['geeksforgeeks/700050-old-one/meta.json']).latest.solvedAt).toMatch(/^2026-12-/);
+    const before = w.history().length;
+    await run('geeksforgeeks', state);
+    await run('geeksforgeeks', siteState());
+    expect(w.history().length).toBe(before);
+  });
+
+  it('signed out, as someone else, or with a changed site: it says so and saves nothing', async () => {
+    gg.add('701889', 'missing', 'Missing', 'Easy', T0);
+    let state = siteState();
+    gg.signedIn = false;
+    await run('geeksforgeeks', state);
+    expect(state.error).toMatchObject({ kind: 'signin', message: expect.stringMatching(/Sign in to GeeksforGeeks/) });
+    gg.signedIn = true;
+    gg.problems[0].owner = 'someone';
+    await run('geeksforgeeks', state);
+    expect(state.error.message).toMatch(/signed in to GeeksforGeeks as "someone"/);
+    gg.broken = true;
+    state = siteState();
+    await run('geeksforgeeks', state);
+    expect(state.error.message).toMatch(/changed its site/);
+    expect(paths('geeksforgeeks/')).toEqual([]);
+  });
+});
+
+describe('the summary in the README', () => {
+  const block = summary({ leetcode: 2, cses: 1 }, 'https://me.dev/');
+
+  it('counts folders, and keeps everything the person wrote', () => {
+    expect(
+      countSolved(['leetcode/0001-two-sum/meta.json', 'leetcode/0001-two-sum/solution.py', 'cses/1068-x/meta.json', 'a/meta.json']),
+    ).toEqual({
+      leetcode: 1,
+      cses: 1,
+    });
+    expect(block).toContain('| **Total** | **3** |');
+    expect(block).toContain('[See them on my portfolio](https://me.dev/)');
+    const mine = '# Me\n\nHello.\n';
+    const once = withSummary(mine, block);
+    expect(once.startsWith('# Me\n\nHello.\n\n<!-- solvecommit:start -->')).toBe(true);
+    expect(withSummary(once, block)).toBe(once);
+    expect(withSummary(once, '')).toBe(mine);
+    const around = `Above\n\n${block}\n\nBelow\n`;
+    expect(withSummary(around, summary({ cses: 9 }))).toMatch(/^Above\n\n<!--[\s\S]*\*\*9\*\*[\s\S]*-->\n\nBelow\n$/);
+    expect(withSummary(around, '')).toBe('Above\n\nBelow\n');
+    expect(withSummary('a <!-- solvecommit:start --> b', block)).toBe('a <!-- solvecommit:start --> b');
+  });
+
+  it('goes up in the same commit as the solve, and only when asked for', async () => {
+    cs.add(1, '1068', T0);
+    await run('cses', siteState());
+    expect(w.files()['README.md']).toBe('# GrindStuck\n');
+    cs.add(2, '1192', T0 + 5);
+    const before = w.history().length;
+    await run('cses', siteState(), { summary: { siteUrl: '' } });
+    expect(w.history().length).toBe(before + 1);
+    expect(w.files()['README.md']).toMatch(/^# GrindStuck\n\n<!--[\s\S]*\| \[CSES\]\(cses\) \| 2 \|/);
+    const hub = new GitHub(fetcher, () => clock, 'theTyai/GrindStuck', w.token);
+    await hub.setSummary(false);
+    expect(w.files()['README.md']).toBe('# GrindStuck\n');
   });
 });

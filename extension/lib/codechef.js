@@ -114,8 +114,11 @@ const memoryBytes = (text) => {
 };
 
 export class CodeChef {
+  site = 'codechef';
   name = 'CodeChef';
   signinKind = 'signin';
+  /** It keeps its own pace, so the sync needn't wait between requests. */
+  paced = true;
   /** Raised when the history is read better than before: everyone's is then read once more, to find what was missed. */
   historyVersion = 2;
   last = 0;

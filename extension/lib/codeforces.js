@@ -1,14 +1,18 @@
 /**
- * Every call to Codeforces lives in this file. It uses the official API (https://codeforces.com/apiHelp)
- * with the user's own API key, because only a signed request for your own account returns source code.
+ * Every call to Codeforces lives in this file. The history comes from the official API (https://codeforces.com/apiHelp).
+ * The code comes with it when the user added an API key of their own, because only a signed request for your own account
+ * returns it. Without a key it is read from the submission's page, with the browser's Codeforces sign-in.
  */
 import { slugify } from './format';
+import { Paced, unescapeHtml } from './paced';
 import { SyncError } from './state';
 import { strings } from './strings';
 
 const API = 'https://codeforces.com/api/';
 /** The API allows one request every two seconds. */
 const GAP = 2100;
+/** Pages are meant for people, so they are opened at a slower pace. */
+const PAGE_GAP = 4000;
 const PAGE = 100;
 /** Gym contests have ids from 100000 up. Their problems are often private, so they are left out. */
 const GYM_FROM = 100000;
@@ -94,22 +98,26 @@ export function questionOf(p) {
 }
 
 export class Codeforces {
+  site = 'codeforces';
   name = 'Codeforces';
   signinKind = 'setup';
-  checkStep = strings.codeforces.checking;
+  paced = true;
   last = 0;
   /** Code of accepted submissions seen this run, by submission id. */
   sources = new Map();
 
-  /** `conf` is { handle, key, secret }. */
+  /** `conf` is { handle, key, secret }. The last two are optional, and only count together. */
   constructor(fetcher, now, conf, sleep) {
+    this.signed = Boolean(conf.key && conf.secret);
+    this.checkStep = this.signed ? strings.codeforces.checking : strings.codeforces.checkingHandle;
+    this.web = new Paced({ name: this.name, gap: PAGE_GAP, fetcher, now, sleep });
     this.fetcher = fetcher;
     this.now = now;
     this.conf = conf;
     this.sleep = sleep;
   }
 
-  async call(method, params, signed = true, retried = false) {
+  async call(method, params, signed = this.signed, retried = false) {
     const wait = this.last + GAP - Date.now();
     if (wait > 0) await this.sleep(wait);
     this.last = Date.now();
@@ -152,17 +160,32 @@ export class Codeforces {
     throw new SyncError('other', strings.codeforces.said(comment || `error ${res.status}`));
   }
 
-  /** Confirms the key works and belongs to the handle, by asking for the code of the latest submission. */
+  /** Confirms the handle exists and, with a key, that the key works and belongs to it: only then the code may be asked for. */
   async me() {
-    if (!this.conf.handle || !this.conf.key || !this.conf.secret) {
-      throw new SyncError('setup', strings.codeforces.incomplete);
-    }
-    await this.call('user.status', { handle: this.conf.handle, from: 1, count: 1, includeSources: 'true' });
+    if (!this.conf.handle) throw new SyncError('setup', strings.codeforces.incomplete);
+    await this.page(0, 1);
     return this.conf.handle;
   }
 
   async page(offset, limit = PAGE) {
-    return this.call('user.status', { handle: this.conf.handle, from: offset + 1, count: limit, includeSources: 'true' });
+    const sources = this.signed ? { includeSources: 'true' } : {};
+    return this.call('user.status', { handle: this.conf.handle, from: offset + 1, count: limit, ...sources });
+  }
+
+  /** The code from a submission's own page. Codeforces decides who gets to see it, and its answer is taken as it is. */
+  async codeFromPage(s) {
+    const res = await this.web.ask(`https://codeforces.com/contest/${s.problem.contestId}/submission/${s.id}`);
+    const html = await res.text();
+    const code = /<pre\b[^>]*\bid="program-source-text"[^>]*>([\s\S]*?)<\/pre>/.exec(html)?.[1];
+    if (code !== undefined) return unescapeHtml(code).replace(/\r\n/g, '\n');
+    // A check that a person is there. That is for the person to do, in a tab of their own.
+    if (res.status === 403 || /just a moment|checking your browser|challenge-platform/i.test(html))
+      throw new SyncError('signin', strings.codeforces.blocked);
+    const { pathname } = new URL(res.url || 'https://codeforces.com/');
+    if (pathname.startsWith('/enter') || /href="\/enter\b/.test(html)) throw new SyncError('signin', strings.sync.signIn(this.name));
+    // Sent to another page: that is how Codeforces says that it was asked too often.
+    if (!pathname.includes('/submission/')) throw new SyncError('rate', strings.errors.slowDown(this.name), this.now() + 300);
+    throw new Error(strings.codeforces.noCode);
   }
 
   async history(offset, limit = PAGE) {
@@ -189,14 +212,14 @@ export class Codeforces {
   }
 
   remember(s) {
-    const code = sourceOf(s);
-    if (code !== null) this.sources.set(s.id, { code, s });
+    const code = this.signed ? sourceOf(s) : null;
+    if (code !== null || !this.signed) this.sources.set(s.id, { code, s });
   }
 
   /** Problems come with the history, so this is only reached if those records were lost. */
   async question(key, known) {
     if (known) return { ...known, partial: false };
-    throw new Error(strings.codeforces.noDetails(key.replace('codeforces:', '')));
+    throw new Error(strings.errors.noDetails(key.replace('codeforces:', '')));
   }
 
   async solve(id, question, history = []) {
@@ -209,7 +232,8 @@ export class Codeforces {
       if (list.length < PAGE || list.at(-1).id < id) break;
     }
     if (!found) throw new Error(strings.codeforces.noCode);
-    const { code, s } = found;
+    const { s } = found;
+    const code = found.code ?? (await this.codeFromPage(s));
     const ms = typeof s.timeConsumedMillis === 'number' ? s.timeConsumedMillis : null;
     const bytes = typeof s.memoryConsumedBytes === 'number' ? s.memoryConsumedBytes : null;
     return {

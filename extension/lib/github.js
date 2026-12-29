@@ -2,6 +2,7 @@ import {
   buildMeta,
   bulkMessage,
   commitMessage,
+  countSolved,
   entryFromMeta,
   firstReadme,
   folderFor,
@@ -12,6 +13,8 @@ import {
   readme,
   repoKey,
   solutionName,
+  summary,
+  withSummary,
 } from './format';
 import { log } from './log';
 import { SyncError } from './state';
@@ -20,6 +23,8 @@ import { strings } from './strings';
 const t = strings.github;
 
 const API = 'https://api.github.com';
+/** Files read at the same time. */
+const AT_ONCE = 6;
 
 export class HttpError extends Error {
   constructor(status, message) {
@@ -37,6 +42,8 @@ const branchMoved = (e) => e instanceof HttpError && (e.status === 422 || e.stat
 export class GitHub {
   branch = '';
   author = null;
+  /** { siteUrl } to keep the summary in the repo's README up to date with every push, or null. */
+  summary = null;
 
   /** `auth` is how the person signed in: 'oauth', 'app' or 'token' (see auth.js). It only changes how errors are explained. */
   constructor(fetcher, now, repo, token, auth = 'token') {
@@ -163,24 +170,27 @@ export class GitHub {
   }
 
   /**
-   * What the repo holds, by problem slug. The repo itself is the record, so it can't drift.
+   * What the repo holds of one platform, by problem slug. The repo itself is the record, so it can't drift.
    * Only meta.json files that changed since last time are downloaded.
    */
-  async index(cache) {
+  async index(cache, site = 'leetcode') {
     await this.connect();
     const { tree } = await this.head();
     const repo = {};
     const next = {};
-    for (const f of await this.tree(tree)) {
+    const metas = (await this.tree(tree)).filter((f) => f.path.startsWith(`${site}/`) && metaFolder(f.path));
+    const unread = metas.filter((f) => !cache[f.sha]);
+    const fresh = {};
+    await Promise.all(
+      Array.from({ length: AT_ONCE }, async () => {
+        for (let f; (f = unread.pop());) fresh[f.sha] = entryFromMeta(await this.blob(f.sha));
+      }),
+    );
+    for (const f of metas) {
       const folder = metaFolder(f.path);
-      if (!folder) continue;
-      let entry = cache[f.sha];
-      if (!entry) {
-        const read = entryFromMeta(await this.blob(f.sha));
-        // A meta.json that can't be read counts as missing, so the problem is pushed again and the file fixed.
-        if (!read) continue;
-        entry = read;
-      }
+      const entry = cache[f.sha] ?? fresh[f.sha];
+      // A meta.json that can't be read counts as missing, so the problem is pushed again and the file fixed.
+      if (!entry) continue;
       next[f.sha] = entry;
       const have = repo[entry.slug];
       if (!have || entry.ts > have.ts) repo[entry.slug] = { folder, id: entry.id, ts: entry.ts };
@@ -248,6 +258,7 @@ export class GitHub {
       }
 
       if (!changes.length) return result;
+      if (this.summary) changes.push(...(await this.readmeChange(files, true)));
       const latest = changed.reduce((a, b) => (b.ts > a.ts ? b : a));
       const message = changed.length > 1 ? bulkMessage(changed) : commitMessage(latest);
       const { commit } = await this.commit(head.tree, head.commit, changes, message, isoIn(latest.ts, timeZone));
@@ -265,6 +276,24 @@ export class GitHub {
       const { commit } = await this.commit(head.tree, head.commit, changes, message, new Date(this.now() * 1000).toISOString());
       if (await this.moveTo(commit, attempt)) return;
     }
+  }
+
+  /** The change that brings the README's summary up to date, or takes it out. None when it already says so. */
+  async readmeChange(files, on) {
+    const path = [...files.keys()].find((p) => /^readme\.md$/i.test(p)) ?? 'README.md';
+    const old = files.get(path) ? await this.blob(files.get(path)) : '';
+    if (!old && !on) return [];
+    const text = withSummary(
+      old || firstReadme(this.repo.split('/')[1]),
+      on ? summary(countSolved(files.keys()), this.summary?.siteUrl) : '',
+    );
+    return text === old ? [] : [{ path, mode: '100644', type: 'blob', content: text }];
+  }
+
+  /** Puts the summary into the README, or takes it out, in a commit of its own. */
+  async setSummary(on, siteUrl = '') {
+    this.summary = { siteUrl };
+    await this.update((files) => this.readmeChange(files, on), t.summaryCommit);
   }
 
   /** Moves the branch to a new commit. False when someone else pushed in the meantime: start again on top of theirs. */

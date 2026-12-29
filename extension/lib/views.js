@@ -1,12 +1,20 @@
 /** What the popup and the dashboard say. Worked out here, without a page, so it can be tested. */
 import { releaseTime } from './contest';
-import { SITES } from './format';
+import { PLATFORM_NAMES } from './format';
 import { STALE_AFTER } from './state';
 import { strings } from './strings';
 import { solvedAt, sortOut } from './sync';
 
 const t = strings.status;
-export const siteName = (site) => (site === 'leetcode' ? 'LeetCode' : SITES[site].name);
+export const siteName = (site) => PLATFORM_NAMES[site];
+/** Where the browser signs in to each platform. */
+export const LOGIN = {
+  leetcode: 'https://leetcode.com/accounts/login/',
+  codeforces: 'https://codeforces.com/enter',
+  codechef: 'https://www.codechef.com/login',
+  cses: 'https://cses.fi/login',
+  geeksforgeeks: 'https://www.geeksforgeeks.org/problems/missing-number-in-array1416/1',
+};
 const ownHolds = (_ts, key, holds) => holds[key] ?? 0;
 
 export const ago = (seconds) => {
@@ -20,8 +28,7 @@ export const ago = (seconds) => {
 function fixFor(site, kind) {
   if (kind === 'github-auth') return { label: t.reconnect, href: '/options.html#connect' };
   if (kind === 'repo' || kind === 'empty') return { label: t.checkRepo, href: '/options.html#settings/repo' };
-  if (kind === 'leetcode-signin') return { label: t.openSite('LeetCode'), href: 'https://leetcode.com/accounts/login/' };
-  if (kind === 'signin') return { label: t.openSite('CodeChef'), href: 'https://www.codechef.com/login' };
+  if (kind === 'leetcode-signin' || kind === 'signin') return { label: t.openSite(siteName(site)), href: LOGIN[site] };
   if (kind === 'setup' || kind === 'wrong-account') return { label: t.openSettings, href: '/options.html#settings/platforms' };
   return null;
 }

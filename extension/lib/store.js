@@ -1,4 +1,5 @@
 import { browser } from 'wxt/browser';
+import { SITES } from './format';
 import { migrateConfig } from './migrate';
 import { emptyState } from './state';
 
@@ -18,14 +19,17 @@ async function read(key) {
  *   onboarded,                                                 whether the first import was seen through
  *   leetcode: { enabled },
  *   codeforces: { enabled, handle, key, secret, importSince, username },
- *   codechef: { enabled, handle, importSince, username },
+ *                                                              key and secret are optional
+ *   codechef, geeksforgeeks: { enabled, handle, importSince, username },
+ *   cses: { enabled, importSince, username },
  *   profile: { name },                                         set once a profile was saved to the repo, see profile.js
  *   site: { state, mine, error },                              the portfolio website in the repo:
  *       pending   to be added at the end of the next sync      check     to be compared with this version
  *       current | outdated | custom                            see portfolio.js
  *       off       the person has a repo from version 1 without it
  *   siteUrl,                                                   the address of the person's site; '' without one
- *   prefs: { auto },                                           auto false: only sync when asked to
+ *   prefs: { auto, readme },                                   auto false: only sync when asked to
+ *                                                              readme true: keep a summary in the repo's README
  * }
  * Only solves at or after importSince (unix seconds, 0 for all) are pushed. Older shapes are migrated on reading.
  */
@@ -42,7 +46,7 @@ export const loadState = async () => ({ ...emptyState(), ...(await read('state')
 export const saveState = (state) => area().set({ state });
 
 /** The other sites each keep their own record, so one site's trouble never touches another's. */
-export const OTHER_SITES = ['codeforces', 'codechef'];
+export const OTHER_SITES = Object.keys(SITES);
 export const loadSiteState = async (site) => ({ ...emptyState(), holds: {}, ...(await read(`state:${site}`)) });
 export const saveSiteState = (site, state) => area().set({ [`state:${site}`]: state });
 export const leetcodeOn = (config) => config?.leetcode?.enabled !== false;
@@ -50,9 +54,13 @@ export const siteOn = (config, site) => Boolean(config?.[site]?.enabled);
 export const loadHolds = async () => (await read('holds')) ?? {};
 export const saveHolds = (holds) => area().set({ holds });
 
-/** CodeChef submissions whose verdict was just seen in the browser, by id. Kept until a sync has dealt with them. */
-export const loadNudges = async () => (await read('nudges')) ?? [];
-export const saveNudges = (ids) => area().set({ nudges: ids.slice(-50) });
+/** Submissions whose verdict was just seen in the browser, by id: { codechef: [1, 2] }. Kept until a sync has dealt with them. */
+export async function loadNudges() {
+  const saved = await read('nudges');
+  // Before 2.1 this was CodeChef's list.
+  return Array.isArray(saved) ? { codechef: saved } : (saved ?? {});
+}
+export const saveNudges = async (site, ids) => area().set({ nudges: { ...(await loadNudges()), [site]: ids.slice(-50) } });
 
 /** Whether syncing can run: connected, with a repo, and platforms chosen. */
 export const isReady = (config) => Boolean(config?.token && config.repo && config.setupDone);

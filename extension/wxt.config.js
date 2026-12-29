@@ -11,7 +11,8 @@ export default defineConfig({
   manifest: ({ browser }) => ({
     name: 'SolveCommit',
     short_name: 'SolveCommit',
-    description: 'Saves your accepted LeetCode, Codeforces and CodeChef solutions to your own GitHub repo, with a portfolio website.',
+    description:
+      'Saves your accepted LeetCode, Codeforces, CodeChef, CSES and GfG solutions to your own GitHub repo, with a portfolio website.',
     // storage: settings and the sync queue. alarms: retry and the 30-minute check.
     // webRequest: notice a LeetCode submission finishing, to sync right away (read-only, nothing is changed or blocked).
     // declarativeNetRequestWithHostAccess: label the extension's own LeetCode requests as coming from leetcode.com.
@@ -19,8 +20,15 @@ export default defineConfig({
     permissions: ['storage', 'alarms', 'webRequest', 'declarativeNetRequestWithHostAccess', ...(usesApp() ? ['identity'] : [])],
     host_permissions: ['https://leetcode.com/*', 'https://api.github.com/*'],
     // Asked for only at the moment they are needed, so an update never switches the extension off to ask.
-    // github.com: the GitHub sign-in. The other two: once the person switches that platform on.
-    optional_host_permissions: ['https://github.com/*', 'https://codeforces.com/*', 'https://www.codechef.com/*'],
+    // github.com: the GitHub sign-in. The others: once the person switches that platform on.
+    // geeksforgeeks.org needs its subdomains: the problems are on www, the submissions on two others.
+    optional_host_permissions: [
+      'https://github.com/*',
+      'https://codeforces.com/*',
+      'https://www.codechef.com/*',
+      'https://cses.fi/*',
+      'https://*.geeksforgeeks.org/*',
+    ],
     homepage_url: WEBSITE,
     action: { default_title: 'SolveCommit' },
     ...(browser !== 'firefox' && { minimum_chrome_version: '116' }),

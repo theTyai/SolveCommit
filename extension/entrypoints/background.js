@@ -2,7 +2,9 @@ import { browser } from 'wxt/browser';
 import { freshConfig } from '../lib/auth';
 import { CodeChef } from '../lib/codechef';
 import { Codeforces } from '../lib/codeforces';
+import { Cses } from '../lib/cses';
 import { CONTEST_PAGE_HOLD, contestSlugFromUrl } from '../lib/contest';
+import { GeeksforGeeks } from '../lib/gfg';
 import { GitHub } from '../lib/github';
 import { LeetCode } from '../lib/leetcode';
 import { log } from '../lib/log';
@@ -20,6 +22,7 @@ const web = (...args) => fetch(...args);
 
 /** CodeChef's page asks for a verdict every 1 to 5 seconds. Silence for longer than that means it has the answer. */
 const VERDICT_QUIET = 7000;
+const READERS = { codeforces: Codeforces, codechef: CodeChef, cses: Cses, geeksforgeeks: GeeksforGeeks };
 
 export default defineBackground(() => {
   let current = null;
@@ -99,7 +102,8 @@ export default defineBackground(() => {
     const wakes = [];
     const sites = [...(store.leetcodeOn(config) ? [null] : []), ...store.OTHER_SITES.filter((s) => store.siteOn(config, s))];
     // The platform someone just solved something on goes first.
-    if ((await store.loadNudges()).length) sites.sort((a, b) => (b === 'codechef') - (a === 'codechef'));
+    const nudged = await store.loadNudges();
+    sites.sort((a, b) => Boolean(nudged[b]?.length) - Boolean(nudged[a]?.length));
     for (const site of sites) {
       // Settings may have been saved while the platform before this one was syncing.
       const latest = await store.loadConfig();
@@ -180,15 +184,16 @@ export default defineBackground(() => {
     if (!site) {
       await allowLeetCodeRequests();
       src = new LeetCode(ask, now);
-    } else if (site === 'codeforces') src = new Codeforces(ask, now, conf, sleep);
-    else src = new CodeChef(ask, now, conf, sleep);
+    } else src = new READERS[site](ask, now, conf, sleep);
     // A site's own import date and account, with the repo settings shared by all.
     const siteConfig = site
       ? { repo: config.repo, token: config.token, timeZone: config.timeZone, importSince: conf.importSince ?? 0, username: conf.username }
       : config;
-    const nudges = site === 'codechef' ? await store.loadNudges() : [];
+    const nudges = (site && (await store.loadNudges())[site]) ?? [];
+    const waiting = [];
     let lastStep = '';
     const hub = new GitHub(ask, now, config.repo, config.token, config.auth?.kind);
+    if (config.prefs?.readme) hub.summary = { siteUrl: config.siteUrl };
     const next = await runSync({
       src,
       hub,
@@ -196,6 +201,7 @@ export default defineBackground(() => {
       config: siteConfig,
       state,
       nudges,
+      waiting,
       holds: site ? state.holds : await store.loadHolds(),
       save: async () => {
         if (state.step !== lastStep) log(src.name ?? 'LeetCode', (lastStep = state.step));
@@ -215,7 +221,11 @@ export default defineBackground(() => {
       sleep,
     });
     if (nudges.length && !state.error && !mine.stopped) {
-      await store.saveNudges((await store.loadNudges()).filter((id) => !nudges.includes(id)));
+      const left = (await store.loadNudges())[site] ?? [];
+      await store.saveNudges(
+        site,
+        left.filter((id) => waiting.includes(id) || !nudges.includes(id)),
+      );
     }
     // The repo was renamed on GitHub: follow it.
     if (hub.repo !== config.repo && !mine.stopped) {
@@ -294,7 +304,13 @@ export default defineBackground(() => {
     { urls: ['https://leetcode.com/*/submit*', 'https://leetcode.com/submissions/detail/*'] },
   );
 
-  // A submission on Codeforces or CodeChef. Judging takes a while there, so look twice.
+  const nudge = async (site, id) => {
+    const ids = (await store.loadNudges())[site] ?? [];
+    if (!ids.includes(id)) await store.saveNudges(site, [...ids, id]);
+    await browser.alarms.create('hint', { delayInMinutes: 0.5 });
+  };
+
+  // A submission on one of the other platforms. Judging takes a while there, so look twice.
   // These only fire once the person has switched the site on and allowed access to it.
   browser.webRequest.onCompleted.addListener(
     (details) => {
@@ -302,7 +318,30 @@ export default defineBackground(() => {
       void browser.alarms.create('hint', { delayInMinutes: 0.5 });
       void browser.alarms.create('hint-late', { delayInMinutes: 2 });
     },
-    { urls: ['https://codeforces.com/*submit*', 'https://www.codechef.com/api/ide/submit*', 'https://www.codechef.com/*submit*'] },
+    {
+      urls: [
+        'https://codeforces.com/*submit*',
+        'https://www.codechef.com/api/ide/submit*',
+        'https://www.codechef.com/*submit*',
+        'https://cses.fi/course/send.php*',
+        'https://cses.fi/problemset/submit*',
+      ],
+    },
+  );
+
+  // On CSES the browser goes to the submission's page, whose address has its number. GeeksforGeeks' page asks for the
+  // verdict until it is there, as CodeChef's does.
+  browser.webRequest.onCompleted.addListener(
+    (details) => {
+      // Our own reading of these pages is no sign of a new solve.
+      if (details.tabId < 0) return;
+      const id = Number(/\/problemset\/result\/(\d+)/.exec(details.url)?.[1]);
+      if (id) void nudge('cses', id);
+      else void browser.alarms.create('hint', { delayInMinutes: 0.5 });
+      clearTimeout(verdict);
+      verdict = setTimeout(() => void autoStart(), VERDICT_QUIET);
+    },
+    { urls: ['https://cses.fi/problemset/result/*', 'https://*.geeksforgeeks.org/api/*/problems/submission/submit/result/*'] },
   );
 
   // After a submission, CodeChef's page asks for the verdict every few seconds until it is there. Once the asking stops,
@@ -311,11 +350,7 @@ export default defineBackground(() => {
     (details) => {
       const id = Number(new URL(details.url).searchParams.get('solution_id'));
       if (details.method !== 'GET' || !id) return;
-      void (async () => {
-        const ids = await store.loadNudges();
-        if (!ids.includes(id)) await store.saveNudges([...ids, id]);
-        await browser.alarms.create('hint', { delayInMinutes: 0.5 });
-      })();
+      void nudge('codechef', id);
       clearTimeout(verdict);
       verdict = setTimeout(() => void autoStart(), VERDICT_QUIET);
     },

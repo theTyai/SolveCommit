@@ -121,6 +121,7 @@ export function personFrom(config) {
       leetcode: config.leetcode?.enabled !== false ? config.username : undefined,
       codeforces: on('codeforces'),
       codechef: on('codechef'),
+      geeksforgeeks: on('geeksforgeeks'),
       github: login,
     }).filter(([, value]) => value),
   );
