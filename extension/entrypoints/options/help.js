@@ -19,7 +19,7 @@ export function help(part) {
   return {
     node: el(
       'section',
-      { className: 'narrow help' },
+      { className: 'narrow help card' },
       el('h1', { textContent: t.title }),
       t.questions.map(([q, a]) => el('details', {}, el('summary', { textContent: q }), el('p', { textContent: a }))),
       el(

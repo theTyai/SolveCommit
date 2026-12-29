@@ -7,6 +7,7 @@ import { cleanProfile, loadProfile, PROFILE_FIELDS, saveProfile } from '../../li
 import { SyncError } from '../../lib/state';
 import * as store from '../../lib/store';
 import { strings } from '../../lib/strings';
+import { themePicker } from '../../lib/theme';
 import { app, askForName, attempt, avatar, confirm, field, go, here, hub, mistake, plainInput, problem, refresh, save, web } from './app';
 import { addressForm } from './deploy';
 import { platformForm } from './platforms';
@@ -352,6 +353,7 @@ export function settings({ redraw }) {
     sync: [t.sync, syncing(ctx)],
     profile: [t.profile, profile()],
     site: [t.site, website()],
+    look: [t.look, [el('p', { className: 'hint', textContent: t.lookText }), themePicker()]],
   };
   return {
     node: el(
@@ -373,7 +375,7 @@ export function settings({ redraw }) {
         Object.entries(parts).map(([id, [title, inside]]) =>
           el(
             'section',
-            { id: `s-${id}`, 'aria-labelledby': `s-${id}-title` },
+            { id: `s-${id}`, className: 'card', 'aria-labelledby': `s-${id}-title` },
             el('h2', { id: `s-${id}-title`, textContent: title, tabIndex: -1 }),
             inside,
           ),

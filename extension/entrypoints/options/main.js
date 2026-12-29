@@ -2,6 +2,7 @@
 import { browser } from 'wxt/browser';
 import { $, el } from '../../lib/dom';
 import { fillText, strings } from '../../lib/strings';
+import { themeButton } from '../../lib/theme';
 import { app, avatar, refresh } from './app';
 import { dashboard } from './dashboard';
 import { deployScreen } from './deploy';
@@ -49,7 +50,11 @@ const make = {
   },
   back: () => welcome('back', draw),
   ended: () => welcome('ended', draw),
-  repo: () => repoPicker({ then: draw }),
+  repo: () => {
+    const picker = repoPicker({ then: draw });
+    picker.node.classList.add('card');
+    return picker;
+  },
   setup: () => setupScreen({ then: draw }),
   import: importScreen,
   done: doneScreen,
@@ -128,6 +133,7 @@ async function follow() {
 }
 
 fillText();
+$('tools').append(themeButton());
 addEventListener('hashchange', () => void draw());
 browser.storage.onChanged.addListener(() => void follow());
 // Times such as "3 min ago", and a sync that went quiet.

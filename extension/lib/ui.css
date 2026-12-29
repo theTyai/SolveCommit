@@ -1,62 +1,103 @@
 @import '@fontsource-variable/hanken-grotesk/wght.css';
 @import '@fontsource-variable/martian-mono/wght.css';
 
-/* The same black, greens and type as the portfolio site, so the extension and the site read as one product. */
+/* True greys in both themes. Colour is kept for the platforms, for solved days, and for what needs a look. */
 :root {
   color-scheme: dark;
-  --bg: #000;
-  --panel: #0a0a0a;
-  --raise: #161616;
-  --line: #262626;
-  --edge: #6b6b6b; /* control borders: 3:1 or more on --bg */
-  --ink: #f2f2f2;
-  --soft: #a8a8a8;
+  --bg: #121212;
+  --panel: #1c1c1c;
+  --raise: #292929;
+  --line: #313131;
+  --edge: #7c7c7c; /* control borders: 3:1 or more on --panel */
+  --ink: #f4f4f4;
+  --soft: #b2b2b2;
+  --press: #fff;
+  --on-ink: #141414;
+  --focus: #6ea8ff;
+  --ok: #57cc6b;
+  --wait: #f2b84b;
+  --bad: #ff8a80;
   --easy: #1cbaba;
   --medium: #ffb700;
   --hard: #f63737;
-  --bad: #ff7b72;
-  --h0: #1c1c1c;
-  --h2: #196c2e;
-  --h3: #2ea043;
-  --h4: #56d364;
+  --h0: #2b2b2b;
+  --h1: #0e4429;
+  --h2: #006d32;
+  --h3: #26a641;
+  --h4: #39d353;
+  --shade: 0 1px 2px rgb(0 0 0 / .4);
   --sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
   --mono: 'Martian Mono Variable', ui-monospace, monospace;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f3f3;
+  --panel: #fff;
+  --raise: #ececec;
+  --line: #e0e0e0;
+  --edge: #8a8a8a;
+  --ink: #191919;
+  --soft: #595959;
+  --press: #000;
+  --on-ink: #fff;
+  --focus: #1f6feb;
+  --ok: #18793a;
+  --wait: #8a5a00;
+  --bad: #bf2a20;
+  --easy: #129c9c;
+  --medium: #dd9a00;
+  --hard: #dc3030;
+  --h0: #e8e8e8;
+  --h1: #9be9a8;
+  --h2: #40c463;
+  --h3: #30a14e;
+  --h4: #216e39;
+  --shade: 0 1px 2px rgb(0 0 0 / .07);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
 a { color: var(--ink); text-underline-offset: 3px; text-decoration-color: var(--edge); }
 a:hover { text-decoration-color: currentColor; }
-.brand { display: inline-flex; align-items: center; gap: 8px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.brand { display: inline-flex; align-items: center; gap: 9px; color: var(--ink); font-size: 16px; font-weight: 700; letter-spacing: -.015em; text-decoration: none; }
 .brand img { display: block; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shade); }
 
 button, .button {
-  display: inline-block; font: 600 14px/1.2 var(--sans); padding: 10px 14px; border-radius: 8px; text-align: center; text-decoration: none;
-  border: 1px solid var(--edge); background: var(--bg); color: var(--ink); cursor: pointer;
+  display: inline-block; font: 600 14px/1.2 var(--sans); padding: 10px 14px; border-radius: 9px; text-align: center; text-decoration: none;
+  border: 1px solid var(--edge); background: transparent; color: var(--ink); cursor: pointer;
 }
 button:hover, .button:hover { background: var(--raise); }
-button.main, .button.main { background: var(--ink); border-color: var(--ink); color: #000; }
-button.main:hover, .button.main:hover { background: #fff; }
+button.main, .button.main { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+button.main:hover, .button.main:hover { background: var(--press); }
 button.link { padding: 0; border: 0; background: none; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--edge); }
 button:disabled { opacity: .55; cursor: default; }
-:focus-visible { outline: 2px solid var(--h4); outline-offset: 2px; border-radius: 4px; }
-button:focus-visible, .button:focus-visible { border-radius: 8px; }
+.icon { display: block; width: 18px; height: 18px; }
+.icon-button { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 9px; color: var(--soft); text-decoration: none; }
+.icon-button:hover { background: var(--raise); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+button:focus-visible, .button:focus-visible, .icon-button:focus-visible { border-radius: 9px; }
 
-/* Our own mark for each platform. */
-.mark { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: color-mix(in srgb, var(--tint) 22%, #000); color: var(--tint); font: 700 11.5px/1 var(--mono); letter-spacing: -.04em; }
-.leetcode { --tint: #ffb84d; } .codeforces { --tint: #6db3f2; } .codechef { --tint: #d9a27a; } .cses { --tint: #c9c4ff; } .geeksforgeeks { --tint: #63cf8a; }
+.mark { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--raise); }
+.mark svg { width: 66%; height: 66%; }
+
+/* How it is going, in one word. */
+.pill { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 99px; background: var(--raise); font-size: 13px; font-weight: 600; line-height: 1.3; }
+.pill::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--soft); }
+.pill.ok::before { background: var(--ok); } .pill.wait::before { background: var(--wait); } .pill.bad::before { background: var(--bad); }
+.pill.busy::before { background: var(--focus); animation: pulse 1s ease-in-out infinite alternate; }
+@keyframes pulse { to { opacity: .25; } }
 
 /* A checkbox that says on or off. */
-input.toggle { appearance: none; flex: none; position: relative; width: 38px; height: 22px; margin: 0; border: 1px solid var(--edge); border-radius: 11px; background: var(--h0); cursor: pointer; transition: background .15s, border-color .15s; }
-input.toggle::before { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--soft); transition: transform .15s, background .15s; }
-input.toggle:checked { background: var(--h2); border-color: var(--h3); }
-input.toggle:checked::before { transform: translateX(16px); background: #fff; }
+input.toggle { appearance: none; flex: none; position: relative; width: 38px; height: 22px; margin: 0; border: 1px solid var(--edge); border-radius: 11px; background: transparent; cursor: pointer; transition: background .15s, border-color .15s; }
+input.toggle::before { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--edge); transition: transform .15s, background .15s; }
+input.toggle:checked { background: var(--ink); border-color: var(--ink); }
+input.toggle:checked::before { transform: translateX(16px); background: var(--on-ink); }
 input.toggle:disabled { opacity: .5; cursor: default; }
 input.toggle:focus-visible { border-radius: 11px; }
 
-/* Progress as a row of heatmap cells. --part is the share that is done, 0 to 1. */
-.meter { height: 10px; background: var(--h0); -webkit-mask: var(--cells); mask: var(--cells); --cells: repeating-linear-gradient(90deg, #000 0 10px, transparent 10px 13px); }
-.meter i { display: block; height: 100%; width: calc(var(--part, 0) * 100%); background: var(--h3); transition: width .4s; }
-.meter.full i { background: var(--h4); }
+.meter { height: 6px; border-radius: 3px; background: var(--h0); overflow: hidden; }
+.meter i { display: block; height: 100%; width: calc(var(--part, 0) * 100%); border-radius: 3px; background: var(--ink); transition: width .4s; }
 .bad { color: var(--bad); }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; } }

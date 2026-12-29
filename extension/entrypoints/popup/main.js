@@ -1,12 +1,16 @@
 import { browser } from 'wxt/browser';
 import { $, clock, el, meter, now, outside, send } from '../../lib/dom';
+import { icon } from '../../lib/icons';
 import { mark } from '../../lib/marks';
-import { ORIGINS, SITE_NAMES } from '../../lib/platforms';
-import { isReady, leetcodeOn, loadConfig, loadNews, loadPlatforms, saveNews, siteOn, updateConfig } from '../../lib/store';
+import { HANDLE, ORIGINS, SITE_NAMES, USES_HANDLE } from '../../lib/platforms';
+import { isReady, loadConfig, loadNews, loadPlatforms, saveNews, updateConfig } from '../../lib/store';
 import { fillText, strings } from '../../lib/strings';
+import { themeButton } from '../../lib/theme';
 import { ago, latestPushes, overall, platformView } from '../../lib/views';
 
 const t = strings.popup;
+/** The platform whose username is being written, or null. */
+let editing = null;
 
 function drawWelcome(config) {
   const [title, body, button] = !config
@@ -17,52 +21,121 @@ function drawWelcome(config) {
   $('welcome-title').textContent = title;
   $('welcome-text').textContent = body;
   $('welcome-button').textContent = button;
+  $('picks').hidden = Boolean(config?.repo);
 }
 
-const isOn = (config, site) => (site === 'leetcode' ? leetcodeOn(config) : siteOn(config, site));
-
-/** Switches a platform on or off. One that was never set up, or has no access, is set up on the SolveCommit page. */
-async function switchPlatform(site, on) {
-  const config = await loadConfig();
-  const known = site === 'leetcode' || site === 'cses' || config[site]?.handle;
-  if (on && !(known && (await browser.permissions.contains({ origins: [ORIGINS[site]] })))) {
-    await browser.tabs.create({ url: browser.runtime.getURL('/options.html#settings/platforms') });
-    return window.close();
+/** Which platforms someone uses, before anything is set up. Setup starts with them switched on. */
+function drawPicks() {
+  const chosen = new Set(JSON.parse(localStorage.getItem('platforms') ?? '["leetcode"]'));
+  for (const [site, name] of Object.entries(SITE_NAMES)) {
+    const input = el('input', { type: 'checkbox', id: `pick-${site}`, checked: chosen.has(site) });
+    input.onchange = () => {
+      chosen[input.checked ? 'add' : 'delete'](site);
+      localStorage.setItem('platforms', JSON.stringify([...chosen]));
+    };
+    $('picks').append(el('label', { htmlFor: input.id }, input, mark(site), el('span', { textContent: t.short[site] ?? name })));
   }
-  await updateConfig((c) => ({ [site]: { importSince: 0, ...c[site], enabled: on } }));
-  // Its record stays, so what was solved meanwhile is all there is to read.
-  if (on) send({ type: 'configured', reset: [] });
 }
 
-/** The name of a platform and its switch. The last one that is on can't be switched off. */
-function head(site, on, last, ...between) {
-  const toggle = el('input', { type: 'checkbox', className: 'toggle', id: `switch-${site}`, checked: on, disabled: on && last });
-  toggle.setAttribute('aria-label', t.on(SITE_NAMES[site]));
-  if (on && last) toggle.title = t.lastOne;
-  toggle.onchange = () => void switchPlatform(site, toggle.checked);
-  return el('div', { className: 'line' }, mark(site), el('h2', { textContent: SITE_NAMES[site] }), ...between, toggle);
+/**
+ * Switches a platform on, with `handle` where it needs one. The background does the switching: the browser may close the
+ * popup to ask for access. Call it in a click.
+ */
+function switchOn(site, handle) {
+  const wanted = updateConfig((c) => ({ [site]: { ...c[site], wanted: handle ?? true } }));
+  const access = browser.permissions.request({ origins: [ORIGINS[site]] }).catch(() => false);
+  editing = null;
+  return Promise.all([access, wanted]).then(([yes]) => {
+    if (yes) return send({ type: 'wanted' });
+    return updateConfig((c) => ({ [site]: { ...c[site], wanted: undefined } }));
+  });
 }
 
-const offRow = (site) => el('li', { className: 'platform off' }, head(site, false, false));
+function toggled(config, site, on) {
+  if (!on) return void updateConfig((c) => ({ [site]: { importSince: 0, ...c[site], enabled: false } }));
+  if (USES_HANDLE.includes(site) && !config[site]?.handle) {
+    editing = site;
+    return void draw();
+  }
+  void switchOn(site).then(draw);
+}
 
-/** One platform: name, counts, meter, what is going on, and the button that helps. */
-function platformRow(v, last) {
-  const { github, leetcode, older } = v.counts;
-  const count = el('span', { className: 'count', textContent: v.known ? t.onGitHub(github, leetcode) : t.unknownCount });
-  if (v.known) count.setAttribute('aria-label', t.onGitHubLabel(v.name, github, leetcode));
-  const row = el(
-    'li',
-    { className: 'platform' },
-    head(v.site, true, last, count),
-    meter(github, leetcode),
-    el('p', { className: v.tone === 'bad' ? 'say bad' : 'say', textContent: v.text }),
-    v.detail ? el('p', { className: 'detail', textContent: v.detail }) : null,
-    v.notes.length ? el('ul', { className: 'notes' }, ...v.notes.map((n) => el('li', { textContent: n }))) : null,
+/** Writing a username, right where the platform is. */
+function handleForm(config, site) {
+  const input = el('input', { id: `handle-${site}`, value: config[site]?.handle ?? '', autocomplete: 'off', spellcheck: false });
+  const out = el('p', { className: 'bad', role: 'alert' });
+  const form = el(
+    'form',
+    { className: 'handle-form', noValidate: true },
+    el('label', { htmlFor: input.id, textContent: t.username(SITE_NAMES[site]) }),
+    el('div', {}, input, el('button', { className: 'main', textContent: t.save })),
+    out,
+    site === 'codeforces' && !config.codeforces?.key ? el('p', { className: 'soft', textContent: t.keyHint }) : null,
   );
-  if (v.fix) row.append(el('a', { className: 'button', href: v.fix.href, textContent: v.fix.label, ...outside }));
-  if (older && !v.running) {
-    row.append(el('button', { className: 'import', textContent: t.import(older), onclick: () => send({ type: 'import', site: v.site }) }));
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const handle = input.value.trim();
+    if (HANDLE.test(handle)) return void switchOn(site, handle).then(draw);
+    out.textContent = t.badUsername(SITE_NAMES[site]);
+    input.focus();
+  };
+  form.onkeydown = (event) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    editing = null;
+    void draw();
+  };
+  return form;
+}
+
+/** One platform: its name and username, how it is going, the counts, and its switch. The last one on can't be switched off. */
+function platformRow(config, site, v, last) {
+  const toggle = el('input', {
+    type: 'checkbox',
+    className: 'toggle',
+    id: `switch-${site}`,
+    checked: Boolean(v),
+    disabled: Boolean(v) && last,
+  });
+  toggle.setAttribute('aria-label', t.on(SITE_NAMES[site]));
+  if (toggle.disabled) toggle.title = t.lastOne;
+  toggle.onchange = () => toggled(config, site, toggle.checked);
+  const handle = v && config[site]?.handle;
+  const name = el(
+    'h3',
+    {},
+    SITE_NAMES[site],
+    handle
+      ? el('button', {
+          type: 'button',
+          className: 'handle',
+          textContent: handle,
+          title: t.change,
+          'aria-label': `${t.change}: ${handle}`,
+          onclick: () => {
+            editing = editing === site ? null : site;
+            void draw();
+          },
+        })
+      : null,
+  );
+  const more = el('div', { className: 'more' });
+  const row = el('li', { className: v ? 'platform' : 'platform off', 'data-site': site });
+  const say = el('p', { className: v?.tone === 'bad' ? 'say bad' : 'say', textContent: v ? v.text : t.off });
+  let count = null;
+  if (v) {
+    const { github, leetcode, older } = v.counts;
+    count = el('span', { className: 'count', textContent: v.known ? t.onGitHub(github, leetcode) : t.unknownCount });
+    if (v.known) count.setAttribute('aria-label', t.onGitHubLabel(v.name, github, leetcode));
+    if (v.known && github < leetcode) more.append(meter(github, leetcode));
+    if (v.detail) more.append(el('p', { className: 'detail', textContent: v.detail }));
+    if (v.notes.length) more.append(el('ul', { className: 'notes' }, ...v.notes.map((n) => el('li', { textContent: n }))));
+    if (v.fix) more.append(el('a', { className: 'button', href: v.fix.href, textContent: v.fix.label, ...outside }));
+    if (older && !v.running)
+      more.append(el('button', { className: 'import', textContent: t.import(older), onclick: () => send({ type: 'import', site }) }));
   }
+  if (editing === site) more.append(handleForm(config, site));
+  row.append(el('div', { className: 'line' }, mark(site), el('div', { className: 'what' }, name, say), count, toggle), more);
   return row;
 }
 
@@ -87,29 +160,30 @@ async function draw() {
   const ready = isReady(config);
   $('welcome').hidden = ready;
   $('ready').hidden = !ready;
-  $('site').hidden = !config?.siteUrl;
-  if (config?.siteUrl) $('site').href = config.siteUrl;
-  $('repo').hidden = !config?.repo;
-  if (config?.repo) {
-    $('repo').href = `https://github.com/${config.repo}`;
-  }
   if (!ready) return drawWelcome(config);
+  $('site').hidden = !config.siteUrl;
+  if (config.siteUrl) $('site').href = config.siteUrl;
+  $('repo').href = `https://github.com/${config.repo}`;
+  $('repo').textContent = $('repo').title = config.repo;
 
   const platforms = await loadPlatforms(config);
   const views = platforms.map((p) => platformView(p.site, p.state, { ...p, now: now(), clock }));
   const all = overall(views);
   if ($('overall').textContent !== all.text) $('overall').textContent = all.text;
   $('status').textContent = all.status;
-  $('status').className = all.tone;
+  $('status').className = `pill ${all.tone}`;
   $('deploy').hidden = Boolean(config.siteUrl) || !['current', 'outdated', 'custom'].includes(config.site?.state);
 
-  // Redrawing replaces the rows, so keep the keyboard where it was.
+  // Redrawing replaces the rows. Someone who is writing is left alone, and the keyboard stays where it was.
   const active = $('platforms').contains(document.activeElement) ? document.activeElement : null;
-  const at = active ? [...$('platforms').children].findIndex((r) => r.contains(active)) : -1;
-  const off = Object.keys(ORIGINS).filter((site) => !isOn(config, site));
-  $('platforms').replaceChildren(...views.map((v) => platformRow(v, views.length === 1)), ...off.map(offRow));
-  if (active?.id) $(active.id)?.focus();
-  else if (at >= 0) $('platforms').children[at]?.querySelector('button, a')?.focus();
+  if (!editing || !$(`handle-${editing}`)) {
+    const at = active?.closest('li')?.dataset.site;
+    const by = Object.fromEntries(views.map((v) => [v.site, v]));
+    $('platforms').replaceChildren(...Object.keys(ORIGINS).map((site) => platformRow(config, site, by[site], views.length === 1)));
+    if (editing) $(`handle-${editing}`).focus();
+    else if (active?.id) $(active.id)?.focus();
+    else if (at) $('platforms').querySelector(`[data-site="${at}"] :is(button, a, input)`)?.focus();
+  }
 
   const busy = views.some((v) => v.running);
   $('sync').textContent = busy ? t.syncing : t.syncNow;
@@ -117,13 +191,23 @@ async function draw() {
   const checked = Math.max(0, ...views.map((v) => v.lastOk));
   $('checked').textContent = checked && !busy ? t.ago(ago(now() - checked)) : '';
 
-  const recent = latestPushes(platforms, $('deploy').hidden ? 5 : 3);
+  const recent = latestPushes(platforms, 3);
   $('recent-empty').hidden = recent.length > 0;
   $('recent').hidden = !recent.length;
   $('recent').replaceChildren(...recent.map((r) => recentRow(r, `https://github.com/${config.repo}`)));
 }
 
 fillText();
+$('repo-icon').append(icon('repo'));
+$('tools').append(
+  themeButton(),
+  el(
+    'a',
+    { className: 'icon-button', href: '/options.html#settings', target: '_blank', title: t.settings, 'aria-label': t.settings },
+    icon('settings'),
+  ),
+);
+drawPicks();
 $('version').textContent = `v${browser.runtime.getManifest().version}`;
 $('sync').onclick = () => send({ type: 'sync' });
 void loadNews().then((version) => {

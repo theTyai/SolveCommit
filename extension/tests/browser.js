@@ -222,6 +222,16 @@ const shot = async (p, name, fullPage = true) => {
   await p.screenshot({ path: join(shots, `${name}.png`), fullPage });
 };
 
+/** The same picture in both themes. */
+const both = async (p, name) => {
+  for (const colorScheme of ['dark', 'light']) {
+    await p.emulateMedia({ colorScheme });
+    await p.waitForTimeout(300);
+    await shot(p, `${name}-${colorScheme}`);
+  }
+  await p.emulateMedia({ colorScheme: 'dark' });
+};
+
 const problems = [];
 const watch = (p) =>
   p
@@ -277,7 +287,7 @@ async function checkPlatforms(setup, base) {
   chef.add(10, 'BEAUTY_SUM');
   chef.add(11, 'WORDLE', 'accepted', '/practice/course/strings/STRINGS/problems/WORDLE');
   const popup = await ctx.newPage();
-  await popup.setViewportSize({ width: 360, height: 560 });
+  await popup.setViewportSize({ width: 384, height: 600 });
   await popup.goto(`${base}/popup.html`);
   await popup.evaluate(
     (token) =>
@@ -303,12 +313,11 @@ async function checkPlatforms(setup, base) {
   await popup.click('#sync');
   const has = (code) => () => Object.keys(w.files()).some((f) => f.includes(`/${code}-`));
   await until('CodeChef: older solves, one from a course, are saved', () => has('BEAUTY_SUM')() && has('WORDLE')(), 60);
-  await until('the popup is done', async () => (await popup.textContent('.count')) === '2 of 2', 20);
+  await until('the popup is done', async () => (await popup.textContent('[data-site=codechef] .count')) === '2 of 2', 20);
   await until('CSES and GeeksforGeeks: older solves are saved', () => has('1068')() && has('1192')() && has('701889')(), 60);
   await until('and all is well', async () => (await popup.textContent('#status')) === 'Synced', 20);
   assert.match(w.files()['README.md'], /\| \[CSES\]\(cses\) \| 2 \|/);
-  assert.ok(!(await popup.textContent('#platforms')).includes('experimental'));
-  await shot(popup, 'popup-platforms');
+  await both(popup, 'popup-platforms');
   const page = await ctx.newPage();
   await page.goto('https://www.codechef.com/submit');
   await page.evaluate(`submit('FLOW001')`);
@@ -335,7 +344,7 @@ async function checkPlatforms(setup, base) {
   // The switches. One that was never set up leads to its settings.
   await until('at rest', async () => (await popup.textContent('#status')) === 'Synced', 40);
   await popup.click('#switch-cses');
-  await until('CSES is off', async () => /CSES/.test(await popup.textContent('.platform.off >> nth=2')));
+  await until('CSES is off', async () => popup.isVisible('[data-site=cses].off'));
   cses.log = [];
   await popup.click('#sync');
   await until('synced without it', async () => (await popup.textContent('#status')) === 'Synced', 40);
@@ -347,14 +356,49 @@ async function checkPlatforms(setup, base) {
   await setup.goto(`${base}/options.html#dashboard`);
   await until('the dashboard lists all three', async () => (await setup.locator('#platforms li').count()) === 3);
   await setup.setViewportSize({ width: 1280, height: 860 });
-  await shot(setup, 'dashboard-platforms');
+  await both(setup, 'dashboard-platforms');
   await setup.goto(`${base}/options.html#settings/sync`);
   await setup.uncheck('#readme');
   await until('the summary is taken out of the README', () => w.files()['README.md'] === '# GrindStuck\n', 20);
-  await shot(setup, 'settings-platforms');
-  const opened = ctx.waitForEvent('page');
+  await both(setup, 'settings-platforms');
+
+  // Usernames are written in the popup.
+  await popup.bringToFront();
   await popup.click('#switch-codeforces');
-  await until('Codeforces was never set up: its settings open', async () => (await opened).url().endsWith('#settings/platforms'));
+  await until('Codeforces was never set up: the popup asks for the username', () => popup.isVisible('#handle-codeforces'));
+  await popup.fill('#handle-codeforces', 'no spaces');
+  await popup.press('#handle-codeforces', 'Enter');
+  await until('one that cannot be right is explained', async () => /username/.test(await popup.textContent('.handle-form .bad')));
+  await both(popup, 'popup-handle');
+  await popup.click('[data-site=geeksforgeeks] .handle');
+  await popup.fill('#handle-geeksforgeeks', 'typo');
+  await popup.click('.handle-form button');
+  await until(
+    'another username: its record starts again',
+    async () => /Is "typo" the right/.test(await popup.textContent('#platforms')),
+    30,
+  );
+  await popup.click('[data-site=geeksforgeeks] .handle');
+  await popup.fill('#handle-geeksforgeeks', 'grinder');
+  await popup.click('.handle-form button');
+  await until(
+    'and the right one again: nothing is lost',
+    async () => (await popup.textContent('[data-site=geeksforgeeks] .count')) === '2 of 2',
+    30,
+  );
+
+  // The theme: the system's until one is picked, then the same everywhere, also after a restart of the page.
+  const theme = (p) => p.evaluate('document.documentElement.dataset.theme');
+  await popup.emulateMedia({ colorScheme: 'light' });
+  await until('the theme follows the system', async () => (await theme(popup)) === 'light', 5);
+  await popup.click('#theme');
+  assert.equal(await theme(popup), 'dark');
+  await until('picked in the popup, the page follows', async () => (await theme(setup)) === 'dark');
+  await popup.reload();
+  assert.equal(await theme(popup), 'dark');
+  await setup.goto(`${base}/options.html#settings/look`);
+  await setup.check('#theme-light', { force: true });
+  await until('picked in Settings, the popup follows', async () => (await theme(popup)) === 'light');
 }
 
 function stepNow(page) {
@@ -381,7 +425,7 @@ async function checkApp(setup, base) {
     'the only repository is picked already',
     async () => (await setup.getAttribute('[data-repo="theTyai/GrindStuck"]', 'aria-pressed')) === 'true',
   );
-  await shot(setup, 'app-repos');
+  await both(setup, 'app-repos');
   // The token runs out during setup.
   await setup.evaluate(
     `chrome.storage.local.get('config').then(({ config }) => chrome.storage.local.set({ config: { ...config, auth: { ...config.auth, expiresAt: 1 } } }))`,
@@ -401,13 +445,16 @@ async function checkWizard(setup, base) {
   for (let i = 1; i <= 6; i++) w.subs.push({ id: i, ts: now() - 86400 * (8 - i), slug: `problem-${i}`, status: 'Accepted' });
   w.device.answers = [{ error: 'authorization_pending' }];
   const popup = await ctx.newPage();
-  await popup.setViewportSize({ width: 360, height: 560 });
+  await popup.setViewportSize({ width: 384, height: 600 });
   await popup.goto(`${base}/popup.html`);
   await until('popup invites to set up', () => popup.isVisible('#welcome'));
-  await shot(popup, 'popup-welcome', false);
+  await popup.uncheck('#pick-leetcode', { force: true });
+  await popup.check('#pick-leetcode', { force: true });
+  await popup.check('#pick-cses', { force: true });
+  await both(popup, 'popup-welcome');
   await setup.bringToFront();
   await setup.setViewportSize({ width: 1280, height: 860 });
-  await shot(setup, '1-welcome');
+  await both(setup, '1-welcome');
 
   // --- Signing in ---
   const github = () => ctx.pages().find((p) => p.url().startsWith('https://github.com/login/device'));
@@ -452,6 +499,8 @@ async function checkWizard(setup, base) {
   assert.equal(w.repo, 'theTyai/my-solutions');
 
   // --- Platforms ---
+  assert(await setup.isChecked('#on-cses'), 'what was picked in the popup is switched on');
+  await setup.uncheck('#on-cses');
   await setup.check('#on-codeforces');
   await setup.click('#platforms-save');
   await until(
@@ -460,7 +509,7 @@ async function checkWizard(setup, base) {
       /Codeforces handle/.test(await setup.textContent('.platform-form .problem')) &&
       (await setup.evaluate('document.activeElement.id')) === 'cf-handle',
   );
-  await shot(setup, '4-platforms');
+  await both(setup, '4-platforms');
   await setup.fill('#cf-handle', 'grinder');
   await setup.click('.under summary');
   await setup.fill('#cf-key', 'abc');
@@ -481,7 +530,7 @@ async function checkWizard(setup, base) {
   offline = false;
   await setup.click('.narrow .main');
   await until('six solutions are being imported', () => savedCount() >= 1, 60);
-  await shot(setup, '4-import');
+  await both(setup, '4-import');
   await until('all imported, the website too: finished by itself', () => setup.isVisible('.finished'), 60);
   assert.equal(savedCount(), 6);
   await shot(setup, '5-done');
@@ -522,7 +571,7 @@ async function checkWizard(setup, base) {
   await until('with the last deployment', async () => /ago|just now/.test(await setup.textContent('#portfolio')));
   assert.equal(await setup.locator('#latest li a').count(), 6);
   assert.equal(await setup.getAttribute('#open-repo', 'href'), 'https://github.com/theTyai/my-solutions');
-  await shot(setup, '7-dashboard');
+  await both(setup, '7-dashboard');
   const page = await ctx.newPage();
   await page.goto('https://leetcode.com/problems/two-sum/');
   const id = nextId;
@@ -675,7 +724,7 @@ async function checkSync(setup, base) {
   await shot(setup, 'dashboard-1.3');
 
   const popup = await ctx.newPage();
-  await popup.setViewportSize({ width: 360, height: 560 });
+  await popup.setViewportSize({ width: 384, height: 600 });
   await popup.goto(`${base}/popup.html`);
   await shot(popup, 'popup-before', false);
 

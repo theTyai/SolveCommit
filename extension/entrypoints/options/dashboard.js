@@ -29,10 +29,16 @@ function platformRow(v) {
     el(
       'div',
       { className: 'line' },
-      el('span', { className: 'named' }, mark(v.site), el('b', { textContent: v.name })),
+      el(
+        'span',
+        { className: 'named' },
+        mark(v.site),
+        el('b', { textContent: v.name }),
+        el('span', { className: 'hint', textContent: v.handle }),
+      ),
       el('span', { textContent: v.known ? strings.popup.onGitHub(github, leetcode) : '–' }),
     ),
-    meter(github, leetcode),
+    github < leetcode ? meter(github, leetcode) : null,
     el('p', { className: v.tone === 'bad' ? 'bad' : 'hint', textContent: v.text }),
     ...v.notes.map((n) => el('p', { className: 'hint', textContent: n })),
     v.fix ? el('a', { className: 'button small', href: v.fix.href, textContent: v.fix.label, ...link(v.fix.href) }) : null,
@@ -119,6 +125,7 @@ export function dashboard() {
     const { config, views } = app;
     const all = overall(views);
     status.className = `status ${all.tone}`;
+    status.dataset.tone = all.tone;
     status.textContent = all.status;
     if (text.textContent !== all.text) text.textContent = all.text;
     const lastOk = Math.max(0, ...views.map((v) => v.lastOk));
@@ -183,7 +190,12 @@ export function dashboard() {
 
   const part = (id, title, ...inside) => {
     const h = el('h2', { id: `${id}-title` }, title);
-    return el('section', { 'aria-labelledby': `${id}-title` }, el('header', {}, h, id === 'platforms' ? total : null), ...inside);
+    return el(
+      'section',
+      { className: 'card', 'aria-labelledby': `${id}-title` },
+      el('header', {}, h, id === 'platforms' ? total : null),
+      ...inside,
+    );
   };
   return {
     node: el(
@@ -191,11 +203,11 @@ export function dashboard() {
       { className: 'dashboard' },
       el(
         'div',
-        { className: 'now' },
+        { className: 'now card' },
         el('div', {}, el('h1', { className: 'sr', textContent: strings.page.nav.dashboard }), status, text, last),
         el('div', { className: 'now-side' }, person, sync),
       ),
-      el('section', { className: 'days', 'aria-label': t.calendar }, el('div', { 'aria-hidden': 'true' }, days), daysText),
+      el('section', { className: 'days card', 'aria-label': t.calendar }, el('div', { 'aria-hidden': 'true' }, days), daysText),
       el(
         'div',
         { className: 'columns' },

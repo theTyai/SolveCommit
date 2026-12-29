@@ -8,13 +8,12 @@ import { GeeksforGeeks } from '../../lib/gfg';
 import { mark } from '../../lib/marks';
 import { SyncError } from '../../lib/state';
 import * as store from '../../lib/store';
-import { ORIGINS, SITE_NAMES } from '../../lib/platforms';
+import { HANDLE, ORIGINS, SITE_NAMES, USES_HANDLE } from '../../lib/platforms';
 import { strings } from '../../lib/strings';
 import { app, attempt, field, mistake, plainInput, problem, refresh, save, sleep, web } from './app';
 
 const t = strings.page.platforms;
 const NAME_DATA = { data_collection: ['personallyIdentifyingInfo'] };
-const usesHandle = { codeforces: true, codechef: true, geeksforgeeks: true };
 
 /**
  * `first` in setup, where `before` runs ahead of saving, in the same press of the button, and `askName` also asks
@@ -24,6 +23,9 @@ export function platformForm({ first = false, before, askName = false, then } = 
   const { config } = app;
   const out = problem();
   const said = el('p', { className: 'said', role: 'status' });
+  // Before the first setup, what was picked in the popup is switched on.
+  const picked = config.setupDone ? null : JSON.parse(localStorage.getItem('platforms') ?? 'null');
+  const isOn = (site) => (picked ? picked.includes(site) : site === 'leetcode' ? store.leetcodeOn(config) : store.siteOn(config, site));
   const boxes = Object.fromEntries(
     Object.keys(ORIGINS).map((site) => [
       site,
@@ -31,7 +33,7 @@ export function platformForm({ first = false, before, askName = false, then } = 
         type: 'checkbox',
         id: `on-${site}`,
         className: 'toggle',
-        checked: site === 'leetcode' ? store.leetcodeOn(config) : store.siteOn(config, site),
+        checked: isOn(site),
       }),
     ]),
   );
@@ -61,12 +63,7 @@ export function platformForm({ first = false, before, askName = false, then } = 
   const more = {
     codeforces: el('div', { className: 'under' }, field(t.cfHandle, inputs.codeforces), key),
     codechef: el('div', { className: 'under' }, field(t.ccHandle, inputs.codechef)),
-    geeksforgeeks: el(
-      'div',
-      { className: 'under' },
-      field(t.ggHandle, inputs.geeksforgeeks),
-      el('p', { className: 'hint', textContent: t.experimentalText }),
-    ),
+    geeksforgeeks: el('div', { className: 'under' }, field(t.ggHandle, inputs.geeksforgeeks)),
   };
   const show = () => {
     for (const site of Object.keys(more)) more[site].hidden = !boxes[site].checked;
@@ -75,7 +72,7 @@ export function platformForm({ first = false, before, askName = false, then } = 
     input.onchange = () => {
       show();
       // Straight on to the one thing it needs.
-      if (input.checked && usesHandle[site] && !inputs[site].value) inputs[site].focus();
+      if (input.checked && USES_HANDLE.includes(site) && !inputs[site].value) inputs[site].focus();
     };
   show();
 
@@ -87,16 +84,7 @@ export function platformForm({ first = false, before, askName = false, then } = 
         'label',
         { className: 'platform-card', htmlFor: `on-${site}` },
         mark(site),
-        el(
-          'span',
-          { className: 'platform-text' },
-          el(
-            'b',
-            { textContent: t[site] },
-            site === 'geeksforgeeks' ? el('span', { className: 'tag', textContent: t.experimental }) : null,
-          ),
-          el('span', { textContent: t[`${site}Hint`] }),
-        ),
+        el('span', { className: 'platform-text' }, el('b', { textContent: t[site] }), el('span', { textContent: t[`${site}Hint`] })),
         boxes[site],
       ),
       more[site],
@@ -156,7 +144,7 @@ function check({ chosen, boxes, inputs, before }) {
     geeksforgeeks: { handle: text('geeksforgeeks') },
   };
   const bad = { codeforces: t.cfHandleBad, codechef: t.ccHandleBad, geeksforgeeks: t.ggHandleBad };
-  for (const site of Object.keys(bad)) if (on(site) && !/^[\w.-]+$/.test(conf[site].handle)) throw mistake(bad[site], inputs[site]);
+  for (const site of Object.keys(bad)) if (on(site) && !HANDLE.test(conf[site].handle)) throw mistake(bad[site], inputs[site]);
   const { key, secret } = conf.codeforces;
   if (on('codeforces') && secret && !key) throw mistake(t.cfKeyMissing, inputs.cfKey);
   if (on('codeforces') && key && !secret) throw mistake(t.cfSecretMissing, inputs.cfSecret);
@@ -179,7 +167,7 @@ async function savePlatforms({ chosen, conf, label }) {
           return '';
         } catch (e) {
           // A missing sign-in is fixed in another tab. Everything else stops here.
-          if (e.kind !== 'signin') throw e;
+          if (!['signin', 'blocked'].includes(e.kind)) throw e;
           return e.message;
         }
       }),

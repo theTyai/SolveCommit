@@ -4,41 +4,53 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>SolveCommit</title>
+    <script src="/theme.js"></script>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <header>
-      <span class="brand"><img src="/brand/mark.png" width="32" height="24" alt="" /><img src="/brand/wordmark.png" width="110" height="17" alt="SolveCommit" /></span>
-      <a id="site" class="button" target="_blank" rel="noreferrer" data-t="popup.viewSite" hidden></a>
+      <span class="brand"><img src="/brand/mark.png" width="32" height="24" alt="" />SolveCommit</span>
+      <span id="tools"></span>
     </header>
     <main>
       <a id="news" href="/options.html#help/new" target="_blank" hidden></a>
-      <section id="welcome" hidden>
+      <section id="welcome" class="card" hidden>
         <h1 id="welcome-title"></h1>
         <p id="welcome-text"></p>
+        <fieldset id="picks"><legend data-t="popup.pick"></legend></fieldset>
         <a id="welcome-button" class="button main" href="/options.html" target="_blank"></a>
       </section>
       <div id="ready" hidden>
-        <p id="status"></p>
-        <p id="overall" role="status"></p>
-        <button id="sync" class="main"></button>
-        <p id="checked"></p>
-        <ul id="platforms" aria-label="Platforms"></ul>
-        <section aria-labelledby="recent-title">
+        <section id="repo-card" class="card" aria-label="GitHub">
+          <div class="repo-line">
+            <span id="repo-icon"></span>
+            <div><span class="soft" data-t="popup.savingTo"></span><a id="repo" target="_blank" rel="noreferrer"></a></div>
+            <span id="status" class="pill"></span>
+          </div>
+          <p id="overall" role="status"></p>
+          <div class="do">
+            <button id="sync" class="main"></button>
+            <a id="site" class="button" target="_blank" rel="noreferrer" data-t="popup.viewSite" hidden></a>
+            <a id="deploy" class="button" href="/options.html#deploy" target="_blank" data-t="popup.deploy" hidden></a>
+          </div>
+          <p id="checked"></p>
+        </section>
+        <section class="card" aria-labelledby="platforms-title">
+          <h2 id="platforms-title" data-t="popup.platforms"></h2>
+          <ul id="platforms"></ul>
+        </section>
+        <section class="card" aria-labelledby="recent-title">
           <h2 id="recent-title" data-t="popup.recent"></h2>
           <p id="recent-empty" data-t="popup.recentEmpty" hidden></p>
           <ol id="recent"></ol>
         </section>
-        <a id="deploy" class="button" href="/options.html#deploy" target="_blank" data-t="popup.deploy" hidden></a>
       </div>
     </main>
     <footer>
-      <a id="repo" target="_blank" rel="noreferrer" data-t="popup.openRepo" hidden></a>
       <a href="/options.html#dashboard" target="_blank" data-t="popup.dashboard"></a>
-      <a href="/options.html#settings" target="_blank" data-t="popup.settings"></a>
+      <a href="https://github.com/theTyai/SolveCommit/issues/new?labels=bug" target="_blank" rel="noreferrer" data-t="popup.problem"></a>
+      <a href="https://github.com/theTyai/SolveCommit/issues/new?labels=enhancement" target="_blank" rel="noreferrer" data-t="popup.idea"></a>
       <span id="version"></span>
-      <a class="quiet" href="https://github.com/theTyai/SolveCommit/issues/new?labels=bug" target="_blank" rel="noreferrer" data-t="popup.problem"></a>
-      <a class="quiet" href="https://github.com/theTyai/SolveCommit/issues/new?labels=enhancement" target="_blank" rel="noreferrer" data-t="popup.idea"></a>
     </footer>
     <script type="module" src="./main.js"></script>
   </body>

@@ -69,7 +69,7 @@ export function importScreen() {
   return {
     node: el(
       'section',
-      { className: 'narrow' },
+      { className: 'narrow card' },
       title,
       lead,
       list,
@@ -101,7 +101,7 @@ export function doneScreen() {
   return {
     node: el(
       'section',
-      { className: 'narrow finished' },
+      { className: 'narrow finished card' },
       el('h1', { textContent: d.title }),
       el('p', { className: 'lead', textContent: d.text }),
       facts,

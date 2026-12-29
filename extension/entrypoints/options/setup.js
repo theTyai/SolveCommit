@@ -35,7 +35,12 @@ export function setupScreen({ then }) {
     then,
   });
   const part = (id, title, ...inside) =>
-    el('section', { id, 'aria-labelledby': `${id}-title` }, el('h2', { id: `${id}-title`, textContent: title }), ...inside);
+    el(
+      'section',
+      { id, className: 'card', 'aria-labelledby': `${id}-title` },
+      el('h2', { id: `${id}-title`, textContent: title }),
+      ...inside,
+    );
   return {
     node: el(
       'div',

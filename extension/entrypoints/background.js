@@ -11,6 +11,7 @@ import { log } from '../lib/log';
 import { migrateConfig } from '../lib/migrate';
 import { checkPortfolio, ensurePortfolio, personFrom } from '../lib/portfolio';
 import * as store from '../lib/store';
+import { ORIGINS } from '../lib/platforms';
 import { emptyState } from '../lib/state';
 import { strings } from '../lib/strings';
 import { runSync, sameTarget } from '../lib/sync';
@@ -390,8 +391,44 @@ export default defineBackground(() => {
     if (!same) run.stopped = true;
   });
 
-  // 4. The buttons.
+  /** Switches on what was picked in the popup and is allowed by now. Returns the platforms whose record starts again, or null. */
+  async function switchWanted() {
+    const config = await store.loadConfig();
+    const ready = [];
+    for (const site of Object.keys(ORIGINS))
+      if (config?.[site]?.wanted && (await browser.permissions.contains({ origins: [ORIGINS[site]] }))) ready.push(site);
+    const reset = [];
+    let changed = false;
+    await store.updateConfig((c) => {
+      const change = {};
+      for (const site of ready) {
+        const { wanted, ...old } = c[site];
+        if (!wanted) continue;
+        changed = true;
+        const other = typeof wanted === 'string' && wanted !== old.handle;
+        if (other) reset.push(site);
+        change[site] = { importSince: 0, ...old, enabled: true, ...(other && { handle: wanted, importSince: 0, username: undefined }) };
+      }
+      return change;
+    });
+    return changed ? reset : null;
+  }
+
+  // 4. The buttons, and access that was just given.
+  let switching = Promise.resolve();
+  const wanted = () => {
+    // One at a time: the popup and the browser both say so.
+    switching = switching.then(async () => {
+      const reset = (await store.loadConfig()) && (await switchWanted());
+      if (reset) act({ type: 'configured', reset });
+    });
+  };
+  browser.permissions.onAdded.addListener(wanted);
   browser.runtime.onMessage.addListener((message) => {
+    if (message.type === 'wanted') wanted();
+    else act(message);
+  });
+  function act(message) {
     void (async () => {
       if (message.type === 'import') {
         await store.updateConfig((config) => {
@@ -425,7 +462,7 @@ export default defineBackground(() => {
       }
       await start(true);
     })();
-  });
+  }
 
   async function start(asked = false) {
     await browser.alarms.create('regular', { delayInMinutes: 30, periodInMinutes: 30 });

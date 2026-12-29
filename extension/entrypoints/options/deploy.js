@@ -90,7 +90,7 @@ export function deployScreen() {
   return {
     node: el(
       'section',
-      { className: 'narrow' },
+      { className: 'narrow card' },
       el('h1', { textContent: t.title }),
       el('p', { className: 'lead', textContent: t.why }),
       el('p', { textContent: early ? t.notYet : t.optional }),
