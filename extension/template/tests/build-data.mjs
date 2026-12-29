@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { codeforcesRating, readProfile, readSettings } from '../scripts/profile.mjs';
-import { languages, levelsOf, platformCounts, ratingRows, search, weekdays } from '../src/stats.js';
+import { badgeOf, lately, languages, levelNames, levelsOf, platformCounts, platformRows, ratingRows, search, topicGroups, weekdays, years } from '../src/stats.js';
 import { topicNames } from '../src/topics.js';
 
 const site = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -88,6 +88,40 @@ test('search, filters, sorting and the counts', () => {
   assert.deepEqual(weekdays(index).filter((d) => d.count).map((d) => d.name), ['Monday', 'Thursday', 'Friday']);
 });
 
+test('CSES and GeeksforGeeks: sections as topics, words for difficulty, and none where there is none', () => {
+  const problems = build({
+    'cses/1068-weird-algorithm': { problem: '1068', title: 'Weird Algorithm', topics: [{ name: 'Introductory Problems' }], ...solved('2026-12-20T10:00:00Z') },
+    'geeksforgeeks/703001-zero': { problem: '703001', title: 'Zero', path: 'zero12', difficulty: 'Basic', topics: [{ name: 'Mathematical' }, { name: 'Algorithms' }], ...solved('2026-12-21T10:00:00Z') },
+    'codeforces/71A-long-words': { problem: '71A', title: 'Long Words', rating: 800, ...solved('2025-12-21T10:00:00Z') },
+  });
+  const index = { problems, today: '2026-12-22', levels: levelsOf(problems) };
+  assert.deepEqual(problems.map((p) => [p.id, p.topics, p.difficulty ?? p.rating]), [['geeksforgeeks:703001', ['Math'], 'Basic'], ['cses:1068', ['Basics'], undefined], ['codeforces:71A', [], 800]]);
+  assert.deepEqual(problems.map((p) => p.url), ['https://www.geeksforgeeks.org/problems/zero12/1', 'https://cses.fi/problemset/task/1068', 'https://codeforces.com/problemset/problem/71/A']);
+  assert.deepEqual(problems.map((p) => badgeOf(p).label), ['Basic', '—', '800']);
+  assert.deepEqual(index.levels.list.map((l) => l.name), ['Easy', 'Medium', 'Hard', 'Rated', 'Unrated']);
+  assert.deepEqual(levelsOf(problems.filter((p) => p.platform === 'cses')).list.map((l) => l.name), ['Unrated']);
+  assert.deepEqual(levelNames(index), ['Easy', 'Under 1000', 'Unrated']);
+  assert.deepEqual(search(index, { level: 'Easy' }).map((p) => p.number), ['703001']);
+  assert.deepEqual([years(index), search(index, { year: '2025' }).length], [['2026', '2025'], 1]);
+  assert.deepEqual(platformRows(index).map((r) => [r.id, r.count, r.last]), [['codeforces', 1, '2025-12-21'], ['cses', 1, '2026-12-20'], ['geeksforgeeks', 1, '2026-12-21']]);
+  assert.equal(topicGroups(index).at(-1).name, 'Other');
+});
+
+test('the last week and this month beside the last one, also in January', () => {
+  const p = (...days) => ({ id: days.join(), platform: 'cses', topics: [], days });
+  const problems = [p('2026-12-03'), p('2026-12-20'), p('2027-01-04'), p('2026-11-01', '2027-01-05')];
+  const now = lately({ problems, today: '2027-01-05', levels: levelsOf(problems) });
+  assert.deepEqual(now.week.map((d) => d.count), [0, 0, 0, 0, 0, 1, 1]);
+  assert.equal(now.week[0].date, '2026-12-30');
+  // Solved again is not new, and December counts only up to the 5th.
+  assert.deepEqual([now.thisMonth, now.lastMonth], [1, 1]);
+});
+
+test('a monthly goal is a sensible number or left out', () => {
+  assert.equal(profileOf({ name: 'Ada', goal: '30' }).goal, 30);
+  for (const goal of ['', 'many', -1, 2.5, 99999]) assert.equal('goal' in profileOf({ name: 'Ada', goal }), false);
+});
+
 test('topics share one name, and contest codes are left out', () => {
   assert.deepEqual(topicNames('codeforces', ['dp', 'sortings', '*special', 'something new']), ['Dynamic Programming', 'Sorting', 'something new']);
   assert.deepEqual(topicNames('codechef', ['cakewalk', 'start233', 'binary-search', 'Mathematics', 'math']), ['Binary Search', 'Math']);
@@ -113,6 +147,7 @@ test('a profile becomes links, and only safe ones', () => {
   assert.equal(p.name, 'Ada');
   assert.equal(p.bio, '');
   assert.equal(p.avatar, 'https://github.com/me.png?size=160');
+  assert.deepEqual(profileOf({ name: 'Ada', cses: '77', geeksforgeeks: 'ada' }).links.map((l) => l.url), ['https://cses.fi/user/77', 'https://www.geeksforgeeks.org/user/ada/', ]);
   assert.deepEqual(p.links.map((l) => l.url), ['https://leetcode.com/u/ada/', 'https://codeforces.com/profile/ada.l', 'https://www.linkedin.com/in/ada']);
 });
 

@@ -17,6 +17,9 @@ function address(v) {
   }
 }
 
+/** New problems a month: a whole number, or nothing. */
+const goalOf = (v) => (Number.isInteger(Number(v)) && Number(v) > 0 && Number(v) <= 1000 ? Number(v) : 0);
+
 function readFile(root) {
   try {
     return JSON.parse(readFileSync(join(root, 'solvecommit.json'), 'utf8')) ?? {};
@@ -51,6 +54,8 @@ export function readProfile(root, repo) {
     ['leetcode', 'LeetCode', handle(file.leetcode), (h) => `https://leetcode.com/u/${h}/`],
     ['codeforces', 'Codeforces', handle(file.codeforces), (h) => `https://codeforces.com/profile/${h}`],
     ['codechef', 'CodeChef', handle(file.codechef), (h) => `https://www.codechef.com/users/${h}`],
+    ['cses', 'CSES', handle(file.cses), (h) => `https://cses.fi/user/${h}`],
+    ['geeksforgeeks', 'GeeksforGeeks', handle(file.geeksforgeeks), (h) => `https://www.geeksforgeeks.org/user/${h}/`],
     ['github', 'GitHub', github, (h) => `https://github.com/${h}`],
     ['linkedin', 'LinkedIn', address(file.linkedin), (url) => url],
     ['x', 'X', handle(file.x), (h) => `https://x.com/${h}`],
@@ -63,6 +68,7 @@ export function readProfile(root, repo) {
     bio: text(file.bio, 160),
     avatar: address(file.avatar) || (github || owner ? `https://github.com/${github || owner}.png?size=160` : ''),
     codeforces: handle(file.codeforces),
+    ...(goalOf(file.goal) && { goal: goalOf(file.goal) }),
     links,
   };
 }

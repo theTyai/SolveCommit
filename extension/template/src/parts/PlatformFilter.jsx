@@ -33,7 +33,7 @@ export function Empty({ profile = false }) {
       {profile && <Profile />}
       <div className="nothing">
         <h1>No solutions yet</h1>
-        <p>Solve a problem on LeetCode, Codeforces or CodeChef. Once SolveCommit has saved it to this repo, it shows up here.</p>
+        <p>Solve a problem on one of your platforms. Once SolveCommit has saved it to this repo, it shows up here.</p>
       </div>
     </article>
   );

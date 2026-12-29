@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { DIFFICULTIES, languages, search, SORTS, topicCounts, usePage, useView } from '../data';
+import { languages, levelNames, search, SORTS, topicCounts, usePage, useView, years } from '../data';
 import { Empty, PlatformFilter } from '../parts/PlatformFilter';
 import { ProblemRow } from '../parts/ProblemRow';
 
@@ -29,14 +29,9 @@ export function ProblemsPage() {
   }, [text]);
 
   if (!index.problems.length) return <Empty />;
-  const found = search(index, { text, level: get('level'), topic: get('topic'), lang: get('lang'), sort: get('sort') });
+  const found = search(index, { text, level: get('level'), topic: get('topic'), lang: get('lang'), year: get('year'), sort: get('sort') });
   const shown = found.slice(0, limit);
-  const rated = index.problems.some((p) => p.platform !== 'leetcode');
-  const levels = [
-    ...(index.problems.some((p) => p.platform === 'leetcode') ? DIFFICULTIES : []),
-    ...(rated ? ['Under 1000', '1000–1399', '1400–1899', '1900 and up', 'Unrated'] : []),
-  ];
-  const filtered = text || ['level', 'topic', 'lang'].some(get);
+  const filtered = text || ['level', 'topic', 'lang', 'year'].some(get);
   const more = () => {
     const at = shown.length;
     setLimit(limit + PAGE);
@@ -52,9 +47,10 @@ export function ProblemsPage() {
       <PlatformFilter view={index} />
       <form className="find" role="search" onSubmit={(e) => e.preventDefault()}>
         <input type="search" value={text} onChange={(e) => { setText(e.target.value); setLimit(PAGE); }} placeholder="Search by name, number or topic" aria-label="Search problems by name, number or topic" />
-        <Pick label="Difficulty" all="Any difficulty" value={get('level')} options={levels} onChange={(level) => set({ level })} />
+        <Pick label="Difficulty" all="Any difficulty" value={get('level')} options={levelNames(index)} onChange={(level) => set({ level })} />
         <Pick label="Topic" all="Any topic" value={get('topic')} options={topicCounts(index).map((t) => t.topic)} onChange={(topic) => set({ topic })} />
         <Pick label="Language" all="Any language" value={get('lang')} options={languages(index).map(([name]) => name)} onChange={(lang) => set({ lang })} />
+        <Pick label="Year" all="Any year" value={get('year')} options={years(index)} onChange={(year) => set({ year })} />
         <Pick label="Sort by" all="Newest first" value={get('sort')} options={Object.entries(SORTS).map(([id, s]) => [id, s.name])} onChange={(sort) => set({ sort })} />
       </form>
       {found.length ? (
@@ -62,7 +58,7 @@ export function ProblemsPage() {
       ) : (
         <div className="panel no-match">
           <p>No problem matches.</p>
-          <button type="button" className="btn" onClick={() => { setText(''); set({ q: '', level: '', topic: '', lang: '' }); }}>Clear search and filters</button>
+          <button type="button" className="btn" onClick={() => { setText(''); set({ q: '', level: '', topic: '', lang: '', year: '' }); }}>Clear search and filters</button>
         </div>
       )}
       {found.length > shown.length && (

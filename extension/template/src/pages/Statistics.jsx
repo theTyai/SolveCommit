@@ -13,8 +13,8 @@ export function StatisticsPage() {
   if (!index.problems.length) return <Empty />;
   const panels = [
     ['Platforms', platformCounts(index), index.platform === null],
-    ['Difficulty on LeetCode', difficultyRows(index)],
-    ['Ratings on Codeforces and CodeChef', ratingRows(index)],
+    ['Difficulty', difficultyRows(index)],
+    ['Ratings', ratingRows(index)],
     ['Languages', languages(index).map(([name, count]) => ({ name, count }))],
     ['Day of the week', weekdays(index)],
   ].filter(([, rows, show = true]) => show && rows.some((r) => r.count));

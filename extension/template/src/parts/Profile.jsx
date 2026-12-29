@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { useIndex } from '../data';
+import { ShareCard } from './ShareCard';
 
 /** Who the solves belong to: name, a line about them, and their profiles with how much is solved on each. */
 export function Profile() {
@@ -30,6 +32,12 @@ export function Profile() {
           </ul>
         )}
       </div>
+      {problems.length > 0 && (
+        <p className="who-do">
+          <Link className="btn" to="/resume">Résumé view</Link>
+          <ShareCard />
+        </p>
+      )}
     </header>
   );
 }

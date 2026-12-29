@@ -38,7 +38,7 @@ let index;
  * The site's data, with today taken from the clock so streaks and the heatmap don't wait for a rebuild.
  * Each problem's `days` lists every day it was solved on, oldest first, in the site's time zone.
  */
-export const useIndex = () => use((index ??= load('data/index.json').then((i) => ({ ...i, today: dayIn(new Date(), i.timeZone) }))));
+export const useIndex = () => use((index ??= load('data/index.json').then((i) => ({ ...i, today: dayIn(new Date(), i.timeZone), levels: levelsOf(i.problems) }))));
 
 const views = new Map();
 /**

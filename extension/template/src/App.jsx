@@ -5,8 +5,10 @@ import { ActivityPage } from './pages/Activity';
 import { OverviewPage } from './pages/Overview';
 import { ProblemPage } from './pages/Problem';
 import { ProblemsPage } from './pages/Problems';
+import { ResumePage } from './pages/Resume';
 import { StatisticsPage } from './pages/Statistics';
 import { TopicsPage } from './pages/Topics';
+import { ThemeToggle } from './parts/ThemeToggle';
 
 const PAGES = [
   ['/', 'Overview'],
@@ -60,6 +62,7 @@ function Shell() {
             </NavLink>
           ))}
         </nav>
+        <ThemeToggle />
       </header>
       <main id="main" tabIndex={-1}>
         {/* Keyed by page, so that one page breaking doesn't take the others with it. */}
@@ -71,6 +74,7 @@ function Shell() {
             <Route path="/problem/:platform/:number" element={<ProblemPage />} />
             <Route path="/topics" element={<TopicsPage />} />
             <Route path="/statistics" element={<StatisticsPage />} />
+            <Route path="/resume" element={<ResumePage />} />
             <Route path="/log" element={<Home />} />
             <Route path="/day/:date" element={<DayRedirect />} />
             <Route path="/techniques" element={<Navigate to="/topics" replace />} />

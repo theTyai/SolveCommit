@@ -1,7 +1,7 @@
 /**
- * Reads the meta.json of every problem folder in ../leetcode, ../codeforces and ../codechef and writes the
- * site's data to public/data: index.json with every problem and the days it was solved on, and the solutions in
- * code/. Any of the three folders may be missing. Days start at 00:00 UTC, as on LeetCode. SITE_TIME_ZONE, or
+ * Reads the meta.json of every problem folder of every platform, such as ../leetcode, and writes the site's data
+ * to public/data: index.json with every problem and the days it was solved on, and the solutions in
+ * code/. Any of the folders may be missing. Days start at 00:00 UTC, as on LeetCode. SITE_TIME_ZONE, or
  * site.timeZone in solvecommit.json, picks another zone.
  * If a meta.json has no solve times, the folder's git commit dates are used.
  */
@@ -15,7 +15,7 @@ import { topicNames } from '../src/topics.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(here, '../..');
-const PLATFORMS = ['leetcode', 'codeforces', 'codechef'];
+const PLATFORMS = ['leetcode', 'codeforces', 'codechef', 'cses', 'geeksforgeeks'];
 const OUT = resolve(here, '../public/data');
 const settings = readSettings(ROOT);
 const TIME_ZONE = process.env.SITE_TIME_ZONE || settings.timeZone || LEETCODE_ZONE;
@@ -60,6 +60,8 @@ function branchName() {
 /** The problem's own page, for a meta.json without a link. */
 function pageOf(platform, meta, number) {
   if (platform === 'codeforces') return `https://codeforces.com/problemset/problem/${String(number).replace(/^(\d+)/, '$1/')}`;
+  if (platform === 'cses') return `https://cses.fi/problemset/task/${number}`;
+  if (platform === 'geeksforgeeks') return `https://www.geeksforgeeks.org/problems/${meta.path ?? meta.slug}/1`;
   if (platform === 'codechef') return `https://www.codechef.com/problems/${number}`;
   return `https://leetcode.com/problems/${meta.slug}/`;
 }
@@ -117,7 +119,7 @@ for (const { platform, folder } of folders) {
     slug: meta.slug ?? folder.slice(prefix.length + 1),
     title: meta.title ?? folder,
     url: meta.url ?? pageOf(platform, meta, number),
-    ...(platform === 'leetcode' ? { difficulty: meta.difficulty ?? 'Unknown' } : { rating: Number(meta.rating) || null }),
+    ...(platform === 'leetcode' || platform === 'geeksforgeeks' ? { difficulty: meta.difficulty ?? 'Unknown' } : platform === 'cses' ? {} : { rating: Number(meta.rating) || null }),
     topics: topicNames(platform, (meta.topics ?? []).map((t) => t.name ?? t)),
     folder: `${platform}/${folder}`,
     file,

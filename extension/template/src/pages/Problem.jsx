@@ -20,7 +20,8 @@ export function ProblemPage() {
   const site = PLATFORMS[p.platform];
   const facts = [
     ['Platform', site],
-    [p.platform === 'leetcode' ? 'Difficulty' : 'Rating', p.platform === 'leetcode' ? p.difficulty : p.rating],
+    ['Difficulty', p.difficulty],
+    ['Rating', p.rating],
     ['Language', p.langName],
     ['Runtime', p.runtime && `${p.runtime}${p.runtimeBeats != null ? `, faster than ${Math.round(p.runtimeBeats)}%` : ''}`],
     ['Memory', p.memory && `${p.memory}${p.memoryBeats != null ? `, less than ${Math.round(p.memoryBeats)}%` : ''}`],
@@ -35,7 +36,7 @@ export function ProblemPage() {
         <p className="crumb"><Link to="/problems">Problems</Link></p>
         <h1><span className="num">{p.number}.</span> {p.title}</h1>
         <p className="problem-sum">
-          <span className="badge" style={{ '--c': badge.color }} title={badge.title}>{badge.label === '—' ? 'Unrated' : badge.label}</span>
+          {badge.label !== '—' && <span className="badge" style={{ '--c': badge.color }} title={badge.title}>{p.difficulty ?? badge.label}</span>}
           {p.days.length > 0 && <span>Solved on {day(p.days.at(-1))}</span>}
         </p>
         <p className="prow-links">
