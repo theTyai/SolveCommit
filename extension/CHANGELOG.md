@@ -52,7 +52,7 @@ Fixed
 ## 1.4.0 (24 December 2026)
 
 Added
-- CodeChef is fully supported and no longer experimental.
+- CodeChef is fully supported.
 - A CodeChef solve is saved within about half a minute of its verdict.
 - Projects from CodeChef's practice courses are saved as normal files, such as `solution.java`.
 
@@ -123,7 +123,7 @@ Fixed
 ## 1.1.0 (22 December 2026)
 
 - Codeforces, with the user's own API key.
-- CodeChef (experimental), with the user's sign-in.
+- CodeChef, with the user's sign-in.
 - Each platform has its own record, folder and import button.
 
 ## 1.0.0 (18 December 2026)

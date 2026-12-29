@@ -27,7 +27,7 @@ It doesn't rely on catching the Submit button. It compares your LeetCode history
 - Shows "solved on LeetCode" next to "up to date on GitHub", so you can see nothing is missing
 - Uses LeetCode's own problem numbers
 - Works with any language LeetCode offers
-- Codeforces (best with your own API key), CodeChef, CSES and GeeksforGeeks (with your sign-in) go to their own folders, such as codeforces/1352A-sum-of-round-numbers/. GeeksforGeeks is experimental
+- Codeforces (best with your own API key), CodeChef, CSES and GeeksforGeeks (with your sign-in) go to their own folders, such as codeforces/1352A-sum-of-round-numbers/
 - Switches every platform on or off in the popup
 - Keeps a small summary of your solved problems in the repository's README, if you like
 

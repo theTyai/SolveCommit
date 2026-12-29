@@ -4,7 +4,7 @@ export const changelog = [
     version: '2.1.0',
     date: '2026-12-29',
     changes: [
-      'Two new platforms: CSES, and GeeksforGeeks as an experiment. Switch them on in Settings, Platforms, or in the popup.',
+      'Two new platforms: CSES and GeeksforGeeks. Switch them on in Settings, Platforms, or in the popup.',
       'Setup is one screen: your repository and your platforms, with one button.',
       'A switch for every platform in the popup, and links to report a problem or suggest a feature.',
       'The portfolio website has a new design with a dark and a light theme, a picture to share, a résumé view and a monthly goal. Update it in Settings, Portfolio website.',
@@ -35,7 +35,7 @@ export const changelog = [
     version: '1.4.0',
     date: '2026-12-24',
     changes: [
-      'CodeChef is no longer experimental. A new solve is saved within about half a minute of its verdict.',
+      'CodeChef is fully supported. A new solve is saved within about half a minute of its verdict.',
       'CodeChef problems solved in a practice course were left out. They are now found and added by themselves.',
       'SolveCommit tells you when CodeChef hides solutions because you are signed out.',
     ],
@@ -82,7 +82,7 @@ export const changelog = [
     date: '2026-12-22',
     changes: [
       'Codeforces, with your own API key.',
-      'CodeChef (experimental), with your sign-in.',
+      'CodeChef, with your sign-in.',
       'Saves PostgreSQL and other new languages with the right file type.',
     ],
   },

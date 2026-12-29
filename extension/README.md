@@ -37,7 +37,7 @@ The sign-in is kept in the extension's storage in your browser. Other websites a
 | Codeforces | Contest and problemset solutions, with time, memory, rating and tags | Gym problems, difficulty and tags that Codeforces hasn't set |
 | CodeChef | Full-mark solutions from practice, courses and contests, with time, memory and rating | Partly accepted ones, and those CodeChef shows to nobody but you while you are signed out |
 | CSES | Every solved problem of the CSES Problem Set, with its section, language and time | Difficulty, which CSES doesn't give; courses |
-| GeeksforGeeks (experimental) | Every practice problem marked as solved, with difficulty and topics | Quizzes and courses |
+| GeeksforGeeks | Every practice problem marked as solved, with difficulty and topics | Quizzes and courses |
 
 What a platform doesn't tell is left out. Nothing is guessed. Platforms limit how fast they can be read, so a history of several hundred problems can take a while.
 
