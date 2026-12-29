@@ -5,11 +5,11 @@ The name, the summary and the version come from the package. You can't type them
 ## Description
 
 ```text
-SolveCommit saves every accepted solution from LeetCode, Codeforces and CodeChef to a GitHub repository of your own.
+SolveCommit saves every accepted solution from LeetCode, Codeforces, CodeChef, CSES and GeeksforGeeks to a GitHub repository of your own.
 
 Setup takes a minute: continue with GitHub, choose a repository, pick your platforms. SolveCommit then imports your history and saves every new solution by itself.
 
-Your portfolio website comes with it. It is written into the same repository, under your own GitHub name: a heatmap of every day, streaks, all your problems with search and filters, a page for each solution, topics and statistics. Put it online with a free Vercel account; a guide in the extension takes you through it.
+Your portfolio website comes with it. It is written into the same repository, under your own GitHub name: a heatmap of every day, streaks, all your problems with search and filters, a page for each solution, topics and statistics, in a dark and a light theme, with a picture to share and a résumé view to print. Put it online with a free Vercel account; a guide in the extension takes you through it.
 
 Every problem gets one folder, leetcode/0746-min-cost-climbing-stairs/, holding:
 - your latest accepted solution (solution.cpp, solution.py, solution.sql, …)
@@ -27,7 +27,9 @@ It doesn't rely on catching the Submit button. It compares your LeetCode history
 - Shows "solved on LeetCode" next to "up to date on GitHub", so you can see nothing is missing
 - Uses LeetCode's own problem numbers
 - Works with any language LeetCode offers
-- Codeforces (with your own API key) and CodeChef (with your sign-in) go to their own folders, codeforces/1352A-sum-of-round-numbers/ and codechef/FLOW001-add-two-numbers/
+- Codeforces (best with your own API key), CodeChef, CSES and GeeksforGeeks (with your sign-in) go to their own folders, such as codeforces/1352A-sum-of-round-numbers/. GeeksforGeeks is experimental
+- Switches every platform on or off in the popup
+- Keeps a small summary of your solved problems in the repository's README, if you like
 
 We keep no copy of anything. Your solutions go straight from your browser to your GitHub. A Codeforces API key is used only to sign requests to Codeforces. No tracking.
 ```
@@ -70,8 +72,8 @@ Optional. Leave the username and password empty and paste this:
 ```text
 No account of ours is needed. You need a GitHub account and a LeetCode account.
 1. Install. A page opens. Press Continue with GitHub and approve on GitHub. If a code is shown, it is copied already: paste it on the GitHub page that opened.
-2. Choose a repository or create one, then press Start the import with LeetCode on.
+2. On the next screen choose a repository or create one, then press Start the import with LeetCode on.
 3. Sign in to leetcode.com in the same browser and submit an accepted solution to any problem.
 4. Within about a minute the solution is in the repository under leetcode/, and the popup shows it.
-Codeforces and CodeChef are optional and ask for access when switched on.
+Codeforces, CodeChef, CSES and GeeksforGeeks are optional and ask for access when switched on.
 ```

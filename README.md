@@ -1,6 +1,6 @@
 # SolveCommit
 
-SolveCommit is a browser extension that saves your accepted LeetCode, Codeforces and CodeChef solutions to a GitHub repo of your own and turns them into a portfolio website. Sign in with GitHub, choose a repository, and the rest happens by itself. This repo holds the extension and its landing page.
+SolveCommit is a browser extension that saves your accepted LeetCode, Codeforces, CodeChef, CSES and GeeksforGeeks solutions to a GitHub repo of your own and turns them into a portfolio website. Sign in with GitHub, choose a repository, and the rest happens by itself. This repo holds the extension and its landing page.
 
 **[Get it for Firefox](https://addons.mozilla.org/en-US/firefox/addon/solvecommit/)** or **[for Chrome](https://chromewebstore.google.com/detail/solvecommit/mbgjpijffmlkhbmpjhcnlaooiedmhoka)**. Edge and Brave install it from the Chrome Web Store too. More on [the website](https://solvecommit.vercel.app).
 

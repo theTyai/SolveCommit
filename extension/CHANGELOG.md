@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.1.0 (29 December 2026)
+
+Added
+- CSES: every problem you solved in the CSES Problem Set goes to `cses/`, with your sign-in on cses.fi.
+- GeeksforGeeks, as an experiment: solved practice problems go to `geeksforgeeks/`.
+- A switch for every platform in the popup, and links to report a problem or suggest a feature.
+- A summary of your solved problems in your repository's README, between two marks. Your own text stays. It is on for new setups, and a switch under Settings, Syncing for everyone else.
+- The portfolio website has a dark and a light theme, a picture to share, a résumé view to print, a monthly goal, and a filter by year.
+- Codeforces can be tried with only a handle. Codeforces often checks for a person before it shows code, so an API key stays the reliable way.
+
+Changed
+- Setup is one screen: choose the repository and the platforms, then press one button. When SolveCommit has no access to a repository yet, GitHub's page for that opens by itself, and if there is only one it is picked.
+- The portfolio website has a new design. Its front page shows your streak, your month and every platform.
+- Your repository is read faster, and each platform only reads its own folder.
+- The website isn't updated by itself: open Settings, Portfolio website.
+
 ## 2.0.1 (27 December 2026)
 
 Added

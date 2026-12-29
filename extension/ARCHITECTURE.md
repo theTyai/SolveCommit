@@ -3,7 +3,9 @@
 ```
 leetcode.com ─┐                                        ┌─ your repository
 codeforces.com├─ history, code ─▶ sync engine ─ commits ┤   leetcode/ codeforces/ codechef/
-codechef.com ─┘   (background)        │                 │   solvecommit.json   site/
+codechef.com  │   (background)        │                 │   cses/ geeksforgeeks/
+cses.fi       │                       │                 │   solvecommit.json   site/   README.md
+geeksforgeeks ┘                       │                 │
                                       ▼                 └─────────┬─────────
                               browser.storage                     ▼ a host you choose, such as Vercel
                                       │                       your portfolio website
@@ -19,7 +21,8 @@ The background script does all the work. The pages only read what it stored and 
 | Sign-in | `lib/auth.js`, `lib/device.js`, `web/api/github/` | Getting, renewing and withdrawing a GitHub token |
 | GitHub API | `lib/github.js` | Reading files, making commits, errors and rate limits |
 | Repositories | `lib/repos.js` | Listing, checking and creating them |
-| Platforms | `lib/leetcode.js`, `lib/codeforces.js`, `lib/codechef.js`, `lib/contest.js` | All requests to each platform, and which contests still run |
+| Platforms | `lib/leetcode.js`, `lib/codeforces.js`, `lib/codechef.js`, `lib/cses.js`, `lib/gfg.js` | All requests to each platform, one file each |
+| Shared by them | `lib/paced.js`, `lib/contest.js`, `lib/platforms.js` | Asking slowly and backing off, which contests still run, and the access each platform needs |
 | Noticing a submission | `entrypoints/background.js` (webRequest) | Only that one was made, never what is in it |
 | Sync engine and import | `lib/sync.js`, `lib/state.js` | What is missing in the repository, and what to do next |
 | Files in the repository | `lib/format.js`, `lib/profile.js`, `lib/portfolio.js` | Folder names, `meta.json`, `solvecommit.json`, the website's files |
@@ -54,7 +57,11 @@ A run starts after a submission, every 30 minutes, when the browser starts and w
 
 Statuses: **Synced** (nothing is missing), **Syncing**, **Pending** (waiting for the connection, a rate limit or the next run), **Failed** (needs the person, or an upload failed).
 
-**Identity of a problem:** LeetCode's slug, Codeforces' contest and index, CodeChef's code. One folder each. Solving it again replaces the code and adds the date to `meta.json`. Fields that people added there are kept.
+**Identity of a problem:** LeetCode's slug, Codeforces' contest and index, CodeChef's code, CSES' task number, GeeksforGeeks' problem number. One folder each. Solving it again replaces the code and adds the date to `meta.json`. Fields that people added there are kept.
+
+**Platforms without a history to page through.** CSES and GeeksforGeeks only list what is solved (`wholeList`). That list is read on every run, and only problems that aren't known yet are looked up. A problem solved again doesn't change the list, so for CSES the number of the submission is taken from the address of its page (`nudges`).
+
+**The README.** With `prefs.readme` on, `GitHub.push` adds the table of solved problems to the commit it makes anyway. It is counted from the file list, and only the part between the two marks is written.
 
 **Switching repositories** starts a new record for the new one and imports everything there. The old one isn't touched.
 
@@ -80,7 +87,7 @@ Everything is in `browser.storage.local`:
 | Key | Content |
 |---|---|
 | `config` | Settings and the token. `version` is 3. `lib/migrate.js` turns older ones into it. |
-| `state`, `state:codeforces`, `state:codechef` | Progress per platform |
+| `state`, and `state:` with a platform's name | Progress per platform |
 | `activity` | The last 30 things that happened |
 | `news`, `nudges` | What's new, and submissions that were just made |
 

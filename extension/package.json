@@ -1,9 +1,9 @@
 {
   "name": "solvecommit",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
-  "description": "Saves your latest accepted LeetCode, Codeforces and CodeChef solutions to a GitHub repo of your own.",
+  "description": "Saves your latest accepted LeetCode, Codeforces, CodeChef, CSES and GeeksforGeeks solutions to a GitHub repo of your own.",
   "scripts": {
     "site:versions": "node scripts/site-versions.mjs",
     "dev": "wxt",

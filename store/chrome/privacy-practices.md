@@ -3,7 +3,7 @@
 ## Single purpose description
 
 ```text
-Copy the user's accepted LeetCode solutions (and, if the user switches them on, Codeforces and CodeChef solutions) into a GitHub repository the user chooses.
+Copy the user's accepted LeetCode solutions (and, if the user switches them on, Codeforces, CodeChef, CSES and GeeksforGeeks solutions) into a GitHub repository the user chooses.
 ```
 
 ## storage
@@ -21,7 +21,7 @@ Runs the sync every 30 minutes and retries after a network error or rate limit, 
 ## webRequest
 
 ```text
-Notices that a submission was made on leetcode.com (or codeforces.com and codechef.com, once the user switches them on), to start a sync soon after. It only observes: no request is blocked or changed, and no content is read. On codechef.com the submission's number is taken from the address, to save that solution.
+Notices that a submission was made on leetcode.com (or codeforces.com, codechef.com, cses.fi and geeksforgeeks.org, once the user switches them on), to start a sync soon after. It only observes: no request is blocked or changed, and no content is read. On codechef.com and cses.fi the submission's number is taken from the address, to save that solution.
 ```
 
 ## declarativeNetRequestWithHostAccess
@@ -43,8 +43,10 @@ leetcode.com: reads the signed-in user's submission history, accepted code and p
 api.github.com: lists the user's repositories so they can choose one, and writes the solutions, the profile and the portfolio website to it.
 Optional, asked for only when the user turns the feature on:
 github.com: GitHub's sign-in with a code (device flow), used when an older sign-in is given access to private repositories, and as a fallback.
-codeforces.com: reads the user's submissions through the official API, with the user's own API key.
+codeforces.com: reads the user's submissions through the official API, with the user's own API key, or without a key from the user's own submission pages.
 www.codechef.com: reads the signed-in user's submissions and accepted code.
+cses.fi: reads the signed-in user's solved problems and accepted code.
+*.geeksforgeeks.org: reads the signed-in user's solved problems and accepted code, which are on two subdomains.
 ```
 
 ## Are you using remote code?
@@ -56,7 +58,7 @@ No, I am not using remote code.
 Google counts data as collected even when it only stays in the browser. The form's wording may differ slightly.
 
 Tick:
-- **Personally identifiable information**: the user's GitHub, LeetCode, Codeforces and CodeChef usernames, and the name and links they put in their profile.
+- **Personally identifiable information**: the user's GitHub, LeetCode, Codeforces, CodeChef, CSES and GeeksforGeeks usernames, and the name and links they put in their profile.
 - **Authentication information**: the GitHub token and the Codeforces API key, kept in the browser.
 - **Website content**: the user's own solutions and their stats, sent only to their GitHub repository.
 

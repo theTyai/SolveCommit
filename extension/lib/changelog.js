@@ -1,6 +1,18 @@
 /** What's new, as shown on the Help page. Newest first. The full story is in CHANGELOG.md. */
 export const changelog = [
   {
+    version: '2.1.0',
+    date: '2026-12-29',
+    changes: [
+      'Two new platforms: CSES, and GeeksforGeeks as an experiment. Switch them on in Settings, Platforms, or in the popup.',
+      'Setup is one screen: your repository and your platforms, with one button.',
+      'A switch for every platform in the popup, and links to report a problem or suggest a feature.',
+      'The portfolio website has a new design with a dark and a light theme, a picture to share, a résumé view and a monthly goal. Update it in Settings, Portfolio website.',
+      'A summary of your solved problems for the README of your repository. Switch it on in Settings, Syncing.',
+      'Codeforces can be tried with only a handle. An API key is still the reliable way.',
+    ],
+  },
+  {
     version: '2.0.1',
     date: '2026-12-27',
     changes: [
