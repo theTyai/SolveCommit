@@ -203,6 +203,7 @@ export const strings = {
       linkedin: 'Write the address of your LinkedIn profile, for example linkedin.com/in/your-name.',
       x: "That doesn't look like an X username.",
       website: 'Write the full address of your website, for example https://your-name.com.',
+      goal: 'Write a number from 1 to 999, or leave it empty.',
     },
   },
 
@@ -452,6 +453,8 @@ export const strings = {
       bio: 'About you, in one line',
       avatar: 'Picture address',
       avatarHint: 'Leave it empty to use your GitHub picture.',
+      goal: 'Goal: new problems a month',
+      goalHint: 'Optional. Your website then shows how far you are.',
       links: 'Links',
       linksHint: 'Your username, or the address of your profile.',
       fields: {

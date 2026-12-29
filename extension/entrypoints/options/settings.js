@@ -230,7 +230,7 @@ function profile() {
         ...Object.fromEntries(store.OTHER_SITES.filter((x) => store.siteOn(app.config, x)).map((x) => [x, app.config[x].handle ?? ''])),
       };
       const input = (name, props) =>
-        plainInput(`profile-${name}`, { name, value: typeof values[name] === 'string' ? values[name] : '', ...props });
+        plainInput(`profile-${name}`, { name, value: ['string', 'number'].includes(typeof values[name]) ? values[name] : '', ...props });
       const button = el('button', { id: 'profile-save', className: 'main', textContent: t.saveProfile });
       const form = el(
         'form',
@@ -238,6 +238,7 @@ function profile() {
         field(t.name, input('name', { maxLength: 60 })),
         field(t.bio, input('bio', { maxLength: 160 })),
         field(t.avatar, input('avatar', { type: 'url' }), t.avatarHint),
+        field(t.goal, input('goal', { inputMode: 'numeric', maxLength: 3 }), t.goalHint),
         el('h3', { textContent: t.links }),
         el('p', { className: 'hint', textContent: t.linksHint }),
         el(

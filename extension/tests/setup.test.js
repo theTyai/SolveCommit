@@ -442,8 +442,14 @@ describe('the profile', () => {
         x: '@ada',
         linkedin: 'linkedin.com/in/ada?utm_source=share',
         website: 'ada.dev',
+        cses: 'https://cses.fi/user/77/',
+        geeksforgeeks: 'https://www.geeksforgeeks.org/user/ada/',
+        goal: '30',
       }),
     ).toEqual({
+      cses: '77',
+      geeksforgeeks: 'ada',
+      goal: 30,
       name: 'Ada Lovelace',
       leetcode: 'ada_l',
       codeforces: 'ada.l',
@@ -463,6 +469,8 @@ describe('the profile', () => {
       linkedin: 'https://notlinkedin.com/in/x',
       website: 'javascript:alert(1)',
       avatar: 'http://x.y/z.png',
+      cses: 'grinder',
+      goal: '0',
     };
     for (const [field, value] of Object.entries(wrong)) {
       let error;

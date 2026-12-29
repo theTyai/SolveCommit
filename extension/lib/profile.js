@@ -31,6 +31,7 @@ export const PROFILE_FIELDS = [
   'linkedin',
   'x',
   'website',
+  'goal',
 ];
 
 const bad = (field) => Object.assign(new SyncError('input', t.bad[field]), { name: field });
@@ -53,6 +54,9 @@ export function cleanProfile(typed) {
     if (!text) continue;
     if (field === 'name' || field === 'bio') {
       out[field] = text.slice(0, field === 'name' ? 60 : 160);
+    } else if (field === 'goal') {
+      if (!/^\d{1,3}$/.test(text) || !Number(text)) throw bad(field);
+      out[field] = Number(text);
     } else if (HANDLES[field]) {
       out[field] = handleOf(field, text);
     } else {
