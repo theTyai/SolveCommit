@@ -41,3 +41,14 @@ ul, ol { padding-left: 20px; } li { margin: 7px 0; }
   .guide .rail { top: 66px; z-index: 5; margin: 0 calc(var(--gutter) * -1); padding: 12px var(--gutter); background: var(--bg); border-bottom: 1px solid var(--line); } .guide .rail ol { display: flex; gap: 8px; } .guide .rail li { flex: 1; } .guide .rail a { padding: 8px 0; font-size: 0; } .guide .rail a::before { width: 100%; height: 10px; } .rail .fine { margin: 4px 0 0; }
   .step, .step:first-child { scroll-margin-top: 150px; }
 }
+
+/* A platform's own page, and all of them compared. */
+.pmark { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: color-mix(in srgb, var(--tint) 20%, #000); color: var(--tint); font: 700 12px/1 var(--mono); letter-spacing: -.04em; }
+.pmark.leetcode { --tint: var(--lc); } .pmark.codeforces { --tint: var(--cf); } .pmark.codechef { --tint: var(--cc); } .pmark.cses { --tint: var(--cs); } .pmark.geeksforgeeks { --tint: var(--gg); }
+.phead { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; } .phead .pmark { width: 60px; height: 60px; border-radius: 14px; font-size: 21px; }
+.ptag { color: var(--medium); font-size: 14px; font-weight: 400; }
+.platform { display: grid; gap: 64px; } .platform > section { max-width: 760px; } .platform.wide > section { max-width: none; min-width: 0; } .platform h2 { margin-bottom: 18px; } .platform ol { margin: 0 0 18px; font-size: 17px; } .platform .install { margin-top: 20px; }
+.pfacts { margin: 0 0 24px; } .pfacts div { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 4px 24px; padding: 13px 0; border-top: 1px solid var(--line); } .pfacts dt { color: var(--soft); } .pfacts dd { margin: 0; } .platform .code { background: var(--black); border: 1px solid var(--line); border-radius: 8px; }
+.pothers { display: flex; flex-wrap: wrap; gap: 12px 26px; padding-top: 28px; border-top: 1px solid var(--line); } .pothers a, .ptable th a { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; } .pothers a:hover, .ptable th a:hover { text-decoration: underline; }
+.ptable { overflow-x: auto; } .ptable table { width: 100%; min-width: 980px; border-collapse: collapse; } .ptable th, .ptable td { padding: 15px 20px 15px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); font-size: 15px; } .ptable thead th { font-size: 16px; font-weight: 600; } .ptable tbody th { width: 150px; color: var(--soft); font-weight: 400; } .ptable .ptag { display: block; margin: 4px 0 0 44px; }
+@media (max-width: 640px) { .pfacts div { grid-template-columns: minmax(0, 1fr); } }

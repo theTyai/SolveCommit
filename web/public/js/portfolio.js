@@ -330,7 +330,7 @@ export function startPortfolio(root, { today, solves }) {
             heading("Difficulty on LeetCode"),
             bars(difficulty(list), (i) => ["f-easy", "f-medium", "f-hard"][i]),
             el("br"),
-            heading("Ratings on Codeforces and CodeChef"),
+            heading("Ratings"),
             bars(ratings(list), () => "f-soft"),
           ),
         ),

@@ -10,7 +10,7 @@
 .hero .fine { margin: 20px 0 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 30px 0 0; padding: 20px 0 0; border-top: 1px solid var(--line); list-style: none; font-weight: 500; }
 .chips li::before, .features tbody th::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 9px; border-radius: 2px; background: var(--dot); }
-.lc { --dot: var(--lc); } .cf { --dot: var(--cf); } .cc { --dot: var(--cc); }
+.lc { --dot: var(--lc); } .cf { --dot: var(--cf); } .cc { --dot: var(--cc); } .cs { --dot: var(--cs); } .gg { --dot: var(--gg); }
 .hero-demo { justify-self: center; width: 100%; max-width: 372px; }
 .hero-demo .demo-note { text-align: center; }
 

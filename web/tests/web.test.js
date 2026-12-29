@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
+import { comparison, platformPage, PLATFORMS } from "../platforms.js";
 import { checkConfig, fill, sitemap, timeline, withContents } from "../build.js";
 import { difficulty, makeJourney, months, perDay, search, streaks, weeks } from "../public/js/journey.js";
 import { lastPage, readStats } from "../public/js/stats.js";
@@ -46,6 +47,19 @@ test("config: store links lead to the stores", () => {
   for (const siteUrl of [undefined, "http://a.b", "https://a.b/"]) assert.throws(() => checkConfig({ ...good, siteUrl }), /siteUrl/);
   assert.match(sitemap(good), /<loc>https:\/\/a\.b\/<\/loc>[\s\S]*<loc>https:\/\/a\.b\/privacy<\/loc>/);
   assert.throws(() => checkConfig({ ...good, statsRepo: "https://github.com/a/b" }), /statsRepo/);
+});
+
+test("platforms: a page for each, complete, and the same facts in the comparison", () => {
+  const table = comparison();
+  const known = ["name", "mark", "lead", "needs", "history", "fresh", "details", "contests", "left", "folder", "steps", "asks"];
+  for (const [id, p] of Object.entries(PLATFORMS)) {
+    for (const key of known) assert.ok(p[key]?.length, `${id} ${key}`);
+    const page = platformPage(id);
+    assert.ok(p.folder.startsWith(`${id}/`) && page.includes(p.folder));
+    assert.ok(page.includes(p.needs) && table.includes(p.needs) && table.includes(`href="/${id}"`));
+    for (const other of Object.keys(PLATFORMS)) assert.equal(page.includes(`href="/${other}"`), other !== id);
+  }
+  assert.match(sitemap({ siteUrl: "https://a.b" }), /a\.b\/cses<\/loc>/);
 });
 
 test("stats: asked for once an hour", async () => {

@@ -6,12 +6,13 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { marked } from "marked";
+import { comparison, platformPage, PLATFORMS } from "./platforms.js";
 
 /** The pages: title, description, and the script each one needs besides site.js. */
 const PAGES = {
   index: {
     title: "SolveCommit: your coding solutions, on your GitHub",
-    about: "Saves your accepted LeetCode, Codeforces and CodeChef solutions to your own GitHub repo, and turns them into a portfolio.",
+    about: "Saves your accepted LeetCode, Codeforces, CodeChef, CSES and GeeksforGeeks solutions to your own GitHub repo, and turns them into a portfolio.",
     script: "home",
   },
   guide: {
@@ -24,6 +25,10 @@ const PAGES = {
     about: "Answers about installing SolveCommit, GitHub, syncing, platforms and privacy.",
     script: "faq",
   },
+  platforms: { title: "Platforms compared · SolveCommit", about: "What SolveCommit saves from LeetCode, Codeforces, CodeChef, CSES and GeeksforGeeks, and what each one needs." },
+  ...Object.fromEntries(
+    Object.entries(PLATFORMS).map(([id, { name, lead }]) => [id, { title: `Save ${name} solutions to GitHub · SolveCommit`, about: lead, platform: true }]),
+  ),
   installed: { title: "Access given · SolveCommit", about: "SolveCommit can use the repositories you picked.", hidden: true },
   changelog: { title: "Changelog · SolveCommit", about: "What changed in each version of SolveCommit." },
   privacy: { title: "Privacy policy · SolveCommit", about: "What SolveCommit reads, where it goes and what is stored.", script: "toc" },
@@ -123,10 +128,11 @@ export function build(root) {
     changelog: timeline(read("content/CHANGELOG.md")),
     policy: policy.body,
     contents: policy.links,
+    comparison: comparison(),
   };
   const layout = read("pages/layout.html");
-  for (const [name, { title, about, script = "" }] of Object.entries(PAGES)) {
-    const body = fill(read(`pages/${name}.html`), values);
+  for (const [name, { title, about, script = "", platform }] of Object.entries(PAGES)) {
+    const body = fill(platform ? platformPage(name) : read(`pages/${name}.html`), values);
     const page = fill(layout, { title, about, script, name, address: addressOf(config, name), home: name === "index", body, ...shared });
     // Marks the link to the page itself.
     writeFileSync(

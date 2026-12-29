@@ -12,7 +12,7 @@
 
 <section data-topic="GitHub"><h2>GitHub</h2>
 <details><summary>Can I use a private repo?</summary><p>Yes. Press <b>Allow private repositories</b> where you choose the repository, and approve on GitHub once more.</p></details>
-<details><summary>Can I use a repo that already has other things in it?</summary><p>Yes. It writes the folders <code>leetcode</code>, <code>codeforces</code> and <code>codechef</code>, <code>site</code> for the website and <code>solvecommit.json</code> for your profile. Nothing else is touched.</p></details>
+<details><summary>Can I use a repo that already has other things in it?</summary><p>Yes. It writes one folder per platform, such as <code>leetcode</code>, <code>site</code> for the website and <code>solvecommit.json</code> for your profile. With the summary switched on, it also keeps a small table in your README, between two marks. Nothing else is touched.</p></details>
 <details><summary>What does a commit look like?</summary><p>One commit per problem, named after it and dated when you solved it. Solves more than a day old, such as an import, go up with at most 5 problems per commit.</p></details>
 <details><summary>What if I delete a folder in my repo?</summary><p>It is pushed again on the next sync, because the repo is compared with your history.</p></details>
 </section>
@@ -25,10 +25,11 @@
 </section>
 
 <section data-topic="Platforms"><h2>Platforms</h2>
-<details><summary>Why does Codeforces need an API key?</summary><p>Codeforces only shares your code with a key of your own. You make one at <a href="https://codeforces.com/settings/api">codeforces.com/settings/api</a>. The key's secret is never sent: it signs the requests on your computer.</p></details>
+<details><summary>Which platforms work?</summary><p>LeetCode, Codeforces, CodeChef, CSES and, as an experiment, GeeksforGeeks. <a href="/platforms">This page compares them</a>.</p></details>
+<details><summary>Does Codeforces need an API key?</summary><p>You can try it with only your handle, but Codeforces often stops to check for a person before it shows your code. With a key of your own it always works. You make one at <a href="https://codeforces.com/settings/api">codeforces.com/settings/api</a>. The key's secret is never sent: it signs the requests on your computer.</p></details>
 <details><summary>Which CodeChef problems are saved?</summary><p>All you solved with full marks: from practice, practice courses and contests. Partly accepted solutions are left out. Stay signed in to CodeChef, because it hides some solutions from everyone but you.</p></details>
 <details><summary>What if CodeChef changes its site?</summary><p>CodeChef has no official way to read your solutions, so the extension reads the same addresses CodeChef's own pages use. If they change, the extension stops and tells you, and nothing is lost. An update then picks up what is missing.</p></details>
-<details><summary>Does the portfolio show Codeforces and CodeChef?</summary><p>Yes. One heatmap counts all three, and you can pick one platform to look at. Codeforces and CodeChef problems show their rating.</p></details>
+<details><summary>Does the portfolio show every platform?</summary><p>Yes. One heatmap counts them all, and you can pick one platform to look at. Codeforces and CodeChef problems show their rating, LeetCode and GeeksforGeeks their difficulty, and CSES its sections.</p></details>
 <details><summary>Are Codeforces gym problems saved?</summary><p>No. They are often private, so they are left out.</p></details>
 </section>
 
@@ -42,6 +43,8 @@
 <section data-topic="Portfolio"><h2>Portfolio</h2>
 <details><summary>Do I have to deploy the website?</summary><p>No. Your solutions are saved either way, and the website waits in your repository.</p></details>
 <details><summary>Can I change the website?</summary><p>Yes, it is yours. When a new version of SolveCommit has a newer website, unchanged files update with one click, and it asks before it replaces a file you changed.</p></details>
+<details><summary>Is there a light theme?</summary><p>Yes. The website follows the visitor's system, and a button at the top switches between dark and light.</p></details>
+<details><summary>Can I show it to a recruiter?</summary><p>Press <b>Résumé view</b> for one page to print or save as PDF, or <b>Share</b> for a picture with your numbers.</p></details>
 <details><summary>Can I host it somewhere other than Vercel?</summary><p>Yes, anywhere that serves files. <code>site/DEPLOY.md</code> in your repository says how.</p></details>
 <details><summary>Does it work without SolveCommit?</summary><p>Yes. It is a complete project that reads the solution folders next to it.</p></details>
 </section>
