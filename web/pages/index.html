@@ -4,23 +4,21 @@
 <p class="lead">Automatically sync your accepted coding solutions to GitHub and turn your problem-solving journey into a portfolio you can actually showcase.</p>
 <div class="row"><a class="button main" href="/guide#install">Get started</a><a class="button" href="#product">Explore the demo</a></div>
 <p class="fine">Free and open source. {{#if chromeUrl}}For Firefox, Chrome, Edge and Brave.{{else}}On Firefox now, Chrome is coming soon.{{/if}}</p>
-<ul class="chips" aria-label="Supported platforms"><li class="lc">LeetCode</li><li class="cf">Codeforces</li><li class="cc">CodeChef</li><li class="cs">CSES</li><li class="gg">GeeksforGeeks</li></ul>
+<ul class="chips" aria-label="Supported platforms"><li>{{mark_leetcode}}LeetCode</li><li>{{mark_codeforces}}Codeforces</li><li>{{mark_codechef}}CodeChef</li><li>{{mark_cses}}CSES</li><li>{{mark_geeksforgeeks}}GeeksforGeeks</li></ul>
 </div>
-<div class="hero-demo"><div class="orbit" aria-hidden="true"><svg viewBox="0 0 700 460" fill="none"><defs><linearGradient id="ring" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#76f590"/><stop offset=".5" stop-color="#135c2c"/><stop offset="1" stop-color="#6af089"/></linearGradient></defs><ellipse cx="350" cy="230" rx="325" ry="120" transform="rotate(-18 350 230)" pathLength="100" stroke="url(#ring)" stroke-width="9"/></svg><i class="lc in">746</i><i class="cf in">71A</i><i class="cc in">STSUM</i><i class="out"></i><i class="out"></i><i class="out"></i></div>
+<div class="hero-demo"><div class="orbit" aria-hidden="true"><svg viewBox="0 0 700 460" fill="none"><defs><linearGradient id="ring" x1="0" y1="1" x2="1" y2="0"><stop class="ring-a"/><stop offset=".5" class="ring-b"/><stop offset="1" class="ring-a"/></linearGradient></defs><ellipse cx="350" cy="230" rx="325" ry="120" transform="rotate(-18 350 230)" pathLength="100" stroke="url(#ring)" stroke-width="6"/></svg><i class="lc in">746</i><i class="cf in">71A</i><i class="cc in">STSUM</i><i class="out"></i><i class="out"></i><i class="out"></i></div>
 <div class="popup" id="popup" role="group" aria-label="Demo of the extension's popup">
-<div class="pp-head"><span class="pp-brand"><img src="/brand/mark.png" width="32" height="24" alt="" /><img src="/brand/wordmark.png" width="110" height="17" alt="SolveCommit" /></span><a class="pp-button" href="#product">View my site</a></div>
-<div class="pp-main">
+<div class="pp-head"><img src="/brand/mark.png" width="32" height="24" alt="" />SolveCommit<span>v{{version}}</span></div>
+<div class="pp-card"><div class="pp-repo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 3.500H19v17H6.500A2.500 2.500 0 0 1 4 18V6a2.500 2.500 0 0 1 2.500-2.500zM4 18a2.500 2.500 0 0 1 2.500-2.500H19M8.500 7.500h6"/></svg><div><small>Saving to</small><b>your-name/solutions</b></div><span class="pp-pill wait">Pending</span></div>
 <p class="pp-overall" role="status">2 problems still to push.</p>
-<ul class="pp-platforms">
-<li data-site="leetcode"><div><b>LeetCode</b><span class="pp-count">341 of 341</span></div><i class="meter full"><i></i></i><p>Up to date.</p></li>
-<li data-site="codeforces"><div><b>Codeforces</b><span class="pp-count">117 of 117</span></div><i class="meter full"><i></i></i><p>Up to date.</p></li>
-<li data-site="codechef"><div><b>CodeChef</b><span class="pp-count">56 of 58</span></div><i class="meter"><i></i></i><p>2 problems still to push.</p></li>
-</ul>
-<button class="pp-sync" type="button">Sync now</button>
-<h2>Latest solutions</h2>
-<ol class="pp-recent"><li class="easy"><span>543</span>Diameter of Binary Tree</li><li><span>71A</span>Way Too Long Words</li><li class="medium"><span>2104</span>Sum of Subarray Ranges</li><li class="easy"><span>100</span>Same Tree</li><li><span>1296A</span>Array with Odd Sum</li></ol>
-</div>
-<div class="pp-foot"><a href="#repo">Open repo</a><a href="/guide">Dashboard</a><a href="/faq">Settings</a><span>v{{version}}</span></div>
+<button class="pp-sync" type="button">Sync now</button></div>
+<div class="pp-card"><h2>Platforms</h2><ul class="pp-platforms">
+<li data-site="leetcode">{{mark_leetcode}}<div><b>LeetCode</b><p>Up to date.</p></div><span class="pp-count">341 of 341</span><i class="meter full"><i></i></i></li>
+<li data-site="codeforces">{{mark_codeforces}}<div><b>Codeforces</b><p>Up to date.</p></div><span class="pp-count">117 of 117</span><i class="meter full"><i></i></i></li>
+<li data-site="codechef">{{mark_codechef}}<div><b>CodeChef</b><p>2 problems still to push.</p></div><span class="pp-count">56 of 58</span><i class="meter"><i></i></i></li>
+</ul></div>
+<div class="pp-card"><h2>Latest solutions</h2>
+<ol class="pp-recent"><li class="easy"><span>543</span>Diameter of Binary Tree</li><li><span>71A</span>Way Too Long Words</li><li class="medium"><span>2104</span>Sum of Subarray Ranges</li></ol></div>
 </div>
 <p class="demo-note"><span id="popup-note">A demo of the popup, with example data. Press Sync now.</span></p>
 </div>
@@ -54,7 +52,7 @@
 <button class="button main" type="button" id="submit">Submit</button></div>
 </div>
 <div class="scene" id="scene-2">
-<div class="popup flat" aria-label="The popup while it syncs"><div class="pp-head"><span class="pp-brand"><img src="/brand/mark.png" width="32" height="24" alt="" /><img src="/brand/wordmark.png" width="110" height="17" alt="SolveCommit" /></span></div><div class="pp-main"><p class="pp-overall">Syncing…</p><ul class="pp-platforms"><li><div><b>LeetCode</b><span class="pp-count">341 of 342</span></div><i class="meter most"><i></i></i><p>Reading solution 1 of 1 to push from LeetCode: Min Cost Climbing Stairs…</p></li></ul></div></div>
+<div class="popup flat" aria-label="The popup while it syncs"><div class="pp-head"><img src="/brand/mark.png" width="32" height="24" alt="" />SolveCommit</div><div class="pp-card"><div class="pp-repo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 3.500H19v17H6.500A2.500 2.500 0 0 1 4 18V6a2.500 2.500 0 0 1 2.500-2.500zM4 18a2.500 2.500 0 0 1 2.500-2.500H19M8.500 7.500h6"/></svg><div><small>Saving to</small><b>your-name/solutions</b></div><span class="pp-pill busy">Syncing</span></div></div><div class="pp-card"><ul class="pp-platforms"><li>{{mark_leetcode}}<div><b>LeetCode</b><p>Reading solution 1 of 1 to push from LeetCode: Min Cost Climbing Stairs…</p></div><span class="pp-count">341 of 342</span><i class="meter most"><i></i></i></li></ul></div></div>
 <ol class="checks"><li>A submission was made on leetcode.com</li><li>LeetCode's history says it was accepted</li><li>Not from a contest that is still running</li><li><code>your-name/solutions</code> doesn't have it yet</li></ol>
 </div>
 <div class="scene" id="scene-3">
@@ -97,11 +95,11 @@
 <div class="pick" aria-hidden="true"><span>your-name/solutions</span><ul><li class="on">your-name/solutions</li><li>your-name/dsa</li><li>your-name/portfolio</li></ul></div></article>
 <article class="wide"><h3>Five platforms, one repo</h3><p>Switch on the ones you use. Each keeps its own folder and its own progress. <a href="/platforms">Compare them</a></p>
 <table><thead><tr><th scope="col">Platform</th><th scope="col">What it needs</th><th scope="col">Folder</th></tr></thead><tbody>
-<tr class="lc"><th scope="row">LeetCode</th><td>Your sign-in in this browser</td><td><code>leetcode/</code></td></tr>
-<tr class="cf"><th scope="row">Codeforces</th><td>Your handle, best with your own API key</td><td><code>codeforces/</code></td></tr>
-<tr class="cc"><th scope="row">CodeChef</th><td>Your username and sign-in in this browser</td><td><code>codechef/</code></td></tr>
-<tr class="cs"><th scope="row">CSES</th><td>Your sign-in in this browser</td><td><code>cses/</code></td></tr>
-<tr class="gg"><th scope="row">GeeksforGeeks <small>experimental</small></th><td>Your username and sign-in in this browser</td><td><code>geeksforgeeks/</code></td></tr></tbody></table></article>
+<tr><th scope="row">{{mark_leetcode}}LeetCode</th><td>Your sign-in in this browser</td><td><code>leetcode/</code></td></tr>
+<tr><th scope="row">{{mark_codeforces}}Codeforces</th><td>Your handle, best with your own API key</td><td><code>codeforces/</code></td></tr>
+<tr><th scope="row">{{mark_codechef}}CodeChef</th><td>Your username and sign-in in this browser</td><td><code>codechef/</code></td></tr>
+<tr><th scope="row">{{mark_cses}}CSES</th><td>Your sign-in in this browser</td><td><code>cses/</code></td></tr>
+<tr><th scope="row">{{mark_geeksforgeeks}}GeeksforGeeks</th><td>Your username and sign-in in this browser</td><td><code>geeksforgeeks/</code></td></tr></tbody></table></article>
 </div>
 </section>
 

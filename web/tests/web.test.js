@@ -51,7 +51,7 @@ test("config: store links lead to the stores", () => {
 
 test("platforms: a page for each, complete, and the same facts in the comparison", () => {
   const table = comparison();
-  const known = ["name", "mark", "lead", "needs", "history", "fresh", "details", "contests", "left", "folder", "steps", "asks"];
+  const known = ["name", "lead", "needs", "history", "fresh", "details", "contests", "left", "folder", "steps", "asks"];
   for (const [id, p] of Object.entries(PLATFORMS)) {
     for (const key of known) assert.ok(p[key]?.length, `${id} ${key}`);
     const page = platformPage(id);

@@ -6,13 +6,15 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { marked } from "marked";
+import { mark } from "./marks.js";
 import { comparison, platformPage, PLATFORMS } from "./platforms.js";
 
 /** The pages: title, description, and the script each one needs besides site.js. */
 const PAGES = {
   index: {
     title: "SolveCommit: your coding solutions, on your GitHub",
-    about: "Saves your accepted LeetCode, Codeforces, CodeChef, CSES and GeeksforGeeks solutions to your own GitHub repo, and turns them into a portfolio.",
+    about:
+      "Saves your accepted LeetCode, Codeforces, CodeChef, CSES and GeeksforGeeks solutions to your own GitHub repo, and turns them into a portfolio.",
     script: "home",
   },
   guide: {
@@ -25,9 +27,15 @@ const PAGES = {
     about: "Answers about installing SolveCommit, GitHub, syncing, platforms and privacy.",
     script: "faq",
   },
-  platforms: { title: "Platforms compared · SolveCommit", about: "What SolveCommit saves from LeetCode, Codeforces, CodeChef, CSES and GeeksforGeeks, and what each one needs." },
+  platforms: {
+    title: "Platforms compared · SolveCommit",
+    about: "What SolveCommit saves from LeetCode, Codeforces, CodeChef, CSES and GeeksforGeeks, and what each one needs.",
+  },
   ...Object.fromEntries(
-    Object.entries(PLATFORMS).map(([id, { name, lead }]) => [id, { title: `Save ${name} solutions to GitHub · SolveCommit`, about: lead, platform: true }]),
+    Object.entries(PLATFORMS).map(([id, { name, lead }]) => [
+      id,
+      { title: `Save ${name} solutions to GitHub · SolveCommit`, about: lead, platform: true },
+    ]),
   ),
   installed: { title: "Access given · SolveCommit", about: "SolveCommit can use the repositories you picked.", hidden: true },
   changelog: { title: "Changelog · SolveCommit", about: "What changed in each version of SolveCommit." },
@@ -129,6 +137,7 @@ export function build(root) {
     policy: policy.body,
     contents: policy.links,
     comparison: comparison(),
+    ...Object.fromEntries(Object.keys(PLATFORMS).map((id) => [`mark_${id}`, mark(id)])),
   };
   const layout = read("pages/layout.html");
   for (const [name, { title, about, script = "", platform }] of Object.entries(PAGES)) {

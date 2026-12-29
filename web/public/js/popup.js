@@ -10,6 +10,11 @@ const WAITING = [
 export function startPopup(root, note, sent) {
   const button = $(".pp-sync", root);
   const overall = $(".pp-overall", root);
+  const pill = $(".pp-pill", root);
+  const status = (text, tone = "") => {
+    pill.textContent = text;
+    pill.className = `pp-pill ${tone}`;
+  };
   const recent = $(".pp-recent", root);
   const row = $('[data-site="codechef"]', root);
   const first = $$("li", recent).map((li) => li.cloneNode(true));
@@ -33,7 +38,8 @@ export function startPopup(root, note, sent) {
     button.disabled = true;
     row.classList.add("busy");
     button.textContent = "Syncing…";
-    overall.textContent = "Syncing…";
+    overall.textContent = "2 problems still to push.";
+    status("Syncing", "busy");
     note.textContent = "A demo of the popup, with example data.";
     say(56, "Reading your CodeChef history…");
     await wait(1300);
@@ -51,6 +57,7 @@ export function startPopup(root, note, sent) {
     }
     say(58, "Up to date.");
     row.classList.remove("busy");
+    status("Synced");
     const total = el("span", {}, "516");
     overall.replaceChildren(total, " problems saved on GitHub.");
     countUp(total, 516, 440, 900);

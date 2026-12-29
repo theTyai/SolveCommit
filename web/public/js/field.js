@@ -2,7 +2,6 @@
 import { still, whileSeen } from "./dom.js";
 
 const SIZE = 26;
-const COLORS = ["12 63 29", "25 108 46", "46 160 67", "86 211 100"];
 
 export function startField(canvas) {
   const area = canvas.parentElement;
@@ -13,6 +12,19 @@ export function startField(canvas) {
   let pointer = null;
   let running = false;
   let last = 0;
+  // The squares have the colours of the theme that is on.
+  let colors = [];
+  let empty = "";
+  const paint = () => {
+    const css = getComputedStyle(document.documentElement);
+    colors = [1, 2, 3, 4].map((n) => css.getPropertyValue(`--h${n}`).trim());
+    empty = css.getPropertyValue("--cell").trim();
+  };
+  paint();
+  addEventListener("themechange", () => {
+    paint();
+    draw(performance.now());
+  });
 
   function size() {
     const sharp = Math.min(devicePixelRatio, 2);
@@ -21,7 +33,7 @@ export function startField(canvas) {
     canvas.height = height * sharp;
     pen.setTransform(sharp, 0, 0, sharp, 0, 0);
     columns = Math.ceil(width / SIZE);
-    cells = Array.from({ length: columns * Math.ceil(height / SIZE) }, () => ({ light: Math.random() < 0.14 ? Math.random() * 0.8 : 0 }));
+    cells = Array.from({ length: columns * Math.ceil(height / SIZE) }, () => ({ light: Math.random() < 0.08 ? Math.random() * 0.8 : 0 }));
     draw(0);
   }
 
@@ -39,13 +51,13 @@ export function startField(canvas) {
         const near = 1 - Math.hypot(x + 11 - pointer.x, y + 11 - pointer.y) / 130;
         if (near > 0) cell.light = Math.max(cell.light, near);
       }
-      pen.fillStyle =
-        cell.light > 0.04
-          ? `rgb(${COLORS[Math.min(3, Math.floor(cell.light * 4))]} / ${0.25 + cell.light * 0.6})`
-          : "rgb(255 255 255 / .022)";
+      const lit = cell.light > 0.04;
+      pen.globalAlpha = lit ? 0.25 + cell.light * 0.6 : 1;
+      pen.fillStyle = lit ? colors[Math.min(3, Math.floor(cell.light * 4))] : empty;
       pen.beginPath();
       pen.roundRect(x, y, SIZE - 5, SIZE - 5, 4);
       pen.fill();
+      pen.globalAlpha = 1;
       cell.light *= 0.965;
     });
   }

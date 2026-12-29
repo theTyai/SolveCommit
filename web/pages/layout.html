@@ -7,8 +7,8 @@
     <meta name="description" content="{{about}}" />
     <meta property="og:title" content="{{title}}" />
     <meta property="og:description" content="{{about}}" />
-    <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#101312" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#121212" />
     <link rel="canonical" href="{{address}}" />
     <meta property="og:url" content="{{address}}" />
     <meta property="og:type" content="website" />
@@ -18,6 +18,7 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="icon" href="/icon.png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script src="/js/theme.js"></script>
     <script src="/js/motion.js"></script>
     <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/css/base.css" />
@@ -29,8 +30,7 @@
     <a class="skip" href="#main">Skip to content</a>
     <header class="top" id="top">
       <div class="top-in">
-        <a class="brand" href="/"><img src="/brand/mark.png" width="43" height="32" alt="" /><img src="/brand/wordmark.png" width="136" height="21" alt="SolveCommit" /></a>
-        <button class="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+        <a class="brand" href="/"><img src="/brand/mark.png" width="43" height="32" alt="" />SolveCommit</a>
         <nav id="nav" aria-label="Main">
           <a href="/#how">How it works</a>
           <a href="/#product">Product</a>
@@ -41,6 +41,8 @@
           <a href="https://github.com/{{statsRepo}}">GitHub</a>
           <a class="button main small" href="/guide#install">Get started</a>
         </nav>
+        <button class="theme" type="button" data-theme-switch><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><g class="to-light"><circle cx="12" cy="12" r="4"/><path d="M12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1.100 1.100M17.300 17.300l1.100 1.100M5.600 18.400l1.100-1.100M17.300 6.700l1.100-1.100"/></g><path class="to-dark" d="M20 14.200A8.300 8.300 0 0 1 9.800 4a8.300 8.300 0 1 0 10.200 10.200z"/></svg></button>
+        <button class="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
       </div>
     </header>
     <main id="main">
@@ -49,7 +51,7 @@
     <footer class="foot">
       <div class="foot-in">
         <div class="foot-about">
-          <a class="brand" href="/"><img src="/brand/mark.png" width="43" height="32" alt="" /><img src="/brand/wordmark.png" width="136" height="21" alt="SolveCommit" /></a>
+          <a class="brand" href="/"><img src="/brand/mark.png" width="43" height="32" alt="" />SolveCommit</a>
           <p>Auto-commit your coding journey. A free, open-source browser extension.</p>
           <p class="fine">Not affiliated with LeetCode, Codeforces, CodeChef, CSES, GeeksforGeeks, GitHub or Vercel. Their names belong to their owners.</p>
           <button class="motion-switch" type="button" data-motion hidden></button>

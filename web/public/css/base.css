@@ -1,19 +1,30 @@
 /* The design system: colors, type, buttons, navigation and footer. Every page uses it. */
 @font-face { font-family: Geist; src: url("/fonts/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Geist Mono"; src: url("/fonts/geist-mono.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+/* True greys in both themes. Green is kept for solved days, commits and what is done; the platforms bring their own colours. */
 :root {
   color-scheme: dark;
-  --bg: #101312; --panel: #161a18; --raise: #1d2220; --line: #272d2a; --edge: #59635e;
-  --ink: #eef1ef; --soft: #a5aea9;
-  --green: #4be673; --on-green: #06210c;
-  /* The products themselves are black, so the demos are too. */
-  --black: #050606;
-  --lc: #e2a640; --cf: #6ba6ea; --cc: #c08f6c; --cs: #a79ff5; --gg: #57c17f;
-  --easy: #1cbaba; --medium: #ffb700; --hard: #ff6059;
-  --h0: #1a1e1c; --h1: #0c3f1d; --h2: #196c2e; --h3: #2ea043; --h4: #56d364;
+  --bg: #121212; --panel: #1a1a1a; --raise: #282828; --line: #2e2e2e; --edge: #767676;
+  --ink: #f4f4f4; --soft: #b0b0b0; --press: #fff; --on-ink: #141414; --focus: #6ea8ff;
+  --green: #4cc764;
+  /* Code and the demos lie a step deeper than the page. */
+  --well: #0c0c0c; --drop: rgb(0 0 0 / .7);
+  --lc: #e9a83f; --cf: #6fa9ec; --cc: #c79672; --cs: #a99ff7; --gg: #5cc283;
+  --easy: #1cbaba; --medium: #ffb700; --hard: #ff6b63;
+  --h0: #272727; --h1: #0e4429; --h2: #006d32; --h3: #26a641; --h4: #39d353; --cell: rgb(255 255 255 / .03);
   --sans: Geist, system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace;
   --gutter: clamp(20px, 4vw, 48px);
   --ease: cubic-bezier(.2, .7, .2, 1);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f5f5; --panel: #fff; --raise: #ebebeb; --line: #dedede; --edge: #8a8a8a;
+  --ink: #181818; --soft: #585858; --press: #000; --on-ink: #fff; --focus: #1f6feb;
+  --green: #187a39;
+  --well: #fff; --drop: rgb(0 0 0 / .2);
+  --lc: #935c00; --cf: #1c64b8; --cc: #8a5434; --cs: #5a4bcb; --gg: #187a39;
+  --easy: #0b716c; --medium: #8a5c00; --hard: #c02c24;
+  --h0: #e6e6e6; --h1: #9be9a8; --h2: #40c463; --h3: #30a14e; --h4: #216e39; --cell: rgb(0 0 0 / .028);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -21,7 +32,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 88px; background: var(--bg);
 body { margin: 0; color: var(--ink); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--edge); }
 a:hover { text-decoration-color: currentColor; }
-:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; border-radius: 6px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
 h1, h2, h3 { font-weight: 600; margin: 0; text-wrap: balance; }
 h1 { font-size: clamp(40px, 5.1vw, 66px); line-height: 1.02; letter-spacing: -.042em; }
 h2 { font-size: clamp(28px, 3.3vw, 42px); line-height: 1.1; letter-spacing: -.032em; }
@@ -36,13 +47,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .wrap { max-width: 1240px; margin: 0 auto; padding-left: var(--gutter); padding-right: var(--gutter); }
 .row { display: flex; flex-wrap: wrap; gap: 12px; }
 .skip { position: absolute; left: -999px; z-index: 20; }
-.skip:focus { left: 16px; top: 12px; padding: 10px 14px; background: var(--ink); color: #000; border-radius: 6px; }
+.skip:focus { left: 16px; top: 12px; padding: 10px 14px; background: var(--ink); color: var(--on-ink); border-radius: 6px; }
 
 .button { display: inline-flex; align-items: center; justify-content: center; font-weight: 550; line-height: 1.2; padding: 13px 20px; border: 1px solid var(--edge); border-radius: 8px; background: transparent; text-decoration: none; transition: background .15s, border-color .15s, transform .25s var(--ease), box-shadow .25s; }
 .button:hover { background: var(--raise); border-color: var(--soft); }
-.button.main { background: var(--green); border-color: var(--green); color: var(--on-green); }
+.button.main { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
 a.button:hover, button.button:not(:disabled):hover { transform: translateY(-2px); } .button:active { transform: scale(.97) !important; }
-.button.main:hover { box-shadow: 0 8px 28px -8px rgb(75 230 115 / .55); background: #7bf39a; border-color: #7bf39a; }
+.button.main:hover { box-shadow: 0 10px 26px -12px var(--drop); background: var(--press); border-color: var(--press); }
 .button.small { padding: 9px 14px; font-size: 14px; }
 .button.soon { color: var(--soft); border-style: dashed; cursor: default; }
 .button.soon:hover { background: none; border-color: var(--edge); }
@@ -53,7 +64,10 @@ a.button:hover, button.button:not(:disabled):hover { transform: translateY(-2px)
 .top-in { max-width: 1240px; margin: 0 auto; padding: 14px var(--gutter); display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; letter-spacing: -.02em; text-decoration: none; }
 .brand img { display: block; } .brand img:first-child { transition: transform .5s var(--ease); } .brand:hover img:first-child { transform: rotate(-8deg) scale(1.12); }
-.top nav { display: flex; align-items: center; gap: 4px; }
+.top nav { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.theme { display: none; place-items: center; flex: none; width: 38px; height: 38px; margin-left: -12px; padding: 0; color: var(--soft); background: none; border: 0; border-radius: 9px; } .js .theme { display: grid; }
+.theme:hover { color: var(--ink); background: var(--raise); } .theme svg { width: 20px; height: 20px; }
+.theme .to-dark, [data-theme="light"] .theme .to-light { display: none; } [data-theme="light"] .theme .to-dark { display: block; }
 .top nav a:not(.button) { padding: 8px 12px; font-size: 15px; color: var(--soft); text-decoration: none; border-radius: 7px; transition: color .15s; }
 .top nav a:not(.button):hover, .top nav a[aria-current] { color: var(--ink); }
 .top nav .button { margin-left: 10px; }
@@ -72,15 +86,17 @@ a.button:hover, button.button:not(:disabled):hover { transform: translateY(-2px)
 .tag { font-size: 13px; } .tag.easy { color: var(--easy); }
 .code { margin: 0; padding: 18px 20px; overflow-x: auto; font: 400 13.5px/1.75 var(--mono); tab-size: 2; }
 .code code { font-size: 1em; overflow-wrap: normal; }
+/* A small drawing for each platform. */
+.pmark { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--raise); } .pmark svg { width: 66%; height: 66%; }
 .code u { text-decoration: none; color: var(--cf); } .code s { text-decoration: none; color: var(--lc); }
 
-/* Progress as a row of heatmap cells, as in the extension. --part is the share that is done. */
-.meter { display: block; height: 10px; background: var(--h0); -webkit-mask: var(--cells); mask: var(--cells); --cells: repeating-linear-gradient(90deg, #000 0 10px, transparent 10px 13px); }
-.meter i { display: block; height: 100%; width: calc(var(--part, .966) * 100%); background: var(--h3); transition: width .6s var(--ease); }
-.meter.full i { width: 100%; background: var(--h4); } .meter.most i { width: 98%; } .meter.part i { width: 37.4%; }
+/* Progress. --part is the share that is done. */
+.meter { display: block; height: 6px; border-radius: 3px; background: var(--h0); overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: 3px; width: calc(var(--part, .966) * 100%); background: var(--ink); transition: width .6s var(--ease); }
+.meter.full i { width: 100%; } .meter.most i { width: 98%; } .meter.part i { width: 37.4%; }
 
 @media (max-width: 900px) {
-  .js .menu { display: block; }
+  .js .menu { display: block; } .theme { margin-left: auto; margin-right: -12px; }
   .js .top nav { display: none; position: absolute; left: 0; right: 0; top: 100%; padding: 8px var(--gutter) 24px; flex-direction: column; align-items: stretch; background: var(--bg); border-bottom: 1px solid var(--line); }
   .js .top.open nav { display: flex; }
   .js .top nav a:not(.button) { padding: 13px 0; font-size: 18px; border-bottom: 1px solid var(--line); border-radius: 0; }
@@ -91,7 +107,7 @@ a.button:hover, button.button:not(:disabled):hover { transform: translateY(-2px)
 @media (max-width: 520px) { .foot-in { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Motion. js/motion.js puts "motion" or "still" on the page: the visitor's own choice first, then what their system asks for. */
 .motion-switch { margin-top: 18px; padding: 7px 12px; font-size: 14px; color: var(--soft); background: none; border: 1px solid var(--edge); border-radius: 8px; } .motion-switch:hover { color: var(--ink); }
-.motion-ask { position: fixed; z-index: 12; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; width: max-content; max-width: calc(100vw - 32px); padding: 14px 16px 14px 20px; background: var(--raise); border: 1px solid var(--edge); border-radius: 12px; box-shadow: 0 18px 50px -12px #000; font-size: 15px; } .motion-ask p { margin: 0 8px 0 0; }
+.motion-ask { position: fixed; z-index: 12; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; width: max-content; max-width: calc(100vw - 32px); padding: 14px 16px 14px 20px; background: var(--raise); border: 1px solid var(--edge); border-radius: 12px; box-shadow: 0 18px 50px -12px var(--drop); font-size: 15px; } .motion-ask p { margin: 0 8px 0 0; }
 .motion .reveal { opacity: 0; transform: translateY(28px); } .motion .reveal.in { opacity: 1; transform: none; transition: opacity .7s var(--wait, 0s) var(--ease), transform .7s var(--wait, 0s) var(--ease); }
 .motion details[open] > :not(summary) { animation: open .35s var(--ease); } @keyframes open { from { opacity: 0; transform: translateY(-8px); } }
 @view-transition { navigation: auto; }
