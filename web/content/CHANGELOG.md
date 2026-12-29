@@ -1,10 +1,28 @@
 # Changelog
 
+## 2.2.0 (30 December 2026)
+
+Added
+- A light and a dark theme for the popup and the SolveCommit page. They follow your system until you pick one, with the button at the top or in Settings, Appearance.
+- The popup shows your repository with its status, a small icon for every platform, and your usernames. Switch a platform on or change a username right there.
+- Before setup, pick your platforms in the popup and they are switched on when setup starts.
+
+Changed
+- A new look in clear cards, in true greys instead of green and black. The portfolio website has it too: open Settings, Portfolio website to update yours.
+- A short outage or a dropped connection on Codeforces, CodeChef, CSES or GeeksforGeeks is tried again after a few seconds instead of ending the sync.
+- GeeksforGeeks is read from a second address when the first doesn't answer or has changed.
+- CSES is still read when its pages change a little.
+
+Fixed
+- When a site wants to check that a person is there, SolveCommit says so and links to the site, instead of showing a general error.
+- When nothing is found under a username, SolveCommit asks whether it is the right one.
+- The links at the bottom of the popup no longer wrap.
+
 ## 2.1.0 (29 December 2026)
 
 Added
 - CSES: every problem you solved in the CSES Problem Set goes to `cses/`, with your sign-in on cses.fi.
-- GeeksforGeeks, as an experiment: solved practice problems go to `geeksforgeeks/`.
+- GeeksforGeeks: solved practice problems go to `geeksforgeeks/`.
 - A switch for every platform in the popup, and links to report a problem or suggest a feature.
 - A summary of your solved problems in your repository's README, between two marks. Your own text stays. It is on for new setups, and a switch under Settings, Syncing for everyone else.
 - The portfolio website has a dark and a light theme, a picture to share, a résumé view to print, a monthly goal, and a filter by year.
@@ -52,7 +70,7 @@ Fixed
 ## 1.4.0 (24 December 2026)
 
 Added
-- CodeChef is fully supported and no longer experimental.
+- CodeChef is fully supported.
 - A CodeChef solve is saved within about half a minute of its verdict.
 - Projects from CodeChef's practice courses are saved as normal files, such as `solution.java`.
 
@@ -123,7 +141,7 @@ Fixed
 ## 1.1.0 (22 December 2026)
 
 - Codeforces, with the user's own API key.
-- CodeChef (experimental), with the user's sign-in.
+- CodeChef, with the user's sign-in.
 - Each platform has its own record, folder and import button.
 
 ## 1.0.0 (18 December 2026)

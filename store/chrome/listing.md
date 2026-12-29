@@ -28,7 +28,7 @@ It doesn't rely on catching the Submit button. It compares your LeetCode history
 - Uses LeetCode's own problem numbers
 - Works with any language LeetCode offers
 - Codeforces (best with your own API key), CodeChef, CSES and GeeksforGeeks (with your sign-in) go to their own folders, such as codeforces/1352A-sum-of-round-numbers/
-- Switches every platform on or off in the popup
+- Shows your repository and every platform in the popup, where you switch them on or off, in a dark or a light theme
 - Keeps a small summary of your solved problems in the repository's README, if you like
 
 We keep no copy of anything. Your solutions go straight from your browser to your GitHub. A Codeforces API key is used only to sign requests to Codeforces. No tracking.

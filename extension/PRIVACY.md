@@ -31,7 +31,8 @@ It does not read pages you browse, your passwords, other tabs, or anything on an
 In the browser's local extension storage, on this computer only (not synced to a Google, Microsoft or Mozilla account):
 
 - your settings: repository name, GitHub token (with its refresh token and end date, if it has one), GitHub username, name and picture address, time zone, the state of your website, its address if you enter one, the steps you ticked in the deploy guide, LeetCode username, and for the sites you switch on your Codeforces handle, API key and secret, your CodeChef and GeeksforGeeks usernames, and which CSES account the record belongs to;
-- the sync's working state: ids and times of your accepted submissions, cached problem details, which problems are up to date on GitHub, and the last 30 things SolveCommit did.
+- the sync's working state: ids and times of your accepted submissions, cached problem details, which problems are up to date on GitHub, and the last 30 things SolveCommit did;
+- on its own pages, the theme you picked and the platforms you picked before setup.
 
 Other websites and extensions can't read this storage. It isn't encrypted, so someone who can use your browser profile can.
 

@@ -22,13 +22,14 @@ The background script does all the work. The pages only read what it stored and 
 | GitHub API | `lib/github.js` | Reading files, making commits, errors and rate limits |
 | Repositories | `lib/repos.js` | Listing, checking and creating them |
 | Platforms | `lib/leetcode.js`, `lib/codeforces.js`, `lib/codechef.js`, `lib/cses.js`, `lib/gfg.js` | All requests to each platform, one file each |
-| Shared by them | `lib/paced.js`, `lib/contest.js`, `lib/platforms.js` | Asking slowly and backing off, which contests still run, and the access each platform needs |
+| Shared by them | `lib/paced.js`, `lib/contest.js`, `lib/platforms.js` | Asking slowly, backing off and trying again after an outage, which contests still run, and the access each platform needs |
 | Noticing a submission | `entrypoints/background.js` (webRequest) | Only that one was made, never what is in it |
 | Sync engine and import | `lib/sync.js`, `lib/state.js` | What is missing in the repository, and what to do next |
 | Files in the repository | `lib/format.js`, `lib/profile.js`, `lib/portfolio.js` | Folder names, `meta.json`, `solvecommit.json`, the website's files |
 | Storage | `lib/store.js`, `lib/migrate.js` | Settings, progress and activity, and settings of older versions |
 | What to say | `lib/views.js`, `lib/strings.js` | Turning the state into words. No page code, so it is tested on its own |
 | Pages | `entrypoints/options/`, `entrypoints/popup/` | One file per screen |
+| Look | `lib/ui.css`, `lib/marks.js`, `lib/icons.js`, `lib/theme.js`, `public/theme.js` | Colours of both themes, our own drawings for the platforms, and picking the theme |
 | Portfolio website | `template/` | A project of its own, copied into the repository as `site/` |
 
 ## Sign-in

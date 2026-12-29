@@ -39,7 +39,7 @@ It doesn't rely on catching the Submit button. It compares your LeetCode history
 - Uses LeetCode's own problem numbers
 - Works with any language LeetCode offers
 - Codeforces (best with your own API key), CodeChef, CSES and GeeksforGeeks (with your sign-in) go to their own folders, such as `codeforces/1352A-sum-of-round-numbers/`
-- Switches every platform on or off in the popup
+- Shows your repository and every platform in the popup, where you switch them on or off, in a dark or a light theme
 - Keeps a small summary of your solved problems in the repository's README, if you like
 
 We keep no copy of anything. Your solutions go straight from your browser to your GitHub. A Codeforces API key is used only to sign requests to Codeforces. No tracking.
@@ -106,7 +106,14 @@ The manifest declares `websiteContent` and `authenticationInfo` as required, for
 
 Paste this section and the test instructions above into "Notes to Reviewer".
 
-New in 2.1.0:
+New in 2.2.0:
+- A new look for the popup and the options page, with a light and a dark theme. `public/theme.js` is a small script in the head of both pages that reads the picked theme from `localStorage`, so that nothing flashes. It loads nothing.
+- The popup can switch a platform on and take its username. The host permission is still optional and asked for in that click. The background page switches the platform on once `permissions.onAdded` says that access was given, because the popup may close while Firefox asks.
+- Requests to the optional platforms are tried again after an outage, at most twice. For GeeksforGeeks there is a second address on the same domain, `practiceapiorigin.geeksforgeeks.org`.
+- When a site shows a check for a person, the extension stops and asks the user to open the site. It makes no attempt to pass the check.
+- No new permission, no new data type and no new server.
+
+Since 2.0.1 (new in 2.1.0):
 - Two optional host permissions, `https://cses.fi/*` and `https://*.geeksforgeeks.org/*`. Each is asked for only when the user switches that platform on. They are used to read the user's own solved problems and accepted code with the sign-in the browser already has. GeeksforGeeks keeps problems and submissions on different subdomains, which is why the pattern covers them.
 - Without an API key, Codeforces code is read from the user's own submission pages. If Codeforces shows its check for a person, the extension stops and asks the user to open the page. It makes no attempt to pass the check.
 - A small table of solved problems can be kept in the README of the user's repository, between two comment marks. It is on for new setups and off for people who update.

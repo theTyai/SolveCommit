@@ -1,6 +1,17 @@
 /** What's new, as shown on the Help page. Newest first. The full story is in CHANGELOG.md. */
 export const changelog = [
   {
+    version: '2.2.0',
+    date: '2026-12-30',
+    changes: [
+      'A new look in clear cards, with a light and a dark theme. It follows your system until you pick one.',
+      'The popup shows your repository, an icon for every platform and your usernames. Switch platforms on and change usernames right there.',
+      'CodeChef, CSES and GeeksforGeeks carry on through short outages and small changes on their sites.',
+      'Clearer messages when a site checks for a person, or when a username may be wrong.',
+      'The portfolio website has the new look too. Update it in Settings, Portfolio website.',
+    ],
+  },
+  {
     version: '2.1.0',
     date: '2026-12-29',
     changes: [
