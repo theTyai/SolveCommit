@@ -26,6 +26,8 @@ export function OverviewPage() {
       <section className="sum" aria-labelledby="sum-h">
         <h2 id="sum-h">{n} {n === 1 ? 'problem' : 'problems'} solved on {days.length} {days.length === 1 ? 'day' : 'days'} since {SINCE.format(new Date(`${first}T00:00:00Z`))}</h2>
         <PlatformFilter view={index} />
+      </section>
+      <section className="panel log-base" aria-label="Every day">
         <Heatmap byDate={byDate(index)} levels={index.levels.list} leetcode={index.problems.some((p) => p.platform === 'leetcode')} first={first} today={index.today} timeZone={index.timeZone} selected={days[0].date} onPick={pick} />
       </section>
       <Lately index={index} onPick={pick} />

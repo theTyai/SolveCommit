@@ -1,25 +1,25 @@
 /*
- * Two themes with the same names. Dark is a chalkboard, light is squared paper. index.html picks one before the first
- * paint, and the button in the header switches. Green is for solved days, the colours of the levels for difficulty.
+ * Two themes with the same names, both in true greys. index.html picks one before the first paint, and the button in the
+ * header switches. Green is for solved days, the colours of the levels for difficulty, and the platforms bring their own.
  */
 :root {
-  --bg: #0f1f19;
-  --panel: #152a22;
-  --raise: #1d362c;
-  --line: #264338;
-  --line-2: #3a5c4e;
-  --ink: #f0f6f2;
-  --soft: #aac2b6;
-  --dim: #8aa498;
-  --accent: #6fe08c;
-  --button: #6fe08c;
-  --on-button: #0b1f14;
+  --bg: #121212;
+  --panel: #1c1c1c;
+  --raise: #282828;
+  --line: #303030;
+  --line-2: #4a4a4a;
+  --ink: #f4f4f4;
+  --soft: #b8b8b8;
+  --dim: #9c9c9c;
+  --accent: #f4f4f4;
+  --button: #f4f4f4;
+  --on-button: #141414;
   --shade: rgb(0 0 0 / .45);
-  --h0: #1c342a;
-  --h1: #1f5c3a;
-  --h2: #2b8a4e;
-  --h3: #46b968;
-  --h4: #8cf0a4;
+  --h0: #2b2b2b;
+  --h1: #0e4429;
+  --h2: #006d32;
+  --h3: #26a641;
+  --h4: #39d353;
   --easy: #35c4bd; --easy-text: #4fd3cc;
   --medium: #f2b632; --medium-text: #f5c14f;
   --hard: #f0645c; --hard-text: #ff8f87;
@@ -28,30 +28,30 @@
   --band-2: #7c90c6; --band-2-text: #b3c4ec;
   --band-3: #a9baea; --band-3-text: #c2cff2;
   --band-4: #e6ecff; --band-4-text: #e6ecff;
-  --unrated: #4c6b5e; --unrated-text: #9ab4a8;
-  --code-comment: #8ea89b; --code-string: #a9dcf5; --code-number: #f5cf7a; --code-word: #ff9f97;
+  --unrated: #5e5e5e; --unrated-text: #ababab;
+  --code-comment: #9a9a9a; --code-string: #a9dcf5; --code-number: #f5cf7a; --code-word: #ff9f97;
   --sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
   --mono: 'Martian Mono Variable', ui-monospace, monospace;
   color-scheme: dark;
 }
 :root[data-theme='light'] {
-  --bg: #f3f7f8;
+  --bg: #f3f3f3;
   --panel: #fff;
-  --raise: #e8eff0;
-  --line: #d8e2e4;
-  --line-2: #b4c4c8;
-  --ink: #12262b;
-  --soft: #47606a;
-  --dim: #526871;
-  --accent: #14793a;
-  --button: #14793a;
+  --raise: #ededed;
+  --line: #e0e0e0;
+  --line-2: #c4c4c4;
+  --ink: #191919;
+  --soft: #555;
+  --dim: #646464;
+  --accent: #191919;
+  --button: #191919;
   --on-button: #fff;
-  --shade: rgb(18 38 43 / .18);
-  --h0: #e0e9eb;
-  --h1: #a9dfb8;
-  --h2: #5fc07c;
-  --h3: #2a9650;
-  --h4: #0f5f2d;
+  --shade: rgb(0 0 0 / .14);
+  --h0: #e8e8e8;
+  --h1: #9be9a8;
+  --h2: #40c463;
+  --h3: #30a14e;
+  --h4: #216e39;
   --easy: #13a09a; --easy-text: #0b716c;
   --medium: #e0a016; --medium-text: #8a5c00;
   --hard: #dd4038; --hard-text: #b8261f;
@@ -60,8 +60,8 @@
   --band-2: #8b9fd4; --band-2-text: #465d9b;
   --band-3: #5871b5; --band-3-text: #3a5195;
   --band-4: #2b3f7c; --band-4-text: #2b3f7c;
-  --unrated: #b3c3c8; --unrated-text: #566d76;
-  --code-comment: #5e757e; --code-string: #0b5f8a; --code-number: #8a5c00; --code-word: #b3261e;
+  --unrated: #bdbdbd; --unrated-text: #616161;
+  --code-comment: #666; --code-string: #0b5f8a; --code-number: #8a5c00; --code-word: #b3261e;
   color-scheme: light;
 }
 
@@ -162,7 +162,6 @@ h1, h2 { margin: 0; font-weight: 650; letter-spacing: -0.01em; }
 .btn { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; text-decoration: none; color: var(--ink); background: var(--raise); border: 1px solid var(--line-2); border-radius: 8px; padding: 5px 10px; transition: background .15s, border-color .15s; white-space: nowrap; }
 .btn svg { width: 13px; height: 13px; color: var(--soft); }
 .btn:hover { border-color: var(--dim); }
-.btn.gh svg { color: var(--h4); }
 
 /* The heatmap: one block of week columns per month, a gap between months. */
 .log-base { padding: clamp(18px, 1.6vw, 26px) clamp(18px, 1.8vw, 28px) 16px; }
@@ -278,9 +277,10 @@ button.heat-cell.sel { outline: 2px solid var(--ink); outline-offset: 1px; }
 /* Platform filter, and the page before the first solution. */
 .platforms { display: flex; flex-wrap: wrap; gap: 6px; }
 .topics .platforms { margin-bottom: 16px; }
-.platforms a { text-decoration: none; padding: 6px 12px; border: 1px solid transparent; border-radius: 8px; color: var(--soft); font-size: 14px; }
+.platforms a { text-decoration: none; padding: 7px 13px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel); color: var(--soft); font-size: 14px; }
 .platforms a:hover { color: var(--ink); background: var(--raise); }
-.platforms a[aria-current] { color: var(--ink); background: var(--raise); border-color: var(--line-2); }
+.platforms a[aria-current] { color: var(--on-button); background: var(--button); border-color: var(--button); }
+.platforms a[aria-current] span { color: inherit; }
 .platforms span { color: var(--soft); margin-left: 4px; font-variant-numeric: tabular-nums; }
 /* More than three parts: a list instead of tiles, so it fits beside the ring. */
 .solved-split.many { gap: 6px; min-width: 118px; }
@@ -396,22 +396,25 @@ button.col { padding: 0; border: 0; background: none; color: inherit; font: inhe
 
 /* Version 2.1: two themes, the front page, sharing and the résumé. */
 .top nav { margin-left: auto; }
-.theme { flex: none; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; color: var(--soft); background: none; border: 1px solid var(--line-2); border-radius: 50%; cursor: pointer; }
-.theme:hover { color: var(--ink); border-color: var(--dim); }
+.theme { flex: none; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; color: var(--soft); background: none; border: 0; border-radius: 9px; cursor: pointer; }
+.theme:hover { color: var(--ink); background: var(--raise); }
 .theme svg { width: 18px; height: 18px; }
 .btn.main { color: var(--on-button); background: var(--button); border-color: var(--button); }
-.mark { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: color-mix(in srgb, var(--tint) 20%, var(--panel)); color: color-mix(in srgb, var(--tint) 45%, var(--ink)); font: 700 11px/1 var(--mono); letter-spacing: -.04em; }
-.leetcode { --tint: #f59a14; } .codeforces { --tint: #3b8fe0; } .codechef { --tint: #a8663a; } .cses { --tint: #7a6ff0; } .geeksforgeeks { --tint: #2f9e5b; }
+.mark { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--raise); }
+.mark svg { width: 66%; height: 66%; }
+.platforms .mark { width: 20px; height: 20px; margin: 0 7px 0 0; background: none; vertical-align: -5px; }
+.platforms .mark svg { width: 100%; height: 100%; }
 
-.home { gap: clamp(26px, 2.6vw, 40px); }
+.home { gap: clamp(14px, 1.4vw, 20px); }
+.home > .sum { margin: clamp(10px, 1.6vw, 24px) 0 clamp(6px, .8vw, 12px); }
 .home .who { padding: 0; }
 .who-do { display: flex; gap: 8px; margin: 0; align-self: start; }
 .who-do .btn, .share .btn, .resume-do .btn { font-size: 14px; padding: 8px 14px; }
-.sum h2 { max-width: 22em; font-size: clamp(27px, 3.7vw, 52px); font-weight: 700; line-height: 1.08; letter-spacing: -.028em; text-wrap: balance; font-variant-numeric: tabular-nums; }
-.sum .platforms { margin: 20px 0 8px -12px; }
+.sum h2 { max-width: 22em; font-size: clamp(27px, 3.2vw, 44px); font-weight: 700; line-height: 1.08; letter-spacing: -.028em; text-wrap: balance; font-variant-numeric: tabular-nums; }
+.sum .platforms { margin: 20px 0 0; }
 
-.lately { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px clamp(28px, 5vw, 90px); }
-.lately > div { padding-top: 18px; border-top: 2px solid var(--line-2); }
+.lately { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(14px, 1.4vw, 20px); }
+.lately > div { padding: clamp(18px, 1.6vw, 26px) clamp(18px, 1.8vw, 28px); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
 .lately h2 { font-size: clamp(19px, 1.6vw, 24px); font-variant-numeric: tabular-nums; }
 .lately p { margin: 12px 0 0; color: var(--soft); }
 .lately ol { display: flex; gap: clamp(6px, 1vw, 14px); margin: 14px 0 0; padding: 0; list-style: none; }
@@ -424,7 +427,7 @@ button.col { padding: 0; border: 0; background: none; color: inherit; font: inhe
 .goal i { display: block; height: 100%; background: var(--h3); border-radius: 7px; }
 
 .plats { list-style: none; margin: 0; padding: 0 12px 14px; }
-.plats a { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 3px 12px; padding: 11px 12px; border-radius: 10px; text-decoration: none; }
+.plats a { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 3px 13px; padding: 11px 12px; border-radius: 10px; text-decoration: none; }
 .plats a:hover { background: var(--raise); }
 .plats .mark { grid-row: span 3; align-self: start; margin-top: 2px; }
 .plat-name { font-weight: 600; }
@@ -443,19 +446,19 @@ button.col { padding: 0; border: 0; background: none; color: inherit; font: inhe
 
 .resume { max-width: 860px; }
 .resume-do { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 0 0 18px; }
-.sheet { padding: clamp(22px, 5vw, 56px); color: #16211c; background: #fff; border: 1px solid var(--line); border-radius: 4px; font-size: 15.5px; }
+.sheet { padding: clamp(22px, 5vw, 56px); color: #191919; background: #fff; border: 1px solid var(--line); border-radius: 4px; font-size: 15.5px; }
 .sheet h1 { font-size: 34px; letter-spacing: -.02em; line-height: 1.15; }
 .sheet header p { margin: 4px 0 0; }
 .sheet header ul { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 14px; }
 .sheet a { text-underline-offset: 3px; overflow-wrap: anywhere; }
-.sheet h2 { margin: 26px 0 6px; padding-bottom: 5px; border-bottom: 1px solid #b9c6c0; font-size: 18px; }
+.sheet h2 { margin: 26px 0 6px; padding-bottom: 5px; border-bottom: 1px solid #c4c4c4; font-size: 18px; }
 .sheet p { margin: 8px 0 0; }
 .sheet table { width: 100%; margin-top: 12px; border-collapse: collapse; }
 .sheet th, .sheet td { padding: 4px 16px 4px 0; text-align: left; vertical-align: baseline; font-weight: 400; }
 .sheet th { font-weight: 650; }
 .sheet-list { columns: 2; column-gap: 32px; margin: 10px 0 0; padding: 0; list-style: none; }
 .sheet-list li { break-inside: avoid; padding: 2px 0; }
-.sheet-list span { color: #4a5c54; }
+.sheet-list span { color: #555; }
 
 @media (max-width: 860px) { .lately { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) {

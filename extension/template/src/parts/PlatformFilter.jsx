@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router';
 import { PLATFORMS, useIndex } from '../data';
+import { Mark } from './Mark';
 import { Profile } from './Profile';
 
 /** All, or one platform. Only platforms with problems are listed, and with one of them there is nothing to pick. */
@@ -19,7 +20,7 @@ export function PlatformFilter({ view }) {
     <nav className="platforms" aria-label="Platform">
       {[null, ...view.platforms].map((k) => (
         <Link key={k ?? 'all'} to={to(k)} replace preventScrollReset aria-current={view.platform === k ? 'true' : undefined}>
-          {k ? PLATFORMS[k] : 'All'} <span>{count(k)}</span>
+          {k && <Mark platform={k} />}{k ? PLATFORMS[k] : 'All'} <span>{count(k)}</span>
         </Link>
       ))}
     </nav>
