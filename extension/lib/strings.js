@@ -8,6 +8,12 @@ const problems = (n) => `${n} ${n === 1 ? 'problem' : 'problems'}`;
 export const strings = {
   app: { name: 'SolveCommit' },
 
+  theme: {
+    name: 'Theme',
+    names: { system: 'Same as system', light: 'Light', dark: 'Dark' },
+    to: { light: 'Switch to the light theme', dark: 'Switch to the dark theme' },
+  },
+
   errors: {
     unreachable: (name) => `Can't reach ${name}. Will try again.`,
     http: (name, status) => `${name} answered with error ${status}. Will try again.`,
@@ -17,6 +23,8 @@ export const strings = {
     changed: (name) =>
       `${name} seems to have changed its site, so your solves there have to wait for an update of SolveCommit. Nothing is lost.`,
     refused: (name) => `${name} refused to answer. Open it in this browser and check that you can see your submissions. Will try again.`,
+    person: (name) =>
+      `${name} wants to check that a person is there. Open ${name} in this browser, wait until the page shows, then sync again.`,
     noDetails: (problem) => `No details for ${problem} yet. They come with the next history read`,
     noCode: (name) => `${name} didn't show the code of this submission`,
   },
@@ -93,7 +101,7 @@ export const strings = {
   },
 
   status: {
-    secondsAgo: (n) => `${n} s ago`,
+    secondsAgo: (n) => (n < 5 ? 'just now' : `${n} s ago`),
     minutesAgo: (n) => `${n} min ago`,
     hoursAgo: (n) => `${n} h ago`,
     daysAgo: (n) => `${n} days ago`,
@@ -108,7 +116,7 @@ export const strings = {
     toPush: (n) => `${problems(n)} still to push.`,
     upToDate: 'Up to date.',
     upToDateNew: 'Everything new is on GitHub.',
-    noSolves: (name) => `No accepted solves on ${name} yet.`,
+    noSolves: (name, handle) => `No accepted solves on ${name} yet${handle ? `. Is "${handle}" the right username?` : '.'}`,
     stalled: 'Sync stopped without finishing. Press Sync now to carry on from where it was.',
     waiting: (message, time) => `${message} Trying again at ${time}.`,
     held: (n) => `${problems(n)} held until the contest ends.`,
@@ -127,9 +135,17 @@ export const strings = {
     platforms: 'Platforms',
     on: (name) => `Save from ${name}`,
     off: 'Off',
+    savingTo: 'Saving to',
+    pick: 'Which platforms do you use?',
+    short: { geeksforgeeks: 'GfG' },
+    username: (name) => `Your ${name} username`,
+    badUsername: (name) => `Write your ${name} username, as in your profile address.`,
+    keyHint: 'Works best with an API key, which you can add in Settings.',
+    change: 'Change username',
+    save: 'Save',
     lastOne: 'At least one platform stays on.',
     ago: (when) => `Checked ${when}`,
-    problem: 'Report a problem',
+    problem: 'Report a bug',
     idea: 'Suggest a feature',
     onGitHub: (saved, total) => `${saved} of ${total}`,
     onGitHubLabel: (name, saved, total) => `${name}: ${saved} of ${total} solved problems are on GitHub`,
@@ -142,7 +158,7 @@ export const strings = {
     openRepo: 'Repository',
     dashboard: 'Dashboard',
     settings: 'Settings',
-    deploy: 'Deploy your portfolio',
+    deploy: 'Deploy portfolio',
     updated: (version) => `Updated to ${version}. See what's new`,
     welcomeTitle: 'Your coding journey, automatically documented.',
     welcome: 'Sign in with GitHub once. Every accepted solution is then saved to your own repository.',
@@ -320,8 +336,6 @@ export const strings = {
       geeksforgeeks: 'GeeksforGeeks',
       geeksforgeeksHint: 'Uses your sign-in on geeksforgeeks.org in this browser.',
       ggHandle: 'GeeksforGeeks username',
-      experimental: 'Experimental',
-      experimentalText: 'GeeksforGeeks has no official way to read submissions, so a change on its site can pause this until an update.',
       removeKey: 'Remove the saved key',
       saved: 'Saved. Paste a new one only to replace it.',
       start: 'Start the import',
@@ -404,6 +418,8 @@ export const strings = {
 
     settings: {
       title: 'Settings',
+      look: 'Appearance',
+      lookText: 'For this page and the popup. Your portfolio website has a button of its own.',
       account: 'GitHub account',
       signedIn: { oauth: 'Signed in with GitHub', app: 'Signed in with GitHub', token: 'Connected with a token' },
       tokenNote:

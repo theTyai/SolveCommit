@@ -1,15 +1,17 @@
 /**
  * Every call to GeeksforGeeks lives in this file. It uses the addresses GeeksforGeeks' own problem pages use: a public
  * list of what someone solved, and, with the browser's sign-in, their submissions to one problem with the code.
- * None of it is documented, so this platform is marked as experimental. An answer in a shape this file doesn't know
- * stops the sync with a message. It is never skipped.
+ * None of it is documented, so each has a second way: another host with the same answers, and an older address for the
+ * list. An answer in a shape this file doesn't know stops the sync with a message. It is never skipped.
  */
 import { slugify } from './format';
 import { Paced } from './paced';
 import { SyncError } from './state';
 import { strings } from './strings';
 
-const API = 'https://practiceapi.geeksforgeeks.org/api';
+/** Two hosts with the same answers. Their own pages use both. */
+const HOSTS = ['https://practiceapi.geeksforgeeks.org/api', 'https://practiceapiorigin.geeksforgeeks.org/api'];
+const LISTS = ['/vr/user/problems/submissions/', '/v1/user/problems/submissions/'];
 const GAP = 1500;
 const LANGS = {
   python3: 'python3',
@@ -35,6 +37,12 @@ export function parseTime(text) {
 /** GeeksforGeeks has no usable submission number, so the time and the problem make one. It grows with time, as others do. */
 export const idOf = (ts, problem) => ts * 1000 + (Number(problem) % 1000 || 0);
 
+/** Null for an answer that can't be used, so that the next way is tried. Being signed out or offline still stops the sync. */
+const ifOther = (e) => {
+  if (e.kind !== 'other') throw e;
+  return null;
+};
+
 const words = (level) => (level ? level[0].toUpperCase() + level.slice(1).toLowerCase() : 'Unrated');
 
 /** The solved list, grouped by difficulty -> [{ problem, slug, title, level, ts }], or null when it has another shape. */
@@ -51,6 +59,14 @@ export function parseSolved(body) {
   return out;
 }
 
+/** The submissions to one problem, wherever the answer keeps them, or null when it has none of the known shapes. */
+export function parseSubmissions(body) {
+  const at = body?.results?.submissions ?? body?.results ?? body?.submissions;
+  const list = at?.Items ?? at?.items ?? at;
+  return Array.isArray(list) ? list : null;
+}
+const isAccepted = (s) => String(s.exec_status) === '1' || /^(correct|accepted)$/i.test(s.exec_status_text ?? '');
+
 export class GeeksforGeeks {
   site = 'geeksforgeeks';
   name = 'GeeksforGeeks';
@@ -62,11 +78,28 @@ export class GeeksforGeeks {
   constructor(fetcher, now, conf, sleep) {
     this.now = now;
     this.conf = conf;
+    this.hosts = [...HOSTS];
     this.web = new Paced({ name: this.name, gap: GAP, fetcher, now, sleep });
   }
 
+  /** Asks the other host when one is down or doesn't know the address, and stays with the one that answered. */
   async get(path, body) {
-    const res = await this.web.ask(`${API}${path}`, {
+    let failed;
+    for (const host of [...this.hosts]) {
+      try {
+        const answer = await this.getFrom(host, path, body);
+        this.hosts.sort((a, b) => (b === host) - (a === host));
+        return answer;
+      } catch (e) {
+        if (!['network', 'other'].includes(e.kind)) throw e;
+        failed ??= e;
+      }
+    }
+    throw failed;
+  }
+
+  async getFrom(host, path, body) {
+    const res = await this.web.ask(host + path, {
       headers: { accept: 'application/json', ...(body && { 'content-type': 'application/json' }) },
       ...(body && { method: 'POST', body: JSON.stringify(body) }),
     });
@@ -76,14 +109,19 @@ export class GeeksforGeeks {
         throw new SyncError('signin', strings.gfg.signIn(this.conf.handle));
       throw new SyncError('other', strings.errors.refused(this.name));
     }
-    if (!answer) throw new SyncError('other', strings.errors.changed(this.name));
+    if (!answer || !res.ok) throw new SyncError('other', strings.errors.changed(this.name));
     return answer;
   }
 
   async me() {
     const { handle } = this.conf;
     if (!handle) throw new SyncError('setup', strings.gfg.incomplete);
-    const list = parseSolved(await this.get('/vr/user/problems/submissions/', { handle, request_type: 'solved', page: 1 }));
+    let list = null;
+    for (const path of LISTS) {
+      // The older address is only for when the usual one no longer answers as it did.
+      list = parseSolved(await this.get(path, { handle, request_type: 'solved', page: 1 }).catch((e) => ifOther(e)));
+      if (list) break;
+    }
     if (!list) throw new SyncError('other', strings.errors.changed(this.name));
     this.solved = list;
     return handle;
@@ -125,7 +163,8 @@ export class GeeksforGeeks {
 
   async question(key, known) {
     if (!known) throw new Error(strings.errors.noDetails(key.replace('geeksforgeeks:', '')));
-    const { results } = await this.get(`/latest/problems/${encodeURIComponent(known.path)}/`);
+    // Topics are nice to have. A problem whose page is gone is saved without them.
+    const { results } = (await this.get(`/latest/problems/${encodeURIComponent(known.path)}/`).catch((e) => ifOther(e))) ?? {};
     const topics = (results?.tags?.topic_tags ?? []).filter((t) => typeof t === 'string');
     return this.questionOf(
       { problem: known.problem, slug: known.path, title: known.title, level: results?.difficulty || known.level },
@@ -135,17 +174,18 @@ export class GeeksforGeeks {
 
   async solve(id, question, history = []) {
     const path = encodeURIComponent(question.path);
-    const list = (await this.get(`/latest/problems/${path}/submissions/user/`)).results?.submissions?.Items;
-    if (!Array.isArray(list)) throw new SyncError('other', strings.errors.changed(this.name));
+    const list = parseSubmissions(await this.get(`/latest/problems/${path}/submissions/user/`));
+    if (!list) throw new SyncError('other', strings.errors.changed(this.name));
     // The one the solved list names, or else the newest accepted one.
     const asked = history.find((h) => h.id === id)?.ts;
-    const accepted = list.filter((s) => String(s.exec_status) === '1');
+    const accepted = list.filter(isAccepted);
     accepted.sort((a, b) => (parseTime(b.subtime) ?? 0) - (parseTime(a.subtime) ?? 0));
     const s = accepted.find((x) => parseTime(x.subtime) === asked) ?? accepted[0];
     if (!s?.submission_id) throw new Error(strings.gfg.noSubmission(this.conf.handle));
     const answer = await this.get(`/latest/problems/submissions/${encodeURIComponent(s.submission_id)}/`);
     const d = answer.results ?? answer;
-    if (typeof d.user_code !== 'string' || !d.user_code.trim()) throw new Error(strings.errors.noCode(this.name));
+    const code = [d.user_code, d.code, d.source_code].find((c) => typeof c === 'string' && c.trim());
+    if (!code) throw new Error(strings.errors.noCode(this.name));
     if (d.handle && String(d.handle).toLowerCase() !== this.conf.handle.toLowerCase())
       throw new SyncError('signin', strings.gfg.otherUser(d.handle, this.conf.handle));
     const ts = asked || parseTime(s.subtime) || this.now();
@@ -153,7 +193,7 @@ export class GeeksforGeeks {
     return {
       id,
       ts,
-      code: d.user_code,
+      code,
       lang,
       langName: NAMES[lang] ?? (d.language || 'Unknown language'),
       runtime: null,

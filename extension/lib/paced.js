@@ -4,12 +4,17 @@ import { strings } from './strings';
 
 /** Waits after a "slow down" answer before asking again, in seconds. A little randomness keeps retries apart. */
 const BACKOFF = [10, 30, 90];
+/** Waits after an outage or a dropped connection. Most are over in seconds. */
+const OUTAGE = [3, 10];
+/** A page that checks for a person instead of answering. We never try to get past one: the person opens the site. */
+const CHECK = /just a moment|challenge-platform|captcha|verify you are human/i;
 
 export class Paced {
   last = 0;
 
-  constructor({ name, gap, fetcher, now, sleep }) {
-    Object.assign(this, { name, gap, fetcher, now, sleep });
+  /** `person` is what to say when the site checks for one. */
+  constructor({ name, gap, fetcher, now, sleep, person = strings.errors.person(name) }) {
+    Object.assign(this, { name, gap, fetcher, now, sleep, person });
   }
 
   /** One request with the browser's sign-in on that site. Returns the answer, whatever it says, except "slow down" and outages. */
@@ -17,10 +22,15 @@ export class Paced {
     const wait = this.last + this.gap - Date.now();
     if (wait > 0) await this.sleep(wait);
     this.last = Date.now();
+    const again = async () => {
+      await this.sleep(OUTAGE[attempt] * 1000);
+      return this.ask(url, init, attempt + 1);
+    };
     let res;
     try {
       res = await this.fetcher(url, { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(25_000), ...init });
     } catch {
+      if (attempt < OUTAGE.length) return again();
       throw new SyncError('network', strings.errors.unreachable(this.name));
     }
     if (res.status === 429) {
@@ -29,6 +39,11 @@ export class Paced {
       await this.sleep(Math.max(asked, BACKOFF[attempt]) * (1 + Math.random() * 0.3) * 1000);
       return this.ask(url, init, attempt + 1);
     }
+    if (res.status === 403 || res.status === 503) {
+      const page = /html/.test(res.headers.get('content-type') ?? '') ? await res.clone().text() : '';
+      if (CHECK.test(page)) throw new SyncError('blocked', this.person);
+    }
+    if (res.status >= 500 && attempt < OUTAGE.length) return again();
     if (res.status >= 500) throw new SyncError('network', strings.errors.http(this.name, res.status));
     return res;
   }

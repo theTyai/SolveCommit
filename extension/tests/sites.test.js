@@ -2,13 +2,14 @@ import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CodeChef, parseRows, parseTime, placeOf, readProject } from '../lib/codechef';
 import { Codeforces, languageKey, signedQuery } from '../lib/codeforces';
-import { Cses, parseList, parseResults, parseTime as csesTime, userOf } from '../lib/cses';
+import { Cses, parseList, parseResult, parseResults, parseTime as csesTime, userOf } from '../lib/cses';
 import { countSolved, summary, withSummary } from '../lib/format';
 import { GeeksforGeeks } from '../lib/gfg';
 import { GitHub } from '../lib/github';
 import { LeetCode } from '../lib/leetcode';
 import { emptyState } from '../lib/state';
 import { runSync, sortOut } from '../lib/sync';
+import { platformView } from '../lib/views';
 import { CodeChefStandIn } from './chef';
 import { CsesStandIn, GfgStandIn } from './newer';
 import { World } from './world';
@@ -85,12 +86,20 @@ class CodeforcesStandIn {
 }
 
 let cf, cc, cs, gg;
+/** Every platform checks for a person. */
+let wall = false;
 const fetcher = async (input, init) => {
   const url = String(input);
   const host = new URL(url).host;
-  const site = { 'codeforces.com': cf, 'www.codechef.com': cc, 'cses.fi': cs, 'practiceapi.geeksforgeeks.org': gg }[host];
+  const site = {
+    'codeforces.com': cf,
+    'www.codechef.com': cc,
+    'cses.fi': cs,
+    'practiceapi.geeksforgeeks.org': gg,
+    'practiceapiorigin.geeksforgeeks.org': gg,
+  }[host];
   if (site) {
-    const r = site.handle(url, init);
+    const r = wall ? { status: 403, html: '<title>Just a moment...</title>' } : site.handle(url, init);
     const res = new Response(r.html ?? JSON.stringify(r.body), {
       status: r.status,
       headers: { 'content-type': r.html ? 'text/html' : 'application/json' },
@@ -106,6 +115,7 @@ beforeEach(() => {
   cc = new CodeChefStandIn((id) => T0 + id);
   cs = new CsesStandIn();
   gg = new GfgStandIn();
+  wall = false;
   clock = T0 + 3600;
 });
 
@@ -621,7 +631,7 @@ describe('Codeforces without an API key', () => {
     const state = siteState();
     cf.wall = { status: 403, html: 'Just a moment...' };
     await run('codeforces', state, bare);
-    expect(state.error).toMatchObject({ kind: 'signin', message: expect.stringMatching(/Open one of your submissions/) });
+    expect(state.error).toMatchObject({ kind: 'blocked', message: expect.stringMatching(/Open one of your submissions/) });
     cf.wall = { status: 200, html: '<form id="enterForm">', url: 'https://codeforces.com/enter?back=%2F' };
     await run('codeforces', state, bare);
     expect(state.error).toMatchObject({ kind: 'signin', message: expect.stringMatching(/Sign in to Codeforces/) });
@@ -714,6 +724,16 @@ describe('CSES', () => {
     expect(w.saved()['weird-algorithm']).toBe(2);
   });
 
+  it('still reads pages whose markup changed a little', () => {
+    expect(userOf('<a href="/user/77">grinder</a> <span>-</span> <a href="/logout">Logout</a>')).toBe('grinder');
+    expect(userOf('<nav><a href="/login">Login</a></nav>')).toBe('');
+    const list = `<h3 class="x">Graphs</h3><ul><li class="task new"><a class="t" href="https://cses.fi/problemset/task/1192/">Counting Rooms</a><span class="icon task-score full"></span></li></ul>`;
+    expect(parseList(list)).toEqual([{ id: '1192', title: 'Counting Rooms', section: 'Graphs', solved: true }]);
+    cs.add(5, '1068', T0, { code: 'a < b' });
+    const { html } = cs.handle('https://cses.fi/problemset/result/5/');
+    expect(parseResult(html.replace(' class="prettyprint linenums resize-horizontal"', '')).code).toBe('a < b');
+  });
+
   it('signed out, as someone else, or with a changed site: it says so', async () => {
     cs.add(1, '1068', T0);
     let state = siteState();
@@ -770,6 +790,61 @@ describe('GeeksforGeeks', () => {
     await run('geeksforgeeks', state);
     expect(state.error.message).toMatch(/changed its site/);
     expect(paths('geeksforgeeks/')).toEqual([]);
+  });
+});
+
+describe('when a platform is having a bad day', () => {
+  const add = () => gg.add('701889', 'missing', 'Missing', 'Easy', T0);
+  const saved = () => paths('geeksforgeeks/').length === 3;
+
+  it('GeeksforGeeks: a short outage, a host that is down, a moved list or another shape changes nothing', async () => {
+    for (const trouble of [{ outages: 2 }, { down: 'practiceapi' }, { moved: true }, { plain: true }]) {
+      w = new World();
+      gg = Object.assign(new GfgStandIn(), trouble);
+      add();
+      const state = siteState();
+      await run('geeksforgeeks', state);
+      expect([trouble, state.error, state.failures, saved()]).toEqual([trouble, null, {}, true]);
+    }
+  });
+
+  it('a long outage is said, and made up for later', async () => {
+    add();
+    gg.outages = 1e9;
+    const state = siteState();
+    await run('geeksforgeeks', state);
+    expect(state.error).toMatchObject({ kind: 'network', message: expect.stringMatching(/GeeksforGeeks answered with error 502/) });
+    gg.outages = 0;
+    await run('geeksforgeeks', state);
+    expect([state.error, saved()]).toEqual([null, true]);
+  });
+
+  it('CodeChef: a short outage changes nothing', async () => {
+    cc.add(1, 'BEAUTY_SUM');
+    const real = cc.handle.bind(cc);
+    let outages = 2;
+    cc.handle = (url) => (outages-- > 0 ? { status: 503, body: {} } : real(url));
+    const state = siteState();
+    await run('codechef', state);
+    expect([state.error, paths('codechef/').length]).toEqual([null, 3]);
+  });
+
+  it('a check for a person is never passed: it is explained, with a link to the site', async () => {
+    wall = true;
+    for (const site of ['cses', 'geeksforgeeks']) {
+      const state = siteState();
+      await run(site, state);
+      expect(state.error).toMatchObject({ kind: 'blocked', message: expect.stringMatching(/check that a person is there/) });
+      expect(platformView(site, state, { now: clock, clock: String }).fix.href).toMatch(/^https:\/\/(cses\.fi|www\.geeksforgeeks\.org)\//);
+    }
+  });
+
+  it('nothing found under a username asks whether it is the right one', () => {
+    const state = { ...siteState(), lastOk: clock, fullScanDone: true };
+    expect(platformView('geeksforgeeks', state, { handle: 'typo', now: clock, clock: String }).text).toMatch(
+      /Is "typo" the right username/,
+    );
+    expect(platformView('cses', state, { now: clock, clock: String }).text).toBe('No accepted solves on CSES yet.');
   });
 });
 

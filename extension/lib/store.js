@@ -95,7 +95,7 @@ export async function loadPlatforms(config) {
   for (const site of OTHER_SITES) {
     if (!siteOn(config, site)) continue;
     const state = await loadSiteState(site);
-    out.push({ site, state, importSince: config[site].importSince ?? 0, holds: state.holds });
+    out.push({ site, state, importSince: config[site].importSince ?? 0, handle: config[site].handle ?? '', holds: state.holds });
   }
   return out;
 }

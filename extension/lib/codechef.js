@@ -13,6 +13,8 @@ const SITE = 'https://www.codechef.com';
 const PAUSE = 3000;
 /** Waits after a "slow down" answer before asking again, in seconds. A little randomness keeps retries apart. */
 const BACKOFF = [10, 30, 90];
+/** Waits after an outage or a dropped connection. */
+const OUTAGE = [3, 10];
 const GRACE = 10 * 60;
 /** Contests that run longer than this are practice in all but name, so their solves are not held. Older solves need no check. */
 const LONGEST_CONTEST = 45 * 86400;
@@ -138,6 +140,10 @@ export class CodeChef {
     const wait = this.last + PAUSE - Date.now();
     if (wait > 0) await this.sleep(wait);
     this.last = Date.now();
+    const again = async () => {
+      await this.sleep(OUTAGE[attempt] * 1000);
+      return this.ask(path, attempt + 1);
+    };
     let res;
     try {
       res = await this.fetcher(SITE + path, {
@@ -147,6 +153,7 @@ export class CodeChef {
         signal: AbortSignal.timeout(25_000),
       });
     } catch {
+      if (attempt < OUTAGE.length) return again();
       throw new SyncError('network', strings.errors.unreachable('CodeChef'));
     }
     // "Access denied" about one submission comes as JSON. A "slow down" comes as a web page.
@@ -161,6 +168,7 @@ export class CodeChef {
       }
       throw new SyncError('rate', strings.codechef.slowDown, this.now() + Math.max(asked || 0, 600));
     }
+    if (res.status >= 500 && attempt < OUTAGE.length) return again();
     if (!res.ok && !refused && res.status !== 404) throw new SyncError('network', strings.errors.http('CodeChef', res.status));
     return res;
   }

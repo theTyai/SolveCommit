@@ -28,7 +28,7 @@ export const ago = (seconds) => {
 function fixFor(site, kind) {
   if (kind === 'github-auth') return { label: t.reconnect, href: '/options.html#connect' };
   if (kind === 'repo' || kind === 'empty') return { label: t.checkRepo, href: '/options.html#settings/repo' };
-  if (kind === 'leetcode-signin' || kind === 'signin') return { label: t.openSite(siteName(site)), href: LOGIN[site] };
+  if (['leetcode-signin', 'signin', 'blocked'].includes(kind)) return { label: t.openSite(siteName(site)), href: LOGIN[site] };
   if (kind === 'setup' || kind === 'wrong-account') return { label: t.openSettings, href: '/options.html#settings/platforms' };
   return null;
 }
@@ -37,7 +37,7 @@ function fixFor(site, kind) {
  * One platform: { site, name, counts, known, tone, text, detail, notes, running, fix }.
  * `tone` is 'ok', 'busy', 'wait' or 'bad'. `clock` turns unix seconds into a time of day.
  */
-export function platformView(site, state, { importSince = 0, holds = {}, now, clock }) {
+export function platformView(site, state, { importSince = 0, holds = {}, handle = '', now, clock }) {
   const name = siteName(site);
   const { counts: c } = sortOut(state, { importSince }, holds, now, site === 'leetcode' ? releaseTime : ownHolds);
   const missing = c.waiting + c.failed;
@@ -66,7 +66,7 @@ export function platformView(site, state, { importSince = 0, holds = {}, now, cl
                 ? t.upToDateNew
                 : c.leetcode
                   ? t.upToDate
-                  : t.noSolves(name);
+                  : t.noSolves(name, handle);
   const step = stalled ? state.step : error?.step;
   const detail =
     !step || waiting
@@ -83,6 +83,7 @@ export function platformView(site, state, { importSince = 0, holds = {}, now, cl
   return {
     site,
     name,
+    handle,
     counts: c,
     /** Whether the whole history was read at least once. */
     read: state.fullScanDone,

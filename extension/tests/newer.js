@@ -83,6 +83,12 @@ export class CsesStandIn {
 export class GfgStandIn {
   signedIn = true;
   broken = false;
+  /** Requests to answer with an outage, a host that is down, and an answer in another shape at the usual address. */
+  outages = 0;
+  down = '';
+  moved = false;
+  /** The submissions as a plain list, without DynamoDB's "Items". */
+  plain = false;
   problems = [];
   log = [];
   add(problem, slug, title, level, ts, extra = {}) {
@@ -98,13 +104,14 @@ export class GfgStandIn {
     });
   }
   handle(url, init) {
-    const { pathname } = new URL(url);
+    const { pathname, host } = new URL(url);
     this.log.push(pathname);
     const ok = (body) => ({ status: 200, body });
+    if (host.startsWith(`${this.down}.`) || this.outages-- > 0) return { status: 502, html: 'Bad gateway' };
     const ended = { status: 403, body: { error: { code: 403, message: 'Session Expired' } } };
     let m;
-    if (pathname === '/api/vr/user/problems/submissions/') {
-      if (this.broken) return ok({ status: 'success', result: { Easy: { a: 1 } } });
+    if (/^\/api\/v[r1]\/user\/problems\/submissions\/$/.test(pathname)) {
+      if (this.broken || (this.moved && pathname.includes('/vr/'))) return ok({ status: 'success', result: { Easy: { a: 1 } } });
       const mine = JSON.parse(init.body).handle === 'grinder' ? this.problems : [];
       const result = {};
       for (const p of mine)
@@ -124,7 +131,7 @@ export class GfgStandIn {
           { submission_id: 'wrong', subtime: time(p.ts + 60, 5.5), exec_status: '0', exec_status_text: 'Wrong', lang: 'cpp' },
           { submission_id: p.sub, subtime: time(p.ts || 1797280000, 5.5), exec_status: '1', exec_status_text: 'Correct', lang: 'cpp' },
         ]);
-      return ok({ results: { submissions: { Items } } });
+      return ok({ results: { submissions: this.plain ? Items.map(({ exec_status: _, ...s }) => s) : { Items } } });
     }
     if ((m = /^\/api\/latest\/problems\/([^/]+)\/$/.exec(pathname)))
       return ok({ results: { difficulty: 'Medium', tags: { company_tags: ['Amazon'], topic_tags: ['Arrays', 'Searching'] } } });

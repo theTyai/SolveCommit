@@ -110,7 +110,7 @@ export class Codeforces {
   constructor(fetcher, now, conf, sleep) {
     this.signed = Boolean(conf.key && conf.secret);
     this.checkStep = this.signed ? strings.codeforces.checking : strings.codeforces.checkingHandle;
-    this.web = new Paced({ name: this.name, gap: PAGE_GAP, fetcher, now, sleep });
+    this.web = new Paced({ person: strings.codeforces.blocked, name: this.name, gap: PAGE_GAP, fetcher, now, sleep });
     this.fetcher = fetcher;
     this.now = now;
     this.conf = conf;
@@ -180,7 +180,7 @@ export class Codeforces {
     if (code !== undefined) return unescapeHtml(code).replace(/\r\n/g, '\n');
     // A check that a person is there. That is for the person to do, in a tab of their own.
     if (res.status === 403 || /just a moment|checking your browser|challenge-platform/i.test(html))
-      throw new SyncError('signin', strings.codeforces.blocked);
+      throw new SyncError('blocked', strings.codeforces.blocked);
     const { pathname } = new URL(res.url || 'https://codeforces.com/');
     if (pathname.startsWith('/enter') || /href="\/enter\b/.test(html)) throw new SyncError('signin', strings.sync.signIn(this.name));
     // Sent to another page: that is how Codeforces says that it was asked too often.

@@ -17,8 +17,11 @@ const PAGE = 5;
 
 /** Who is signed in, from any page's header. '' while signed out, null when this is no CSES page. */
 export function userOf(html) {
-  const link = /<a\b[^>]*class="account"[^>]*>([\s\S]*?)<\/a>/.exec(html);
-  if (!link) return null;
+  const link =
+    /<a\b[^>]*class=["']?[^"'>]*\baccount\b[^>]*>([\s\S]*?)<\/a>/.exec(html) ??
+    // Without that class: the link to one's own page, right before the one to log out.
+    /<a\b[^>]*href="\/user\/\d+\/?"[^>]*>([^<]*)<\/a>(?=(?:(?!<a\b)[\s\S])*<a\b[^>]*href="\/logout)/.exec(html);
+  if (!link) return /<a\b[^>]*href="\/login/.test(html) ? '' : null;
   return /href="\/login/.test(link[0]) ? '' : textOf(link[1]);
 }
 
@@ -26,12 +29,14 @@ export function userOf(html) {
 export function parseList(html) {
   const out = [];
   let section = '';
-  for (const m of html.matchAll(/<h2>([\s\S]*?)<\/h2>|<li class="task">([\s\S]*?)(?=<li\b|<\/ul>)/g)) {
+  for (const m of html.matchAll(
+    /<h[23]\b[^>]*>([\s\S]*?)<\/h[23]>|<li\b[^>]*class="[^"]*\btask\b[^"]*"[^>]*>([\s\S]*?)(?=<li\b|<\/ul>)/g,
+  )) {
     if (m[1] !== undefined) {
       section = textOf(m[1]);
       continue;
     }
-    const link = /href="\/problemset\/task\/(\d+)\/?"[^>]*>([\s\S]*?)<\/a>/.exec(m[2]);
+    const link = /href="(?:https:\/\/cses\.fi)?\/problemset\/task\/(\d+)\/?"[^>]*>([\s\S]*?)<\/a>/.exec(m[2]);
     if (!link) return [];
     out.push({
       id: link[1],
@@ -75,7 +80,8 @@ export function parseResult(html) {
     facts[name.trim().toLowerCase()] ??= value;
   const task = /\/problemset\/task\/(\d+)/.exec(facts.task ?? '')?.[1];
   // The code is the first block after the summary. Test data further down is in blocks of its own.
-  const code = /<pre\b[^>]*class="[^"]*\b(?:prettyprint|linenums|source)\b[^"]*"[^>]*>([\s\S]*?)<\/pre>/.exec(html)?.[1];
+  const code = (/<pre\b[^>]*class="[^"]*\b(?:prettyprint|linenums|source)\b[^"]*"[^>]*>([\s\S]*?)<\/pre>/.exec(html) ??
+    /<h\d\b[^>]*>\s*(?:Code|Source)\b[^<]*<\/h\d>\s*(?:<div\b[^>]*>\s*)*<pre\b[^>]*>([\s\S]*?)<\/pre>/i.exec(html))?.[1];
   if (!task || !facts.result) return null;
   return {
     task,
