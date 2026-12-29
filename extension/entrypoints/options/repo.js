@@ -16,7 +16,7 @@ const SHOWN = 30;
 const seesPrivate = () => app.config.auth?.kind !== 'oauth' || app.config.auth.scopes?.includes('repo');
 
 /** Makes `name` the repo everything goes to. The old one is left exactly as it is. */
-async function useRepo(name) {
+export async function useRepo(name) {
   const gh = await hub(name);
   await openRepo(gh);
   // GitHub names ignore case, so "me/Repo" and "me/repo" are one repo.
@@ -40,10 +40,15 @@ async function useRepo(name) {
   await refresh();
 }
 
-/** Screen 3, and "Change repository" in Settings. `then` runs once a repo was chosen. */
-export function repoPicker({ then, cancel }) {
+/**
+ * Finding or making a repo. "Change repository" in Settings has a button of its own, and `then` runs once a repo was
+ * chosen. In setup it is `inline`: the screen around it asks `picked()` when its button is pressed. There `chosen` is
+ * the repo to start with, `onEmpty` hears that none can be used yet, and `onList` that there are some.
+ */
+export function repoPicker({ then, cancel, inline = false, chosen, onEmpty, onList }) {
   let repos = null;
   let picked = null;
+  let left = false;
   let look = 0;
   const from = app.config.repo;
   const byApp = app.config.auth?.kind === 'app';
@@ -115,7 +120,14 @@ export function repoPicker({ then, cancel }) {
     note.textContent = t.loading;
     try {
       repos = await listRepos(await hub(), app.config.auth?.kind);
+      if (left) return;
       draw();
+      if (!repos.length) onEmpty?.();
+      else onList?.();
+      // Nothing to choose between, or chosen before.
+      const only = repos.length === 1 ? repos[0].fullName : null;
+      const again = repos.find((r) => r.fullName.toLowerCase() === chosen?.toLowerCase())?.fullName;
+      if (inline && !picked && (again ?? only)) void pick(again ?? only);
     } catch (e) {
       note.textContent = '';
       out.textContent = e.message;
@@ -143,7 +155,16 @@ export function repoPicker({ then, cancel }) {
         reload,
       )
     : null;
-  const existing = el('div', { id: 'pane-existing' }, el('div', { className: 'field' }, search), list, note, access, about, use);
+  const existing = el(
+    'div',
+    { id: 'pane-existing' },
+    el('div', { className: 'field' }, search),
+    list,
+    note,
+    access,
+    about,
+    inline ? null : use,
+  );
 
   // --- New ---
   const name = plainInput('repo-name', { value: 'solutions', maxLength: 100 });
@@ -169,14 +190,14 @@ export function repoPicker({ then, cancel }) {
       radio(isPublic, t.public, t.publicHint),
       radio(isPrivate, t.private, t.privateHint),
     ),
-    seesPrivate() ? null : morePrivate(then),
+    seesPrivate() ? null : morePrivate(then ?? (() => load())),
     create,
     instead,
   );
   let made = null;
   form.onsubmit = async (event) => {
     event.preventDefault();
-    const mayName = askForName();
+    const mayName = inline ? null : askForName();
     instead.hidden = true;
     const worked = await attempt(create, out, strings.page.working, async () => {
       try {
@@ -197,6 +218,13 @@ export function repoPicker({ then, cancel }) {
     });
     if (!worked) return;
     await mayName;
+    if (inline) {
+      await load();
+      show(0);
+      search.value = '';
+      draw();
+      return void (await pick(made.fullName));
+    }
     void load();
     await choose(create, () => made.fullName);
   };
@@ -206,6 +234,7 @@ export function repoPicker({ then, cancel }) {
   };
 
   // --- The two together ---
+  const title = inline ? [] : [el('h1', { textContent: t.title }), el('p', { className: 'lead', textContent: t.text })];
   const panes = [existing, form];
   const tabs = [t.existing, t.create].map((label, i) =>
     el('button', {
@@ -230,17 +259,20 @@ export function repoPicker({ then, cancel }) {
 
   return {
     node: el(
-      'section',
+      'div',
       { className: 'narrow' },
-      el('h1', { textContent: t.title }),
-      el('p', { className: 'lead', textContent: t.text }),
+      ...title,
       el('div', { className: 'tabs', role: 'tablist' }, tabs),
       existing,
       form,
       out,
       cancel ? el('button', { type: 'button', className: 'link', textContent: strings.page.cancel, onclick: cancel }) : null,
     ),
-    leave: () => document.removeEventListener('visibilitychange', onReturn),
+    picked: () => picked,
+    leave: () => {
+      left = true;
+      document.removeEventListener('visibilitychange', onReturn);
+    },
   };
 }
 

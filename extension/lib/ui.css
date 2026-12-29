@@ -42,6 +42,18 @@ button:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 2px solid var(--h4); outline-offset: 2px; border-radius: 4px; }
 button:focus-visible, .button:focus-visible { border-radius: 8px; }
 
+/* Our own mark for each platform. */
+.mark { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: color-mix(in srgb, var(--tint) 22%, #000); color: var(--tint); font: 700 11.5px/1 var(--mono); letter-spacing: -.04em; }
+.leetcode { --tint: #ffb84d; } .codeforces { --tint: #6db3f2; } .codechef { --tint: #d9a27a; } .cses { --tint: #c9c4ff; } .geeksforgeeks { --tint: #63cf8a; }
+
+/* A checkbox that says on or off. */
+input.toggle { appearance: none; flex: none; position: relative; width: 38px; height: 22px; margin: 0; border: 1px solid var(--edge); border-radius: 11px; background: var(--h0); cursor: pointer; transition: background .15s, border-color .15s; }
+input.toggle::before { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--soft); transition: transform .15s, background .15s; }
+input.toggle:checked { background: var(--h2); border-color: var(--h3); }
+input.toggle:checked::before { transform: translateX(16px); background: #fff; }
+input.toggle:disabled { opacity: .5; cursor: default; }
+input.toggle:focus-visible { border-radius: 11px; }
+
 /* Progress as a row of heatmap cells. --part is the share that is done, 0 to 1. */
 .meter { height: 10px; background: var(--h0); -webkit-mask: var(--cells); mask: var(--cells); --cells: repeating-linear-gradient(90deg, #000 0 10px, transparent 10px 13px); }
 .meter i { display: block; height: 100%; width: calc(var(--part, 0) * 100%); background: var(--h3); transition: width .4s; }

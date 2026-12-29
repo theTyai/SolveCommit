@@ -3,7 +3,7 @@
  * `sync` (a token from an earlier version, syncing, being stopped, updating from 1.1) or `wizard` (from the welcome screen
  * to a deployed portfolio, then every setting),
  * or `app` (one-click sign-in through the GitHub App, with the function of web/api/github and a stand-in for GitHub),
- * or `codechef` (a submission there, saved as soon as its verdict is in) as the argument.
+ * or `platforms` (CodeChef, CSES and GeeksforGeeks: older solves, new ones, and the popup's switches) as the argument.
  * CHROME is the browser to use: Chromium or Edge, because Google Chrome no longer loads extensions this way. SHOTS is a folder for screenshots.
  */
 import assert from 'node:assert/strict';
@@ -16,12 +16,13 @@ import { chromium } from 'playwright-core';
 import { challengeFor } from '../lib/auth';
 import { GITHUB_APP, GITHUB_CLIENT_ID } from '../lib/config';
 import { CodeChefStandIn } from './chef';
+import { CsesStandIn, GfgStandIn } from './newer';
 import { World } from './world';
 
 const dir = mkdtempSync(join(tmpdir(), 'grindstuck-'));
 const shots = process.env.SHOTS;
 const wizard = process.argv.includes('wizard');
-const codechef = process.argv.includes('codechef');
+const platforms = process.argv.includes('platforms');
 const byApp = process.argv.includes('app');
 execFileSync(
   'openssl',
@@ -77,6 +78,8 @@ async function serverAnswer(req, res, url, body) {
 }
 const judging = new Map();
 const chef = new CodeChefStandIn(() => now());
+const cses = new CsesStandIn();
+const gfg = new GfgStandIn();
 /** CodeChef's submit page: it posts the code, then asks for the verdict until it is there. */
 const CHEF_PAGE = `<!doctype html><title>CodeChef stand-in</title><script>
 async function submit(code) {
@@ -111,6 +114,17 @@ const server = createServer({ key: readFileSync(join(dir, 'key')), cert: readFil
       if (url.startsWith(`${GITHUB_APP.server}/`)) return json({ error: 'not_configured' }, 503);
       let m;
       if (url.startsWith('https://www.codechef.com/')) return chefAnswer(req, res, url, Buffer.concat(chunks).toString(), json);
+      if (/^https:\/\/(cses\.fi|\w+\.geeksforgeeks\.org)\//.test(url)) {
+        if (/\/submit\/result\/$/.test(url)) return json({ status: 'SUCCESS' });
+        if (url.startsWith('https://www.geeksforgeeks.org/')) {
+          res.writeHead(200, { 'content-type': 'text/html' });
+          return void res.end('<!doctype html><title>GeeksforGeeks stand-in</title>');
+        }
+        const r = (url.startsWith('https://cses.fi/') ? cses : gfg).handle(url, { body: Buffer.concat(chunks).toString() });
+        if (!r.html) return json(r.body, r.status);
+        res.writeHead(r.status, { 'content-type': 'text/html' });
+        return void res.end(r.html);
+      }
       if ((m = /\/problems\/([^/]+)\/submit\/$/.exec(url))) {
         const id = nextId++;
         w.subs.push({ id, ts: now(), slug: m[1], status: 'Pending', pending: true });
@@ -166,7 +180,12 @@ cpSync(resolve('build/chrome-mv3'), extension, { recursive: true });
 {
   // No one is there to answer the browser's access question.
   const manifest = JSON.parse(readFileSync(join(extension, 'manifest.json'), 'utf8'));
-  manifest.host_permissions.push('https://github.com/*', 'https://www.codechef.com/*');
+  manifest.host_permissions.push(
+    'https://github.com/*',
+    'https://www.codechef.com/*',
+    'https://cses.fi/*',
+    'https://*.geeksforgeeks.org/*',
+  );
   manifest.optional_host_permissions = [];
   writeFileSync(join(extension, 'manifest.json'), JSON.stringify(manifest));
 }
@@ -183,7 +202,7 @@ const ctx = await chromium.launchPersistentContext(join(dir, 'profile'), {
     '--no-proxy-server',
     '--ignore-certificate-errors',
     '--no-sandbox',
-    `--host-resolver-rules=MAP leetcode.com:443 127.0.0.1:${port}, MAP api.github.com:443 127.0.0.1:${port}, MAP solvecommit.vercel.app:443 127.0.0.1:${port}, MAP github.com:443 127.0.0.1:${port}, MAP www.codechef.com:443 127.0.0.1:${port}`,
+    `--host-resolver-rules=MAP leetcode.com:443 127.0.0.1:${port}, MAP api.github.com:443 127.0.0.1:${port}, MAP solvecommit.vercel.app:443 127.0.0.1:${port}, MAP github.com:443 127.0.0.1:${port}, MAP www.codechef.com:443 127.0.0.1:${port}, MAP cses.fi:443 127.0.0.1:${port}, MAP *.geeksforgeeks.org:443 127.0.0.1:${port}`,
   ],
 });
 
@@ -217,7 +236,7 @@ try {
   const setup = ctx.pages().find((p) => p.url().includes('/options.html'));
   const base = setup.url().replace(/\/options\.html.*$/, '');
 
-  await (wizard ? checkWizard : codechef ? checkCodeChef : byApp ? checkApp : checkSync)(setup, base);
+  await (wizard ? checkWizard : platforms ? checkPlatforms : byApp ? checkApp : checkSync)(setup, base);
   // A dropped or refused request is logged by the browser itself. Anything else is ours.
   assert.deepEqual(
     problems.filter((p) => !/Failed to load resource/.test(p)),
@@ -251,7 +270,10 @@ try {
   server.close();
 }
 
-async function checkCodeChef(setup, base) {
+async function checkPlatforms(setup, base) {
+  cses.add(501, '1068', now() - 86400 * 5);
+  cses.add(502, '1192', now() - 86400 * 4);
+  gfg.add('701889', 'missing-number-in-array1416', 'Missing in Array', 'Easy', now() - 86400 * 3);
   chef.add(10, 'BEAUTY_SUM');
   chef.add(11, 'WORDLE', 'accepted', '/practice/course/strings/STRINGS/problems/WORDLE');
   const popup = await ctx.newPage();
@@ -270,25 +292,69 @@ async function checkCodeChef(setup, base) {
           importSince: 0,
           leetcode: { enabled: false },
           codechef: { enabled: true, handle: 'chef', importSince: 0 },
+          cses: { enabled: true, importSince: 0 },
+          geeksforgeeks: { enabled: true, handle: 'grinder', importSince: 0 },
+          prefs: { readme: true },
         },
       }),
     w.token,
   );
   await popup.reload();
   await popup.click('#sync');
-  const has = (code) => () => Object.keys(w.files()).some((f) => f.startsWith(`codechef/${code}-`));
-  await until('older solves, one from a course, are saved', () => has('BEAUTY_SUM')() && has('WORDLE')(), 60);
+  const has = (code) => () => Object.keys(w.files()).some((f) => f.includes(`/${code}-`));
+  await until('CodeChef: older solves, one from a course, are saved', () => has('BEAUTY_SUM')() && has('WORDLE')(), 60);
   await until('the popup is done', async () => (await popup.textContent('.count')) === '2 of 2', 20);
+  await until('CSES and GeeksforGeeks: older solves are saved', () => has('1068')() && has('1192')() && has('701889')(), 60);
+  await until('and all is well', async () => (await popup.textContent('#status')) === 'Synced', 20);
+  assert.match(w.files()['README.md'], /\| \[CSES\]\(cses\) \| 2 \|/);
   assert.ok(!(await popup.textContent('#platforms')).includes('experimental'));
-  await shot(popup, 'popup-codechef', false);
+  await shot(popup, 'popup-platforms');
   const page = await ctx.newPage();
   await page.goto('https://www.codechef.com/submit');
   await page.evaluate(`submit('FLOW001')`);
   const verdict = Date.now();
   await until('a new solve is saved after its verdict', has('FLOW001'), 60);
   console.log(`    ${Math.round((Date.now() - verdict) / 1000)} seconds after the verdict`);
-  const nudges = () => popup.evaluate(async () => (await globalThis.chrome.storage.local.get('nudges')).nudges.length);
+  const nudges = () => popup.evaluate(async () => (await globalThis.chrome.storage.local.get('nudges')).nudges.codechef.length);
   await until('nothing is left waiting', async () => (await nudges()) === 0);
+
+  // CSES: the browser is sent to the submission's page, which is still being judged.
+  cses.add(503, '1068', now(), { status: 'TESTING', result: '--' });
+  await page.goto('https://cses.fi/problemset/result/503/');
+  await new Promise((r) => setTimeout(r, 9000));
+  Object.assign(cses.subs.at(-1), { status: 'READY', result: 'ACCEPTED' });
+  await until('CSES: solved again, saved once judged', () => Object.values(w.saved()).includes(503), 60);
+
+  await page.goto('https://www.geeksforgeeks.org/problems/x/1');
+  gfg.add('702000', 'reverse-a-string', 'Reverse a String', 'Easy', now());
+  await page.evaluate(
+    `fetch('https://practiceapiorigin.geeksforgeeks.org/api/latest/problems/submission/submit/result/', { method: 'POST' }).then(() => 1)`,
+  );
+  await until('GeeksforGeeks: a new solve is saved', has('702000'), 60);
+
+  // The switches. One that was never set up leads to its settings.
+  await until('at rest', async () => (await popup.textContent('#status')) === 'Synced', 40);
+  await popup.click('#switch-cses');
+  await until('CSES is off', async () => /CSES/.test(await popup.textContent('.platform.off >> nth=2')));
+  cses.log = [];
+  await popup.click('#sync');
+  await until('synced without it', async () => (await popup.textContent('#status')) === 'Synced', 40);
+  await new Promise((r) => setTimeout(r, 1500));
+  assert.deepEqual(cses.log, [], 'CSES is not asked while it is off');
+  cses.add(504, '1193', now());
+  await popup.click('#switch-cses');
+  await until('on again: what was solved meanwhile is saved', has('1193'), 40);
+  await setup.goto(`${base}/options.html#dashboard`);
+  await until('the dashboard lists all three', async () => (await setup.locator('#platforms li').count()) === 3);
+  await setup.setViewportSize({ width: 1280, height: 860 });
+  await shot(setup, 'dashboard-platforms');
+  await setup.goto(`${base}/options.html#settings/sync`);
+  await setup.uncheck('#readme');
+  await until('the summary is taken out of the README', () => w.files()['README.md'] === '# GrindStuck\n', 20);
+  await shot(setup, 'settings-platforms');
+  const opened = ctx.waitForEvent('page');
+  await popup.click('#switch-codeforces');
+  await until('Codeforces was never set up: its settings open', async () => (await opened).url().endsWith('#settings/platforms'));
 }
 
 function stepNow(page) {
@@ -308,13 +374,14 @@ async function checkApp(setup, base) {
   await setup.click('#sign-in');
   await until('one click: signed in, and the repositories are listed', () => setup.isVisible('[data-repo="theTyai/GrindStuck"]'), 40);
   assert.equal(authorize.get('client_id'), GITHUB_APP.clientId);
-  assert.equal(await stepNow(setup), 'Repository');
+  assert.equal(await stepNow(setup), 'Setup');
   const auth = async () => (await setup.evaluate('chrome.storage.local.get("config")')).config.auth;
   assert.equal((await auth()).kind, 'app');
+  await until(
+    'the only repository is picked already',
+    async () => (await setup.getAttribute('[data-repo="theTyai/GrindStuck"]', 'aria-pressed')) === 'true',
+  );
   await shot(setup, 'app-repos');
-  await setup.click('[data-repo="theTyai/GrindStuck"]');
-  await setup.click('#pane-existing > .main');
-  await until('its repo is used', () => setup.isVisible('.platform-form'));
   // The token runs out during setup.
   await setup.evaluate(
     `chrome.storage.local.get('config').then(({ config }) => chrome.storage.local.set({ config: { ...config, auth: { ...config.auth, expiresAt: 1 } } }))`,
@@ -374,7 +441,6 @@ async function checkWizard(setup, base) {
   await until('what is in it is said before it is used', async () =>
     /empty|no solutions|fresh|nothing/i.test(await setup.textContent('.about')),
   );
-  await shot(setup, '3-repository');
   await setup.click('[role=tab]:nth-child(2)');
   await setup.fill('#repo-name', 'GrindStuck');
   await setup.click('#pane-new .main');
@@ -382,7 +448,7 @@ async function checkWizard(setup, base) {
   await setup.fill('#repo-name', 'my-solutions');
   await shot(setup, '3-new');
   await setup.click('#pane-new .main');
-  await until('a new repo is made and used', () => setup.isVisible('.platform-form'), 20);
+  await until('a new repo is made and picked', () => setup.isVisible('[data-repo="theTyai/my-solutions"][aria-pressed=true]'), 20);
   assert.equal(w.repo, 'theTyai/my-solutions');
 
   // --- Platforms ---
@@ -395,12 +461,22 @@ async function checkWizard(setup, base) {
       (await setup.evaluate('document.activeElement.id')) === 'cf-handle',
   );
   await shot(setup, '4-platforms');
+  await setup.fill('#cf-handle', 'grinder');
+  await setup.click('.under summary');
+  await setup.fill('#cf-key', 'abc');
+  await setup.click('#platforms-save');
+  await until('half an API key is explained', async () => (await setup.evaluate('document.activeElement.id')) === 'cf-secret');
   await setup.uncheck('#on-codeforces');
 
   // --- The import, interrupted once ---
-  offline = true;
   await setup.click('#platforms-save');
-  await until('offline: the import waits and says why', async () => /Can't reach/.test(await setup.textContent('.progress')), 30);
+  await until('one press saves the repository and the platforms', () => setup.isVisible('.progress'), 20);
+  offline = true;
+  await until(
+    'offline: the import waits and says why',
+    async () => /Waiting for a connection|Can't reach/.test(await setup.textContent('main')),
+    30,
+  );
   await shot(setup, '4-offline');
   offline = false;
   await setup.click('.narrow .main');
@@ -415,6 +491,7 @@ async function checkWizard(setup, base) {
   assert.match(files['site/DEPLOY.md'], /theTyai\/my-solutions/);
   const added = Object.keys(files).filter((p) => !/^(README\.md$|solvecommit\.json$|leetcode\/|site\/)/.test(p));
   assert.deepEqual(added, [], 'nothing else is added to the repo');
+  assert.match(files['README.md'], /\| \[LeetCode\]\(leetcode\) \| 6 \|/, 'the README has the summary');
   const commits = w.history().length;
 
   // --- Deploying ---

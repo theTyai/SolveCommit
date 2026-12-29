@@ -7,9 +7,9 @@ import { dashboard } from './dashboard';
 import { deployScreen } from './deploy';
 import { help } from './help';
 import { doneScreen, importScreen } from './importing';
-import { platformScreen } from './platforms';
 import { repoPicker } from './repo';
 import { settings } from './settings';
+import { setupScreen } from './setup';
 import { welcome } from './signin';
 
 const t = strings.page;
@@ -26,8 +26,8 @@ function due() {
   const ended = views.some((v) => v.errorKind === 'github-auth' && !v.running);
   if (!config?.token) return { id: config?.repo ? 'back' : 'new', step: config?.repo ? undefined : Number(signingIn) };
   if (ended) return { id: 'ended' };
+  if (!config.setupDone) return { id: 'setup', step: 2 };
   if (!config.repo || config.repoTrouble) return { id: 'repo', step: 2 };
-  if (!config.setupDone) return { id: 'platforms', step: 3 };
   if (route === 'settings') return { id: 'settings', part };
   if (!config.onboarded) return { id: 'import', step: 3 };
   if (route === 'done') return { id: 'done', step: 4 };
@@ -50,7 +50,7 @@ const make = {
   back: () => welcome('back', draw),
   ended: () => welcome('ended', draw),
   repo: () => repoPicker({ then: draw }),
-  platforms: () => platformScreen(draw),
+  setup: () => setupScreen({ then: draw }),
   import: importScreen,
   done: doneScreen,
   deploy: deployScreen,
@@ -121,9 +121,9 @@ async function follow() {
   await refresh();
   const next = due();
   // Signing in and choosing a repo change the settings halfway through. Those screens move on by themselves.
-  const busy = ['new', 'back', 'ended', 'repo', 'platforms'].includes(shown);
+  const busy = ['new', 'back', 'ended', 'repo', 'setup'].includes(shown);
   if (next.id !== shown && !busy) return draw();
-  frame(busy ? { id: shown, step: { new: Number(signingIn), repo: 2, platforms: 3 }[shown] } : next);
+  frame(busy ? { id: shown, step: { new: Number(signingIn), repo: 2, setup: 2 }[shown] } : next);
   screen?.update?.();
 }
 

@@ -1,5 +1,6 @@
 /** The dashboard: what is saved, what is going on, and the portfolio website. */
 import { el, meter, now, outside, send } from '../../lib/dom';
+import { mark } from '../../lib/marks';
 import { lastDeployment } from '../../lib/portfolio';
 import * as store from '../../lib/store';
 import { strings } from '../../lib/strings';
@@ -28,7 +29,7 @@ function platformRow(v) {
     el(
       'div',
       { className: 'line' },
-      el('b', { textContent: v.name }),
+      el('span', { className: 'named' }, mark(v.site), el('b', { textContent: v.name })),
       el('span', { textContent: v.known ? strings.popup.onGitHub(github, leetcode) : '–' }),
     ),
     meter(github, leetcode),

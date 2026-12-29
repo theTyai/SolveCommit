@@ -178,6 +178,19 @@ function syncing(ctx) {
   };
   update();
   ctx.update.push(update);
+  const readme = el('input', { type: 'checkbox', id: 'readme', checked: Boolean(app.config.prefs?.readme) });
+  const result = said();
+  const out = problem();
+  readme.onchange = async () => {
+    const on = readme.checked;
+    result.textContent = '';
+    readme.disabled = true;
+    const ok = await attempt(el('button'), out, '', async () => (await hub()).setSummary(on, app.config.siteUrl));
+    readme.disabled = false;
+    if (!ok) return void (readme.checked = !on);
+    await save((c) => ({ prefs: { ...c.prefs, readme: on } }));
+    result.textContent = on ? t.readmeAdded : t.readmeGone;
+  };
   return [
     el(
       'label',
@@ -185,6 +198,14 @@ function syncing(ctx) {
       auto,
       el('span', {}, el('b', { textContent: t.auto }), el('span', { textContent: t.autoHint })),
     ),
+    el(
+      'label',
+      { className: 'switch', htmlFor: 'readme' },
+      readme,
+      el('span', {}, el('b', { textContent: t.readme }), el('span', { textContent: t.readmeHint })),
+    ),
+    result,
+    out,
     field(t.zone, select, t.zoneHint),
     buttons,
     note,
@@ -206,7 +227,7 @@ function profile() {
         name: app.config.auth?.name,
         github: app.config.auth?.login,
         leetcode: store.leetcodeOn(app.config) ? app.config.username : '',
-        ...Object.fromEntries(store.OTHER_SITES.filter((x) => store.siteOn(app.config, x)).map((x) => [x, app.config[x].handle])),
+        ...Object.fromEntries(store.OTHER_SITES.filter((x) => store.siteOn(app.config, x)).map((x) => [x, app.config[x].handle ?? ''])),
       };
       const input = (name, props) =>
         plainInput(`profile-${name}`, { name, value: typeof values[name] === 'string' ? values[name] : '', ...props });
