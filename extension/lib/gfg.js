@@ -39,7 +39,7 @@ export const idOf = (ts, problem) => ts * 1000 + (Number(problem) % 1000 || 0);
 
 /** Null for an answer that can't be used, so that the next way is tried. Being signed out or offline still stops the sync. */
 const ifOther = (e) => {
-  if (e.kind !== 'other') throw e;
+  if (e.kind && e.kind !== 'other') throw e;
   return null;
 };
 
@@ -91,6 +91,7 @@ export class GeeksforGeeks {
         this.hosts.sort((a, b) => (b === host) - (a === host));
         return answer;
       } catch (e) {
+        // Being refused is an answer. The other host would say the same.
         if (!['network', 'other'].includes(e.kind)) throw e;
         failed ??= e;
       }
@@ -105,9 +106,13 @@ export class GeeksforGeeks {
     });
     const answer = await res.json().catch(() => null);
     if (res.status === 401 || res.status === 403) {
-      if (/session|log ?in|sign ?in|authenticat/i.test(answer?.error?.message ?? answer?.message ?? ''))
+      const said = [answer?.error?.message, answer?.message, answer?.detail].find((m) => typeof m === 'string' && m.trim()) ?? '';
+      if (res.status === 401 || /session|log ?in|sign ?in|authenticat/i.test(said))
         throw new SyncError('signin', strings.gfg.signIn(this.conf.handle));
-      throw new SyncError('other', strings.errors.refused(this.name));
+      // A page in place of an answer is likely the site turning everything away. A second one in a row settles it.
+      if (!answer) throw Object.assign(new Error(strings.errors.refused(this.name, res.status)), { refused: true, wall: true });
+      // Its API says no to this one, such as "Permission Denied." for a problem of a course. The others can go on.
+      throw Object.assign(new Error(strings.gfg.refused(said.trim().slice(0, 120), res.status)), { refused: true });
     }
     if (!answer || !res.ok) throw new SyncError('other', strings.errors.changed(this.name));
     return answer;
@@ -117,11 +122,17 @@ export class GeeksforGeeks {
     const { handle } = this.conf;
     if (!handle) throw new SyncError('setup', strings.gfg.incomplete);
     let list = null;
+    let refused = null;
+    const next = (e) => {
+      if (e.refused) refused = e;
+      return ifOther(e);
+    };
     for (const path of LISTS) {
       // The older address is only for when the usual one no longer answers as it did.
-      list = parseSolved(await this.get(path, { handle, request_type: 'solved', page: 1 }).catch((e) => ifOther(e)));
+      list = parseSolved(await this.get(path, { handle, request_type: 'solved', page: 1 }).catch(next));
       if (list) break;
     }
+    if (!list && refused) throw new SyncError('refused', refused.message);
     if (!list) throw new SyncError('other', strings.errors.changed(this.name));
     this.solved = list;
     return handle;

@@ -14,6 +14,9 @@ const SLOW_WAITS = [5000, 15000];
 const PAUSE = 1000;
 /** A submission still "judging" after this long is dead, so stop waiting for it. */
 const PENDING_LIMIT = 10 * 60;
+/** After this many problems in a row that a site won't show, it is the site and not the problems. It gets a rest. */
+const UNREAD_LIMIT = 5;
+const WALL_LIMIT = 2;
 
 export function isCurrent(r, latest) {
   if (!r) return false;
@@ -41,7 +44,7 @@ export function latestBySlug(accepted) {
  */
 export function sortOut(state, config, holds, now, release = releaseTime) {
   const queue = [];
-  const counts = { leetcode: 0, github: 0, waiting: 0, older: 0, held: 0, failed: 0 };
+  const counts = { leetcode: 0, github: 0, waiting: 0, older: 0, held: 0, failed: 0, unread: 0 };
   let nextRelease = 0;
   let nextRetry = 0;
   const soonest = (a, b) => (a ? Math.min(a, b) : b);
@@ -65,6 +68,8 @@ export function sortOut(state, config, holds, now, release = releaseTime) {
     const failure = state.failures[l.id];
     if (failure) counts.failed++;
     else counts.waiting++;
+    // Tried, and the site doesn't show it. Nothing here is waiting for the person or for GitHub.
+    if (failure?.unread) counts.unread++;
     if (failure && failure.nextAt > now) nextRetry = soonest(nextRetry, failure.nextAt);
     else queue.push(l.id);
   }
@@ -72,6 +77,8 @@ export function sortOut(state, config, holds, now, release = releaseTime) {
 }
 
 const backoff = (tries) => [60, 300, 1800, 7200][Math.min(tries, 4) - 1];
+/** A problem the site doesn't show may never be shown, so it is asked for less and less. */
+const unreadBackoff = (tries) => [300, 3600, 6 * 3600, 24 * 3600][Math.min(tries, 4) - 1];
 
 /** Records what the sync is doing, and saves, which also tells the browser the extension is still busy. */
 async function step(d, what) {
@@ -177,6 +184,7 @@ export async function runSync(d) {
 
     let size = OLD_BATCH;
     let slowTries = 0;
+    let unread = 0;
     for (let done = 0; ;) {
       const { queue } = sortOut(state, config, d.holds, d.now(), release);
       // Solutions read before the browser stopped us are reused, unless they are no longer needed.
@@ -201,13 +209,18 @@ export async function runSync(d) {
           const history = bySlug.get(slug).all.sort((a, b) => a.id - b.id);
           const solve = await src.solve(id, state.questions[slug], history);
           solves.push(solve);
+          unread = 0;
           state.fetched[id] = solve;
           state.heartbeat = d.now();
           await d.save();
           if (!src.paced) await d.sleep(PAUSE);
         } catch (e) {
-          if (e instanceof SyncError) throw e;
-          fail(d, id, e.message);
+          // An answer that can't be used may be about this problem only. Everything else, such as being signed out, stops the platform.
+          const odd = e instanceof SyncError && e.kind === 'other';
+          if (e instanceof SyncError && !odd) throw e;
+          fail(d, id, e.message, { unread: true, refused: Boolean(e.refused) });
+          if ((odd || e.refused) && ++unread >= (e.wall ? WALL_LIMIT : UNREAD_LIMIT))
+            throw new SyncError(e.refused ? 'refused' : 'other', e.message);
         }
       }
       if (solves.length) {
@@ -288,7 +301,7 @@ export function sameTarget(a, b, site) {
   return Boolean(b[site]?.enabled) && ['handle', 'key', 'secret'].every((k) => a[site]?.[k] === b[site][k]);
 }
 
-function fail(d, id, message) {
+function fail(d, id, message, why = {}) {
   const tries = (d.state.failures[id]?.tries ?? 0) + 1;
-  d.state.failures[id] = { tries, nextAt: d.now() + backoff(tries), message };
+  d.state.failures[id] = { tries, nextAt: d.now() + (why.unread ? unreadBackoff : backoff)(tries), message, ...why };
 }

@@ -167,7 +167,7 @@ async function savePlatforms({ chosen, conf, label }) {
           return '';
         } catch (e) {
           // A missing sign-in is fixed in another tab. Everything else stops here.
-          if (!['signin', 'blocked'].includes(e.kind)) throw e;
+          if (!['signin', 'blocked', 'refused'].includes(e.kind)) throw e;
           return e.message;
         }
       }),

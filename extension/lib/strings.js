@@ -22,7 +22,8 @@ export const strings = {
     unknown: 'Something went wrong. Will try again.',
     changed: (name) =>
       `${name} seems to have changed its site, so your solves there have to wait for an update of SolveCommit. Nothing is lost.`,
-    refused: (name) => `${name} refused to answer. Open it in this browser and check that you can see your submissions. Will try again.`,
+    refused: (name, status) =>
+      `${name} is turning requests away right now (error ${status}). Open it in this browser and check that it works for you. Will try again later.`,
     person: (name) =>
       `${name} wants to check that a person is there. Open ${name} in this browser, wait until the page shows, then sync again.`,
     noDetails: (problem) => `No details for ${problem} yet. They come with the next history read`,
@@ -83,6 +84,8 @@ export const strings = {
     signIn: (handle) => `Sign in to GeeksforGeeks in this browser as "${handle}". Nothing is lost: missed solves are picked up after that.`,
     otherUser: (user, handle) =>
       `You are signed in to GeeksforGeeks as "${user}", but your settings say "${handle}". Sign in as "${handle}", or change the username in settings.`,
+    refused: (said, status) =>
+      said ? `GeeksforGeeks answered "${said}" (${status})` : `GeeksforGeeks doesn't show your submissions to this problem (${status})`,
     noSubmission: (handle) => `GeeksforGeeks showed no accepted submission. Check that you're signed in as ${handle}`,
   },
 
@@ -113,6 +116,8 @@ export const strings = {
     needsYou: 'Something needs your attention.',
     waitingShort: 'Waiting to carry on.',
     allSaved: (n) => `${problems(n)} saved on GitHub.`,
+    unread: (n, name) => `Up to date, but ${problems(n)} couldn't be read from ${name}. Looked at again later.`,
+    unreadShort: (n) => `${problems(n)} couldn't be read.`,
     toPush: (n) => `${problems(n)} still to push.`,
     upToDate: 'Up to date.',
     upToDateNew: 'Everything new is on GitHub.',
@@ -120,7 +125,7 @@ export const strings = {
     stalled: 'Sync stopped without finishing. Press Sync now to carry on from where it was.',
     waiting: (message, time) => `${message} Trying again at ${time}.`,
     held: (n) => `${problems(n)} held until the contest ends.`,
-    failedSolve: (title, message) => `${title}: ${message}. Will retry.`,
+    failedSolve: (title, message) => `${title}: ${message.replace(/\.$/, '')}. Will retry.`,
     lastStep: (step, ago) => `Last step: ${step} (${ago}).`,
     failedWhile: (step, ago, minutes) =>
       `Failed while: ${step}${ago ? ` (${ago})` : ''}. Next try on its own ${minutes ? `in ${minutes} min` : 'soon'}.`,
@@ -200,6 +205,7 @@ export const strings = {
     fetching: (name) => `Fetching ${name} history`,
     found: (n) => (n ? `${problems(n)} solved` : 'No accepted solutions yet'),
     upload: 'Reading and uploading solutions',
+    unread: (n) => `${problems(n)} couldn't be read. Looked at again later, and named on the dashboard.`,
     uploaded: (saved, total, failed) => `${saved} of ${total}${failed ? `, ${failed} to retry` : ''}`,
     nothing: 'Nothing to upload',
     site: 'Creating your portfolio website',
@@ -375,6 +381,8 @@ export const strings = {
       repo: 'Repository',
       imported: 'Imported',
       importedValue: (n) => problems(n),
+      unread: 'Not read yet',
+      unreadValue: (n) => `${problems(n)}. The dashboard says which and why.`,
       platforms: 'Platforms',
       status: 'Sync',
     },

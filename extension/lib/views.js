@@ -28,7 +28,7 @@ export const ago = (seconds) => {
 function fixFor(site, kind) {
   if (kind === 'github-auth') return { label: t.reconnect, href: '/options.html#connect' };
   if (kind === 'repo' || kind === 'empty') return { label: t.checkRepo, href: '/options.html#settings/repo' };
-  if (['leetcode-signin', 'signin', 'blocked'].includes(kind)) return { label: t.openSite(siteName(site)), href: LOGIN[site] };
+  if (['leetcode-signin', 'signin', 'blocked', 'refused'].includes(kind)) return { label: t.openSite(siteName(site)), href: LOGIN[site] };
   if (kind === 'setup' || kind === 'wrong-account') return { label: t.openSettings, href: '/options.html#settings/platforms' };
   return null;
 }
@@ -40,7 +40,8 @@ function fixFor(site, kind) {
 export function platformView(site, state, { importSince = 0, holds = {}, handle = '', now, clock }) {
   const name = siteName(site);
   const { counts: c } = sortOut(state, { importSince }, holds, now, site === 'leetcode' ? releaseTime : ownHolds);
-  const missing = c.waiting + c.failed;
+  // What the site doesn't show is told, but it holds nothing up.
+  const missing = c.waiting + c.failed - c.unread;
   // The browser can stop the extension in the middle of a sync. It picks up again within a minute.
   const stalled = state.running && state.heartbeat > 0 && now - state.heartbeat > STALE_AFTER;
   const running = state.running && !stalled;
@@ -62,11 +63,13 @@ export function platformView(site, state, { importSince = 0, holds = {}, handle 
             ? t.starting
             : missing
               ? t.toPush(missing)
-              : c.older
-                ? t.upToDateNew
-                : c.leetcode
-                  ? t.upToDate
-                  : t.noSolves(name, handle);
+              : c.unread
+                ? t.unread(c.unread, name)
+                : c.older
+                  ? t.upToDateNew
+                  : c.leetcode
+                    ? t.upToDate
+                    : t.noSolves(name, handle);
   const step = stalled ? state.step : error?.step;
   const detail =
     !step || waiting
@@ -80,6 +83,9 @@ export function platformView(site, state, { importSince = 0, holds = {}, handle 
       .slice(0, 3)
       .map(([id, f]) => t.failedSolve(state.accepted[id]?.title ?? id, f.message)),
   ];
+  // The first problem it refused, to look at it there.
+  const refused = !running && Object.entries(state.failures).find(([, f]) => f.refused)?.[0];
+  const page = refused && state.questions[state.accepted[refused]?.slug]?.url;
   return {
     site,
     name,
@@ -95,7 +101,7 @@ export function platformView(site, state, { importSince = 0, holds = {}, handle 
     notes,
     running,
     errorKind: error?.kind,
-    fix: error ? fixFor(site, error.kind) : null,
+    fix: error ? fixFor(site, error.kind) : page ? { label: t.openSite(name), href: page } : null,
   };
 }
 
@@ -108,14 +114,15 @@ export const latestPushes = (platforms, n = 5) =>
 
 /** Everything together: `status` is one of Synced, Syncing, Pending and Failed, and `text` says why. */
 export function overall(views) {
-  const missing = views.reduce((n, v) => n + v.counts.waiting + v.counts.failed, 0);
+  const missing = views.reduce((n, v) => n + v.counts.waiting + v.counts.failed - v.counts.unread, 0);
+  const unread = views.reduce((n, v) => n + v.counts.unread, 0);
   const saved = views.reduce((n, v) => n + v.counts.github, 0);
   const say = (tone, text) => ({ tone, status: t.name[tone], text });
   if (views.some((v) => v.tone === 'bad')) return say('bad', t.needsYou);
   if (views.some((v) => v.running)) return say('busy', missing ? t.toPush(missing) : t.checkingAll);
   if (missing) return say('wait', t.toPush(missing));
   if (views.some((v) => v.tone === 'wait')) return say('wait', views.some((v) => v.text === t.starting) ? t.starting : t.waitingShort);
-  return say('ok', saved ? t.allSaved(saved) : t.ready);
+  return say('ok', [saved ? t.allSaved(saved) : t.ready, unread ? t.unreadShort(unread) : ''].filter(Boolean).join(' '));
 }
 
 /** The accepted problems of the last `weeks` weeks for the dashboard's calendar: weeks of days { day, n }, Sunday first, today last. */
@@ -143,37 +150,37 @@ export function calendar(platforms, now, weeks = 26) {
  */
 export function importProgress(config, views) {
   const p = strings.progress;
-  const missing = (v) => v.counts.waiting + v.counts.failed;
+  const missing = (v) => v.counts.waiting + v.counts.failed - v.counts.unread;
   const steps = [
     { id: 'github', text: p.github, note: config.auth?.login ?? '', tone: 'done' },
     { id: 'repo', text: p.repo, note: config.repo, tone: 'done' },
   ];
   for (const v of views) {
-    const bad = v.tone === 'bad' && !v.running;
+    // A platform that is stopped is marked itself, also while its solutions go up. The others upload on.
+    const bad = v.tone === 'bad' && !v.running && (!v.read || missing(v) > 0);
     steps.push({
       id: v.site,
       text: p.fetching(v.name),
-      note: v.read ? p.found(v.counts.leetcode) : bad || v.running || v.tone === 'wait' ? v.text : '',
-      tone: v.read ? 'done' : bad ? 'bad' : v.running ? 'busy' : 'todo',
-      fix: v.read ? null : v.fix,
+      note: bad ? v.text : v.read ? p.found(v.counts.leetcode) : v.running || v.tone === 'wait' ? v.text : '',
+      tone: bad ? 'bad' : v.read ? 'done' : v.running ? 'busy' : 'todo',
+      fix: v.read && !bad ? null : v.fix,
     });
   }
   const total = views.reduce((n, v) => n + v.counts.leetcode - v.counts.held - v.counts.older, 0);
   const saved = views.reduce((n, v) => n + v.counts.github, 0);
   const left = views.reduce((n, v) => n + missing(v), 0);
-  const failed = views.reduce((n, v) => n + v.counts.failed, 0);
+  const unread = views.reduce((n, v) => n + v.counts.unread, 0);
+  const failed = views.reduce((n, v) => n + v.counts.failed, 0) - unread;
   const allRead = views.every((v) => v.read);
   const running = views.some((v) => v.running);
-  // A platform whose history is read can still be stopped while its solutions go up.
-  const blocked = views.find((v) => v.read && v.tone === 'bad' && missing(v));
   const uploaded = allRead && !left;
   steps.push({
     id: 'upload',
     text: p.upload,
-    note: blocked ? blocked.text : total ? p.uploaded(saved, total, failed) : uploaded ? p.nothing : '',
-    tone: uploaded ? 'done' : blocked ? 'bad' : left && running ? 'busy' : 'todo',
+    note: [total ? p.uploaded(saved, total, failed) : uploaded ? p.nothing : '', unread ? p.unread(unread) : ''].filter(Boolean).join('. '),
+    tone: uploaded ? 'done' : left && running ? 'busy' : 'todo',
     part: total ? saved / total : 0,
-    fix: blocked?.fix ?? null,
+    fix: null,
   });
   const site = config.site ?? {};
   // It comes last, so what went wrong the time before says nothing while solutions are still going up.
@@ -191,6 +198,7 @@ export function importProgress(config, views) {
     saved,
     total,
     failed,
+    unread,
     done: uploaded && siteDone,
     stuck: !running && Boolean(stopped.length || siteBad || failed),
     // Nothing to fix: it carries on once the connection is back.

@@ -18,7 +18,7 @@ export const emptyState = () => ({
   scan: null,
   /** Question details by slug: { id, slug, title, difficulty, topics, acceptance }. `id` is the number shown on the problem page. */
   questions: {},
-  /** Single submissions that failed: { tries, nextAt, message }. They retry on their own and never block the others. */
+  /** Single submissions that failed: { tries, nextAt, message, unread, refused }. `unread` when the site didn't show it. They retry on their own and never block the others. */
   failures: {},
   /** A problem that stops everything, such as a missing sign-in: { kind, message, tries, nextAt, step, at }. */
   error: null,
@@ -35,7 +35,8 @@ export const emptyState = () => ({
 });
 
 /**
- * A problem to show the user. `kind` is one of: setup, leetcode-signin, signin, wrong-account, github-auth, repo, empty, rate, network, other.
+ * A problem to show the user. `kind` is one of: setup, leetcode-signin, signin, wrong-account, github-auth, repo, empty, rate,
+ * network, blocked (the site checks for a person), refused, other.
  * `retryAt` is the earliest time to try again, unix seconds.
  */
 export class SyncError extends Error {

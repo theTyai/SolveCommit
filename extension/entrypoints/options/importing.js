@@ -87,11 +87,13 @@ export function doneScreen() {
   const update = () => {
     const { config, views } = app;
     const saved = views.reduce((n, v) => n + v.counts.github, 0);
+    const unread = views.reduce((n, v) => n + v.counts.unread, 0);
     const all = overall(views);
     const rows = [
       [d.account, config.auth?.login ?? ''],
       [d.repo, el('a', { href: `https://github.com/${config.repo}`, textContent: config.repo, ...outside })],
       [d.imported, d.importedValue(saved)],
+      ...(unread ? [[d.unread, d.unreadValue(unread)]] : []),
       [d.platforms, views.map((v) => `${v.name} ${v.counts.github}`).join(', ')],
       [d.status, all.status],
     ];

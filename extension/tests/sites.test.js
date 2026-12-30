@@ -9,7 +9,7 @@ import { GitHub } from '../lib/github';
 import { LeetCode } from '../lib/leetcode';
 import { emptyState } from '../lib/state';
 import { runSync, sortOut } from '../lib/sync';
-import { platformView } from '../lib/views';
+import { importProgress, platformView } from '../lib/views';
 import { CodeChefStandIn } from './chef';
 import { CsesStandIn, GfgStandIn } from './newer';
 import { World } from './world';
@@ -817,6 +817,80 @@ describe('when a platform is having a bad day', () => {
     gg.outages = 0;
     await run('geeksforgeeks', state);
     expect([state.error, saved()]).toEqual([null, true]);
+  });
+
+  // Seen by Yash on 30 December 2026: the import stood still at 97 %, with "GeeksforGeeks refused to answer".
+  const denied = { status: 403, body: { error: { code: 403, message: 'Permission Denied.' } } };
+  const many = (n) => {
+    for (let i = 1; i <= n; i++) gg.add(String(700000 + i), `p${i}`, `Problem ${i}`, 'Easy', T0 - 86400 * (40 - i));
+  };
+  const savedCount = () => Object.keys(w.files()).filter((p) => /^geeksforgeeks\/.*meta\.json$/.test(p)).length;
+
+  it('GeeksforGeeks: one problem it won’t show is left out, and all others are saved', async () => {
+    many(12);
+    gg.refuses.p1 = denied;
+    const state = siteState();
+    const next = await run('geeksforgeeks', state);
+    expect([state.error, savedCount()]).toEqual([null, 11]);
+    const [failure] = Object.values(state.failures);
+    expect(failure.message).toMatch(/"Permission Denied\."/);
+    // Later, not at once, and only that one.
+    expect(next).toBeGreaterThanOrEqual(clock + 300);
+    const view = platformView('geeksforgeeks', state, { now: clock, clock: String });
+    expect(view).toMatchObject({ tone: 'ok', text: expect.stringMatching(/1 problem couldn't be read/) });
+    expect(view.fix.href).toBe('https://www.geeksforgeeks.org/problems/p1/1');
+    expect(importProgress({ repo: 'a/b', site: { state: 'current' } }, [view])).toMatchObject({ done: true, stuck: false });
+    gg.log = [];
+    await run('geeksforgeeks', state);
+    expect(gg.log).toEqual(['/api/vr/user/problems/submissions/']);
+    gg.refuses = {};
+    clock += 90000;
+    await run('geeksforgeeks', state);
+    expect([savedCount(), state.failures]).toEqual([12, {}]);
+  });
+
+  it('GeeksforGeeks: refusing one after the other, it is asked no more for now, and what it did show is saved', async () => {
+    many(30);
+    for (let i = 3; i <= 30; i++) gg.refuses[`p${i}`] = denied;
+    const state = siteState();
+    await run('geeksforgeeks', state);
+    expect(savedCount()).toBe(2);
+    expect(gg.log.filter((p) => p.endsWith('/submissions/user/')).length).toBe(7);
+    expect(state.error).toMatchObject({ kind: 'refused', message: expect.stringMatching(/"Permission Denied\."/) });
+    const view = platformView('geeksforgeeks', state, { now: clock, clock: String });
+    expect(view.fix.href).toMatch(/^https:\/\/www\.geeksforgeeks\.org\//);
+    // Another platform's upload isn't marked red for it.
+    const { steps } = importProgress({ repo: 'a/b' }, [view]);
+    expect(steps.find((s) => s.id === 'geeksforgeeks').tone).toBe('bad');
+    expect(steps.find((s) => s.id === 'upload').tone).not.toBe('bad');
+  });
+
+  it('GeeksforGeeks: each refusal says what it is', async () => {
+    const say = async (answer) => {
+      many(1);
+      gg.refuses.p1 = answer;
+      const state = siteState();
+      await run('geeksforgeeks', state);
+      return state.error;
+    };
+    expect(await say({ status: 403, body: { error: { message: 'Session Expired' } } })).toMatchObject({ kind: 'signin' });
+    expect(await say({ status: 401, body: {} })).toMatchObject({ kind: 'signin' });
+  });
+
+  it('GeeksforGeeks: an error page for one problem leaves out that one, two in a row stop it', async () => {
+    const page = { status: 403, html: '<h1>403 Forbidden</h1>' };
+    many(6);
+    gg.refuses = { p2: page };
+    let state = siteState();
+    await run('geeksforgeeks', state);
+    expect([state.error, savedCount()]).toEqual([null, 5]);
+    gg.refuses = Object.fromEntries([1, 2, 3, 4, 5, 6].map((i) => [`p${i}`, page]));
+    w = new World();
+    gg.log = [];
+    state = siteState();
+    await run('geeksforgeeks', state);
+    expect(state.error).toMatchObject({ kind: 'refused', message: expect.stringMatching(/error 403/) });
+    expect(gg.log.filter((p) => p.endsWith('/submissions/user/')).length).toBe(2);
   });
 
   it('CodeChef: a short outage changes nothing', async () => {

@@ -284,6 +284,9 @@ async function checkPlatforms(setup, base) {
   cses.add(501, '1068', now() - 86400 * 5);
   cses.add(502, '1192', now() - 86400 * 4);
   gfg.add('701889', 'missing-number-in-array1416', 'Missing in Array', 'Easy', now() - 86400 * 3);
+  // One of a course, which GeeksforGeeks doesn't show. It holds nothing up.
+  gfg.add('705555', 'course-only', 'Course Only', 'Easy', now() - 86400 * 6);
+  gfg.refuses['course-only'] = { status: 403, body: { error: { code: 403, message: 'Permission Denied.' } } };
   chef.add(10, 'BEAUTY_SUM');
   chef.add(11, 'WORDLE', 'accepted', '/practice/course/strings/STRINGS/problems/WORDLE');
   const popup = await ctx.newPage();
@@ -317,6 +320,26 @@ async function checkPlatforms(setup, base) {
   await until('CSES and GeeksforGeeks: older solves are saved', () => has('1068')() && has('1192')() && has('701889')(), 60);
   await until('and all is well', async () => (await popup.textContent('#status')) === 'Synced', 20);
   assert.match(w.files()['README.md'], /\| \[CSES\]\(cses\) \| 2 \|/);
+  const onboarded = (yes) =>
+    popup.evaluate(async (onboarded) => {
+      const { config } = await globalThis.chrome.storage.local.get('config');
+      await globalThis.chrome.storage.local.set({ config: { ...config, onboarded } });
+    }, yes);
+  await onboarded(false);
+  await setup.goto(`${base}/options.html`);
+  await setup.reload();
+  await until('the import: one problem GeeksforGeeks refuses is named, not red', () => setup.isVisible('[data-step=upload].done'), 10);
+  assert.match(await setup.textContent('[data-step=upload]'), /5 of 6.*1 problem couldn't be read/);
+  assert.equal(await setup.locator('.progress .bad').count(), 0);
+  await both(setup, 'import-refused');
+  await onboarded(true);
+  await setup.reload();
+  await until(
+    'the dashboard says which one, and what was answered',
+    async () => /Course Only.*Permission Denied/.test(await setup.textContent('main')),
+    10,
+  );
+  await both(setup, 'dashboard-refused');
   await both(popup, 'popup-platforms');
   const page = await ctx.newPage();
   await page.goto('https://www.codechef.com/submit');
@@ -383,7 +406,7 @@ async function checkPlatforms(setup, base) {
   await popup.click('.handle-form button');
   await until(
     'and the right one again: nothing is lost',
-    async () => (await popup.textContent('[data-site=geeksforgeeks] .count')) === '2 of 2',
+    async () => (await popup.textContent('[data-site=geeksforgeeks] .count')) === '2 of 3',
     30,
   );
 

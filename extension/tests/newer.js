@@ -89,6 +89,8 @@ export class GfgStandIn {
   moved = false;
   /** The submissions as a plain list, without DynamoDB's "Items". */
   plain = false;
+  /** Problems whose submissions it won't show, by slug, and what it answers then. Its own pages know "Permission Denied.". */
+  refuses = {};
   problems = [];
   log = [];
   add(problem, slug, title, level, ts, extra = {}) {
@@ -125,6 +127,7 @@ export class GfgStandIn {
     }
     if ((m = /^\/api\/latest\/problems\/([^/]+)\/submissions\/user\/$/.exec(pathname))) {
       if (!this.signedIn) return ended;
+      if (this.refuses[m[1]]) return this.refuses[m[1]];
       const Items = this.problems
         .filter((x) => x.slug === m[1])
         .flatMap((p) => [

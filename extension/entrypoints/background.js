@@ -247,7 +247,7 @@ export default defineBackground(() => {
     if (!store.isReady(config)) text = '!';
     else {
       const views = (await store.loadPlatforms(config)).map((p) => platformView(p.site, p.state, { ...p, now: now(), clock: String }));
-      const missing = views.reduce((n, v) => n + v.counts.waiting + v.counts.failed, 0);
+      const missing = views.reduce((n, v) => n + v.counts.waiting + v.counts.failed - v.counts.unread, 0);
       if (views.some((v) => v.tone === 'bad' && v.errorKind && v.errorKind !== 'network')) text = '!';
       else if (missing) text = String(missing);
     }
