@@ -1,6 +1,14 @@
 /** What's new, as shown on the Help page. Newest first. The full story is in CHANGELOG.md. */
 export const changelog = [
   {
+    version: '2.2.2',
+    date: '2026-12-30',
+    changes: [
+      'Problems GeeksforGeeks gives you no access to have their own list on the dashboard. They no longer count as missing or stop the sync.',
+      'If you solved one in a course, open it there, and SolveCommit tries to save it the way the course page reads it.',
+    ],
+  },
+  {
     version: '2.2.1',
     date: '2026-12-30',
     changes: [

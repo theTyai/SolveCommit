@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.2 (30 December 2026)
+
+Changed
+- Problems that GeeksforGeeks gives you no access to are listed on their own on the dashboard, with a "Try again" button. They no longer count as missing, and aren't asked for again and again.
+- If you solved one in a course, open it from there and SolveCommit asks for your solution the way the course's page does. If GeeksforGeeks shows it to you there, it is saved.
+
+Fixed
+- With only such problems left, GeeksforGeeks kept being marked as failed and tried again a minute later.
+
 ## 2.2.1 (30 December 2026)
 
 Fixed

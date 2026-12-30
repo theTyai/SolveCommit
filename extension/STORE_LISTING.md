@@ -106,6 +106,9 @@ The manifest declares `websiteContent` and `authenticationInfo` as required, for
 
 Paste this section and the test instructions above into "Notes to Reviewer".
 
+New in 2.2.2:
+- GeeksforGeeks answers "no access" for some solved problems. Its course pages name the course in their requests. When the user opens such a problem in a course, `webRequest.onCompleted` reads the course's name from the address of the page's own request (`batch_slug`, `track_slug`), keeps it in local storage, and the extension asks for the user's submission with it. It uses only the access the user's account has: if GeeksforGeeks refuses there too, the extension stops asking. No new permission, no new data type and no new server.
+
 New in 2.2.1:
 - A fix only. When GeeksforGeeks refuses to show one of the user's submissions (401 or 403), the rest of the import goes on. After a few refusals in a row the extension stops asking for a while. No new permission, no new data type and no new server.
 
