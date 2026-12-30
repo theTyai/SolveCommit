@@ -1,6 +1,14 @@
 /** What's new, as shown on the Help page. Newest first. The full story is in CHANGELOG.md. */
 export const changelog = [
   {
+    version: '2.2.3',
+    date: '2026-12-30',
+    changes: [
+      'GeeksforGeeks moved some older problems to a new address. SolveCommit follows, and saves your solution if it is listed there.',
+      'The dashboard says why a GeeksforGeeks problem could not be read.',
+    ],
+  },
+  {
     version: '2.2.2',
     date: '2026-12-30',
     changes: [

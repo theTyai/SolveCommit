@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.3 (30 December 2026)
+
+Fixed
+- GeeksforGeeks has moved some older problems to a new address and gives no access at the old one. SolveCommit now follows the move, as the browser does, and saves your solution if GeeksforGeeks lists it there.
+- Problems it still can't read say why on the dashboard: which request was refused, or that the old solution isn't listed at the new address.
+
 ## 2.2.2 (30 December 2026)
 
 Changed
