@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.1 (30 December 2026)
+
+Fixed
+- One problem that GeeksforGeeks refuses to show no longer stops the import. It is left out, named on the dashboard with what GeeksforGeeks answered, and tried again later, less and less often.
+- Solutions that GeeksforGeeks did show are saved even when it refuses others.
+- When GeeksforGeeks turns everything away, only GeeksforGeeks is marked, with a button that opens it. The other platforms upload on, and it is left alone for a while.
+- Being signed out of GeeksforGeeks is told apart from being refused.
+
 ## 2.2.0 (30 December 2026)
 
 Added

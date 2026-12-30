@@ -1,6 +1,14 @@
 /** What's new, as shown on the Help page. Newest first. The full story is in CHANGELOG.md. */
 export const changelog = [
   {
+    version: '2.2.1',
+    date: '2026-12-30',
+    changes: [
+      'A problem GeeksforGeeks refuses to show no longer stops the import. The others are saved, and that one is tried again later.',
+      'When GeeksforGeeks refuses, SolveCommit says what it answered and leaves your other platforms alone.',
+    ],
+  },
+  {
     version: '2.2.0',
     date: '2026-12-30',
     changes: [

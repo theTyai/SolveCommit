@@ -106,7 +106,10 @@ The manifest declares `websiteContent` and `authenticationInfo` as required, for
 
 Paste this section and the test instructions above into "Notes to Reviewer".
 
-New in 2.2.0:
+New in 2.2.1:
+- A fix only. When GeeksforGeeks refuses to show one of the user's submissions (401 or 403), the rest of the import goes on. After a few refusals in a row the extension stops asking for a while. No new permission, no new data type and no new server.
+
+Since 2.1.0 (new in 2.2.0):
 - A new look for the popup and the options page, with a light and a dark theme. `public/theme.js` is a small script in the head of both pages that reads the picked theme from `localStorage`, so that nothing flashes. It loads nothing.
 - The popup can switch a platform on and take its username. The host permission is still optional and asked for in that click. The background page switches the platform on once `permissions.onAdded` says that access was given, because the popup may close while Firefox asks.
 - Requests to the optional platforms are tried again after an outage, at most twice. For GeeksforGeeks there is a second address on the same domain, `practiceapiorigin.geeksforgeeks.org`.
