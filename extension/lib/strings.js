@@ -117,6 +117,7 @@ export const strings = {
     waitingShort: 'Waiting to carry on.',
     allSaved: (n) => `${problems(n)} saved on GitHub.`,
     unread: (n, name) => `Up to date, but ${problems(n)} couldn't be read from ${name}. Looked at again later.`,
+    course: (n) => `Up to date. GeeksforGeeks doesn't give access to ${problems(n)}.`,
     unreadShort: (n) => `${problems(n)} couldn't be read.`,
     toPush: (n) => `${problems(n)} still to push.`,
     upToDate: 'Up to date.',
@@ -206,6 +207,7 @@ export const strings = {
     found: (n) => (n ? `${problems(n)} solved` : 'No accepted solutions yet'),
     upload: 'Reading and uploading solutions',
     unread: (n) => `${problems(n)} couldn't be read. Looked at again later, and named on the dashboard.`,
+    course: (n) => `GeeksforGeeks doesn't give access to ${problems(n)}`,
     uploaded: (saved, total, failed) => `${saved} of ${total}${failed ? `, ${failed} to retry` : ''}`,
     nothing: 'Nothing to upload',
     site: 'Creating your portfolio website',
@@ -421,6 +423,10 @@ export const strings = {
       add: 'Add the website',
       update: 'Update the website',
       issue: 'Needs your attention',
+      course: (n) => `GeeksforGeeks doesn't give access (${n})`,
+      courseHint:
+        'You solved these, but GeeksforGeeks answers "You do not have access to this problem". They are not asked for again on their own. If you solved one in a course, open it there and SolveCommit looks again.',
+      tryAgain: 'Try again',
       import: (n) => `Import ${n} older ${n === 1 ? 'problem' : 'problems'}`,
     },
 

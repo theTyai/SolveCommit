@@ -4,7 +4,7 @@ import { CodeChef } from '../lib/codechef';
 import { Codeforces } from '../lib/codeforces';
 import { Cses } from '../lib/cses';
 import { CONTEST_PAGE_HOLD, contestSlugFromUrl } from '../lib/contest';
-import { GeeksforGeeks } from '../lib/gfg';
+import { courseFromUrl, GeeksforGeeks, reopenCourses } from '../lib/gfg';
 import { GitHub } from '../lib/github';
 import { LeetCode } from '../lib/leetcode';
 import { log } from '../lib/log';
@@ -191,6 +191,10 @@ export default defineBackground(() => {
       ? { repo: config.repo, token: config.token, timeZone: config.timeZone, importSince: conf.importSince ?? 0, username: conf.username }
       : config;
     const nudges = (site && (await store.loadNudges())[site]) ?? [];
+    if (site === 'geeksforgeeks') {
+      src.courses = await store.loadCourses();
+      reopenCourses(state, src.courses);
+    }
     const waiting = [];
     let lastStep = '';
     const hub = new GitHub(ask, now, config.repo, config.token, config.auth?.kind);
@@ -345,6 +349,22 @@ export default defineBackground(() => {
     { urls: ['https://cses.fi/problemset/result/*', 'https://*.geeksforgeeks.org/api/*/problems/submission/submit/result/*'] },
   );
 
+  // GeeksforGeeks may show a problem of a course only to requests that name the course. When the person opens one there,
+  // the page's own requests do, so SolveCommit remembers it and asks the same way, with the person's own sign-in.
+  browser.webRequest.onCompleted.addListener(
+    (details) => {
+      const course = details.tabId >= 0 && details.statusCode === 200 && courseFromUrl(details.url);
+      if (!course) return;
+      void (async () => {
+        if (!store.siteOn(await store.loadConfig(), 'geeksforgeeks') || !(await store.addCourse(course))) return;
+        await browser.alarms.create('hint', { delayInMinutes: 0.5 });
+        clearTimeout(hint);
+        hint = setTimeout(() => void autoStart(), 2500);
+      })();
+    },
+    { urls: ['https://*.geeksforgeeks.org/api/*/problems/*batch_slug=*'] },
+  );
+
   // After a submission, CodeChef's page asks for the verdict every few seconds until it is there. Once the asking stops,
   // it is in, and the solve can be saved at once. The alarm does the same if the browser puts us to sleep before that.
   browser.webRequest.onCompleted.addListener(
@@ -440,6 +460,7 @@ export default defineBackground(() => {
           return change;
         });
       }
+      if (message.type === 'courses') await current;
       if (message.type === 'configured') {
         await current;
         // A platform with another account, or in another repo, starts its record again. What was read about problems stays true.
@@ -452,6 +473,7 @@ export default defineBackground(() => {
       if (!current) {
         const retry = (state) => {
           for (const f of Object.values(state.failures)) f.nextAt = 0;
+          if (message.type === 'courses') for (const f of Object.values(state.failures)) f.course = false;
           // New settings may be the very fix. A site that asked us to slow down still gets its rest.
           if (message.type === 'configured' && state.error?.kind !== 'rate') state.error = null;
           return state;

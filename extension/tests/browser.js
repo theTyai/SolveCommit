@@ -287,6 +287,8 @@ async function checkPlatforms(setup, base) {
   // One of a course, which GeeksforGeeks doesn't show. It holds nothing up.
   gfg.add('705555', 'course-only', 'Course Only', 'Easy', now() - 86400 * 6);
   gfg.refuses['course-only'] = { status: 403, body: { error: { code: 403, message: 'Permission Denied.' } } };
+  gfg.add('700001', 'start-here', 'Start Here', 'Basic', now() - 86400 * 7);
+  gfg.courses['start-here'] = { batch: 'cpp-basics', track: 'intro' };
   chef.add(10, 'BEAUTY_SUM');
   chef.add(11, 'WORDLE', 'accepted', '/practice/course/strings/STRINGS/problems/WORDLE');
   const popup = await ctx.newPage();
@@ -339,7 +341,17 @@ async function checkPlatforms(setup, base) {
     async () => /Course Only.*Permission Denied/.test(await setup.textContent('main')),
     10,
   );
+  assert.match(await setup.textContent('details.course'), /\(1\).*Start Here/);
+  await setup.click('details.course summary');
   await both(setup, 'dashboard-refused');
+  const course = await ctx.newPage();
+  await course.goto('https://www.geeksforgeeks.org/batch/cpp-basics/track/intro/problem/start-here');
+  await course.evaluate(
+    `fetch('https://practiceapi.geeksforgeeks.org/api/latest/problems/start-here/submissions/user/?batch_slug=cpp-basics&track_slug=intro', { mode: 'no-cors' }).then(() => 1)`,
+  );
+  await until('GeeksforGeeks: opened in its course, that problem is saved too', has('700001'), 60);
+  await until('and it is no longer listed', async () => (await setup.locator('details.course').count()) === 0, 20);
+  await course.close();
   await both(popup, 'popup-platforms');
   const page = await ctx.newPage();
   await page.goto('https://www.codechef.com/submit');
@@ -406,7 +418,7 @@ async function checkPlatforms(setup, base) {
   await popup.click('.handle-form button');
   await until(
     'and the right one again: nothing is lost',
-    async () => (await popup.textContent('[data-site=geeksforgeeks] .count')) === '2 of 3',
+    async () => (await popup.textContent('[data-site=geeksforgeeks] .count')) === '3 of 4',
     30,
   );
 

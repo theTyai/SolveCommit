@@ -42,6 +42,22 @@ function platformRow(v) {
     el('p', { className: v.tone === 'bad' ? 'bad' : 'hint', textContent: v.text }),
     ...v.notes.map((n) => el('p', { className: 'hint', textContent: n })),
     v.fix ? el('a', { className: 'button small', href: v.fix.href, textContent: v.fix.label, ...link(v.fix.href) }) : null,
+    v.course.length
+      ? el(
+          'details',
+          { className: 'course' },
+          el('summary', { textContent: t.course(v.course.length) }),
+          el('p', { className: 'hint', textContent: t.courseHint }),
+          el('ul', {}, ...v.course.map((c) => el('li', {}, el('a', { href: c.url, textContent: c.title, ...outside })))),
+          el('button', {
+            type: 'button',
+            className: 'small',
+            textContent: t.tryAgain,
+            disabled: v.running,
+            onclick: () => send({ type: 'courses', site: v.site }),
+          }),
+        )
+      : null,
     older && !v.running
       ? el('button', {
           type: 'button',

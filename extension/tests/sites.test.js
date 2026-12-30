@@ -4,7 +4,7 @@ import { CodeChef, parseRows, parseTime, placeOf, readProject } from '../lib/cod
 import { Codeforces, languageKey, signedQuery } from '../lib/codeforces';
 import { Cses, parseList, parseResult, parseResults, parseTime as csesTime, userOf } from '../lib/cses';
 import { countSolved, summary, withSummary } from '../lib/format';
-import { GeeksforGeeks } from '../lib/gfg';
+import { courseFromUrl, GeeksforGeeks, reopenCourses } from '../lib/gfg';
 import { GitHub } from '../lib/github';
 import { LeetCode } from '../lib/leetcode';
 import { emptyState } from '../lib/state';
@@ -120,7 +120,7 @@ beforeEach(() => {
 });
 
 const siteState = () => ({ ...emptyState(), holds: {} });
-const run = (site, state, conf = {}) => {
+const run = (site, state, conf = {}, courses = {}) => {
   const now = () => clock;
   const sleep = async () => {};
   const [Reader, own] = {
@@ -130,6 +130,7 @@ const run = (site, state, conf = {}) => {
     geeksforgeeks: [GeeksforGeeks, { handle: 'grinder' }],
   }[site];
   const src = new Reader(fetcher, now, { ...own, ...conf }, sleep);
+  src.courses = courses;
   const hub = new GitHub(fetcher, now, 'theTyai/GrindStuck', w.token);
   hub.summary = conf.summary ?? null;
   const config = {
@@ -863,6 +864,87 @@ describe('when a platform is having a bad day', () => {
     const { steps } = importProgress({ repo: 'a/b' }, [view]);
     expect(steps.find((s) => s.id === 'geeksforgeeks').tone).toBe('bad');
     expect(steps.find((s) => s.id === 'upload').tone).not.toBe('bad');
+  });
+
+  it('GeeksforGeeks: problems of a course are settled, not missing, and not asked for again', async () => {
+    many(23);
+    for (let i = 1; i <= 9; i++) gg.courses[`p${i}`] = { batch: 'cpp-basics', track: 'intro' };
+    const state = siteState();
+    expect(await run('geeksforgeeks', state)).toBe(0);
+    expect([state.error, savedCount()]).toEqual([null, 14]);
+    const view = platformView('geeksforgeeks', state, { now: clock, clock: String });
+    expect(view).toMatchObject({ tone: 'ok', notes: [], fix: null, text: expect.stringMatching(/access to 9 problems/) });
+    expect(view.counts).toMatchObject({ github: 14, leetcode: 14, failed: 0, unread: 0, course: 9 });
+    expect(view.course[0]).toEqual({ title: 'Problem 1', url: 'https://www.geeksforgeeks.org/problems/p1/1' });
+    expect(importProgress({ repo: 'a/b', site: { state: 'current' } }, [view])).toMatchObject({ done: true, stuck: false, total: 14 });
+    clock += 30 * 86400;
+    gg.log = [];
+    await run('geeksforgeeks', state);
+    expect(gg.log).toEqual(['/api/vr/user/problems/submissions/']);
+    // Solved again: that is a new solve, and looked at.
+    gg.problems[0].ts = clock - 60;
+    await run('geeksforgeeks', state);
+    expect(gg.log).toContain('/api/latest/problems/p1/submissions/user/');
+    expect(sortOut(state, { importSince: 0 }, {}, clock).counts.course).toBe(9);
+  });
+
+  // Yash, 30 December 2026, 2.2.1: with only refused problems left, the platform turned red and was tried again every minute.
+  it('GeeksforGeeks: with only refused problems left it never turns red, run after run', async () => {
+    many(23);
+    for (let i = 1; i <= 9; i++) gg.courses[`p${i}`] = { batch: 'b', track: 't' };
+    let state = siteState();
+    // What 2.2.1 left behind: 14 saved, the refused ones marked to be tried again, and the platform stopped.
+    await run('geeksforgeeks', state);
+    for (const f of Object.values(state.failures)) {
+      Object.assign(f, { tries: 1, nextAt: 0, refused: true, unread: true });
+      delete f.course;
+    }
+    state.error = { kind: 'refused', message: 'x', tries: 1, nextAt: clock, step: '', at: clock };
+    const asked = () => gg.log.filter((p) => /\/latest\//.test(p)).length;
+    for (const what of ['first run', 'next run', 'restart', 'Sync now']) {
+      if (what === 'restart') state = JSON.parse(JSON.stringify(state));
+      if (what === 'Sync now') for (const f of Object.values(state.failures)) f.nextAt = 0;
+      gg.log = [];
+      const next = await run('geeksforgeeks', state);
+      expect([what, state.error, next, savedCount()]).toEqual([what, null, 0, 14]);
+      expect(platformView('geeksforgeeks', state, { now: clock, clock: String }).tone).toBe('ok');
+      if (what !== 'first run') expect(asked()).toBe(0);
+      clock += 60;
+    }
+    gg.add('800000', 'fresh', 'Fresh', 'Easy', clock - 30);
+    await run('geeksforgeeks', state);
+    expect([state.error, savedCount()]).toEqual([null, 15]);
+  });
+
+  it('GeeksforGeeks: once its course was seen, a problem is read the way the course page reads it', async () => {
+    many(3);
+    gg.courses = { p1: { batch: 'cpp-basics', track: 'intro' }, p2: { batch: 'other', track: 'x' } };
+    const state = siteState();
+    await run('geeksforgeeks', state);
+    expect(savedCount()).toBe(1);
+    const seen = courseFromUrl(
+      'https://practiceapi.geeksforgeeks.org/api/latest/problems/p1/hints/?batch_slug=cpp-basics&track_slug=intro',
+    );
+    expect(seen).toEqual({ path: 'p1', batch: 'cpp-basics', track: 'intro' });
+    // The second one is another course: GeeksforGeeks says no there too, and that is that.
+    const courses = { p1: seen, p2: { batch: 'cpp-basics', track: 'intro' } };
+    reopenCourses(state, courses);
+    await run('geeksforgeeks', state, {}, courses);
+    expect(savedCount()).toBe(2);
+    expect(sortOut(state, { importSince: 0 }, {}, clock).counts).toMatchObject({ course: 1, github: 2 });
+    gg.log = [];
+    reopenCourses(state, courses);
+    await run('geeksforgeeks', state, {}, courses);
+    expect(gg.log.length).toBe(1);
+  });
+
+  it('GeeksforGeeks: only a course page names a course', () => {
+    const at = (rest) => courseFromUrl(`https://practiceapiorigin.geeksforgeeks.org/api/latest/problems/${rest}`);
+    expect(at('p1/?track_slug=x')).toBeNull();
+    expect(at('p1/')).toBeNull();
+    expect(at('submission/submit/result/?batch_slug=b&track_slug=t')).toBeNull();
+    expect(at('submissions/123/?batch_slug=b')).toBeNull();
+    expect(at('p1/submissions/user/?batch_slug=b')).toEqual({ path: 'p1', batch: 'b', track: '' });
   });
 
   it('GeeksforGeeks: each refusal says what it is', async () => {

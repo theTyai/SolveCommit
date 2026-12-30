@@ -18,7 +18,9 @@ export const emptyState = () => ({
   scan: null,
   /** Question details by slug: { id, slug, title, difficulty, topics, acceptance }. `id` is the number shown on the problem page. */
   questions: {},
-  /** Single submissions that failed: { tries, nextAt, message, unread, refused }. `unread` when the site didn't show it. They retry on their own and never block the others. */
+  /** Single submissions that failed: { tries, nextAt, message, unread, refused, course, route }. `unread` when the site
+   * didn't show it, `course` when it says the person has no
+   * access to it, as it may for a problem of a course: that one isn't tried again on its own. `route` is the course it was asked in. They retry on their own and never block the others. */
   failures: {},
   /** A problem that stops everything, such as a missing sign-in: { kind, message, tries, nextAt, step, at }. */
   error: null,

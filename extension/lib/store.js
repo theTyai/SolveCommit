@@ -62,6 +62,15 @@ export async function loadNudges() {
 }
 export const saveNudges = async (site, ids) => area().set({ nudges: { ...(await loadNudges()), [site]: ids.slice(-50) } });
 
+/** The GeeksforGeeks courses that problems were opened in, by problem: { batch, track }. The latest ones only. */
+export const loadCourses = async () => (await read('courses')) ?? {};
+export async function addCourse({ path, batch, track }) {
+  const { [path]: known, ...others } = await loadCourses();
+  if (known?.batch === batch && known.track === track) return false;
+  await area().set({ courses: Object.fromEntries([...Object.entries(others), [path, { batch, track }]].slice(-500)) });
+  return true;
+}
+
 /** Whether syncing can run: connected, with a repo, and platforms chosen. */
 export const isReady = (config) => Boolean(config?.token && config.repo && config.setupDone);
 

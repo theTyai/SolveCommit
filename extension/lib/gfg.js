@@ -43,6 +43,28 @@ const ifOther = (e) => {
   return null;
 };
 
+/**
+ * The course a problem was opened in, from the address of a request of that page: { path, batch, track }, or null.
+ * GeeksforGeeks' course pages name the course in every request, and it shows such a problem only then.
+ */
+export function courseFromUrl(url) {
+  const { pathname, searchParams } = new URL(url);
+  const path = /^\/api\/\w+\/problems\/([\w-]+)\//.exec(pathname)?.[1];
+  const [batch, track] = ['batch_slug', 'track_slug'].map((k) => searchParams.get(k) ?? '');
+  if (!path || /^submissions?$/.test(path) || !/^[\w-]+$/.test(batch) || !/^[\w-]*$/.test(track)) return null;
+  return { path, batch, track };
+}
+
+const queryOf = ({ batch, track }) => `?${new URLSearchParams({ batch_slug: batch, ...(track && { track_slug: track }) })}`;
+
+/** Problems it gave no access to are looked at again once that course is known, or another one is. */
+export function reopenCourses(state, courses) {
+  for (const [id, f] of Object.entries(state.failures)) {
+    const course = f.course && courses[state.questions[state.accepted[id]?.slug]?.path];
+    if (course && queryOf(course) !== f.route) Object.assign(f, { course: false, nextAt: 0 });
+  }
+}
+
 const words = (level) => (level ? level[0].toUpperCase() + level.slice(1).toLowerCase() : 'Unrated');
 
 /** The solved list, grouped by difficulty -> [{ problem, slug, title, level, ts }], or null when it has another shape. */
@@ -73,6 +95,8 @@ export class GeeksforGeeks {
   signinKind = 'signin';
   wholeList = true;
   paced = true;
+  /** The courses problems were opened in, by the problem's name in its address: { batch, track }. */
+  courses = {};
 
   /** `conf` is { handle }. */
   constructor(fetcher, now, conf, sleep) {
@@ -99,6 +123,21 @@ export class GeeksforGeeks {
     throw failed;
   }
 
+  /** Asks about one problem. When there is no access to it and its course is known, asks once more the way the course's page does. */
+  async getOf(problem, path) {
+    try {
+      return await this.get(path);
+    } catch (e) {
+      const course = this.courses[problem];
+      if (!e.course || !course) throw e;
+      const route = queryOf(course);
+      return await this.get(path + route).catch((no) => {
+        // Not there either. That is GeeksforGeeks' answer, and it stands.
+        throw no.refused && !no.wall ? Object.assign(no, { course: true, route }) : no;
+      });
+    }
+  }
+
   async getFrom(host, path, body) {
     const res = await this.web.ask(host + path, {
       headers: { accept: 'application/json', ...(body && { 'content-type': 'application/json' }) },
@@ -111,8 +150,9 @@ export class GeeksforGeeks {
         throw new SyncError('signin', strings.gfg.signIn(this.conf.handle));
       // A page in place of an answer is likely the site turning everything away. A second one in a row settles it.
       if (!answer) throw Object.assign(new Error(strings.errors.refused(this.name, res.status)), { refused: true, wall: true });
-      // Its API says no to this one, such as "Permission Denied." for a problem of a course. The others can go on.
-      throw Object.assign(new Error(strings.gfg.refused(said.trim().slice(0, 120), res.status)), { refused: true });
+      // Its API says no to this one. The others can go on. No access to one problem is a settled answer: it may belong to a course.
+      const course = /not have access to this problem/i.test(said);
+      throw Object.assign(new Error(strings.gfg.refused(said.trim().slice(0, 120), res.status)), { refused: true, course });
     }
     if (!answer || !res.ok) throw new SyncError('other', strings.errors.changed(this.name));
     return answer;
@@ -175,7 +215,8 @@ export class GeeksforGeeks {
   async question(key, known) {
     if (!known) throw new Error(strings.errors.noDetails(key.replace('geeksforgeeks:', '')));
     // Topics are nice to have. A problem whose page is gone is saved without them.
-    const { results } = (await this.get(`/latest/problems/${encodeURIComponent(known.path)}/`).catch((e) => ifOther(e))) ?? {};
+    const page = this.getOf(known.path, `/latest/problems/${encodeURIComponent(known.path)}/`);
+    const { results } = (await page.catch((e) => (e.course ? null : ifOther(e)))) ?? {};
     const topics = (results?.tags?.topic_tags ?? []).filter((t) => typeof t === 'string');
     return this.questionOf(
       { problem: known.problem, slug: known.path, title: known.title, level: results?.difficulty || known.level },
@@ -185,7 +226,7 @@ export class GeeksforGeeks {
 
   async solve(id, question, history = []) {
     const path = encodeURIComponent(question.path);
-    const list = parseSubmissions(await this.get(`/latest/problems/${path}/submissions/user/`));
+    const list = parseSubmissions(await this.getOf(question.path, `/latest/problems/${path}/submissions/user/`));
     if (!list) throw new SyncError('other', strings.errors.changed(this.name));
     // The one the solved list names, or else the newest accepted one.
     const asked = history.find((h) => h.id === id)?.ts;
@@ -193,7 +234,7 @@ export class GeeksforGeeks {
     accepted.sort((a, b) => (parseTime(b.subtime) ?? 0) - (parseTime(a.subtime) ?? 0));
     const s = accepted.find((x) => parseTime(x.subtime) === asked) ?? accepted[0];
     if (!s?.submission_id) throw new Error(strings.gfg.noSubmission(this.conf.handle));
-    const answer = await this.get(`/latest/problems/submissions/${encodeURIComponent(s.submission_id)}/`);
+    const answer = await this.getOf(question.path, `/latest/problems/submissions/${encodeURIComponent(s.submission_id)}/`);
     const d = answer.results ?? answer;
     const code = [d.user_code, d.code, d.source_code].find((c) => typeof c === 'string' && c.trim());
     if (!code) throw new Error(strings.errors.noCode(this.name));

@@ -44,7 +44,7 @@ export function latestBySlug(accepted) {
  */
 export function sortOut(state, config, holds, now, release = releaseTime) {
   const queue = [];
-  const counts = { leetcode: 0, github: 0, waiting: 0, older: 0, held: 0, failed: 0, unread: 0 };
+  const counts = { leetcode: 0, github: 0, waiting: 0, older: 0, held: 0, failed: 0, unread: 0, course: 0 };
   let nextRelease = 0;
   let nextRetry = 0;
   const soonest = (a, b) => (a ? Math.min(a, b) : b);
@@ -66,6 +66,12 @@ export function sortOut(state, config, holds, now, release = releaseTime) {
       continue;
     }
     const failure = state.failures[l.id];
+    // The site says there is no access to it, maybe because it belongs to a course. That is settled, not missing, until the person asks for it or solves it again.
+    if (failure?.course) {
+      counts.leetcode--;
+      counts.course++;
+      continue;
+    }
     if (failure) counts.failed++;
     else counts.waiting++;
     // Tried, and the site doesn't show it. Nothing here is waiting for the person or for GitHub.
@@ -218,7 +224,8 @@ export async function runSync(d) {
           // An answer that can't be used may be about this problem only. Everything else, such as being signed out, stops the platform.
           const odd = e instanceof SyncError && e.kind === 'other';
           if (e instanceof SyncError && !odd) throw e;
-          fail(d, id, e.message, { unread: true, refused: Boolean(e.refused) });
+          fail(d, id, e.message, { unread: true, refused: Boolean(e.refused), course: Boolean(e.course), route: e.route });
+          if (e.course) continue;
           if ((odd || e.refused) && ++unread >= (e.wall ? WALL_LIMIT : UNREAD_LIMIT))
             throw new SyncError(e.refused ? 'refused' : 'other', e.message);
         }

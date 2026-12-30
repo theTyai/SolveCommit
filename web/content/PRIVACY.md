@@ -1,6 +1,6 @@
 # SolveCommit privacy policy
 
-Last updated: 29 December 2026
+Last updated: 30 December 2026
 
 SolveCommit copies your accepted LeetCode solutions, and if you switch them on your Codeforces, CodeChef, CSES and GeeksforGeeks solutions, into a GitHub repository that you choose. This page says what it touches and where that goes.
 
@@ -10,7 +10,7 @@ SolveCommit copies your accepted LeetCode solutions, and if you switch them on y
 - **From codeforces.com**, only if you switch Codeforces on: your submission list (id, time, verdict, problem, language, time and memory used) and the code of your accepted submissions, through the official Codeforces API with the API key you paste in. Without a key, the code is read from your own submission pages, using the Codeforces sign-in in this browser. The key's secret is never sent: it only signs the requests. It also reads the public list of contests, to hold solves from a contest that is still running.
 - **From codechef.com**, only if you switch CodeChef on, using the CodeChef sign-in you already have in this browser: which username is signed in, your submissions list, and for accepted submissions the code, language, time and memory figures. It also reads public details about each problem (name, difficulty rating, tags) and the start and end time of contests you solved something in, to hold solves until the contest is over.
 - **From cses.fi**, only if you switch CSES on, using the CSES sign-in you already have in this browser: which username is signed in, the list of problems with the ones you solved, and for accepted submissions the code, language, time and test times.
-- **From geeksforgeeks.org**, only if you switch GeeksforGeeks on, using the sign-in you already have in this browser: the list of problems you solved, your submissions to them, and for accepted ones the code and language. It also reads public details about each problem (name, difficulty, topics).
+- **From geeksforgeeks.org**, only if you switch GeeksforGeeks on, using the sign-in you already have in this browser: the list of problems you solved, your submissions to them, and for accepted ones the code and language. It also reads public details about each problem (name, difficulty, topics). When you open a problem inside a GeeksforGeeks course, it notes the course's name from the address of the page's request, only in this browser, to read your solution there.
 - **From api.github.com**, using your GitHub sign-in: your username, name, picture address and numeric id (to show who is signed in and to sign commits), the repositories you can write to with their description and visibility (to let you choose one), the files in the repository you chose, and whether its last deployment worked.
 - **From github.com**, only while you sign in: the token GitHub issues once you approve. You approve on GitHub's own page. The extension never sees your password and reads no other page there.
 

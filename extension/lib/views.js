@@ -67,9 +67,11 @@ export function platformView(site, state, { importSince = 0, holds = {}, handle 
                 ? t.unread(c.unread, name)
                 : c.older
                   ? t.upToDateNew
-                  : c.leetcode
-                    ? t.upToDate
-                    : t.noSolves(name, handle);
+                  : c.course
+                    ? t.course(c.course)
+                    : c.leetcode
+                      ? t.upToDate
+                      : t.noSolves(name, handle);
   const step = stalled ? state.step : error?.step;
   const detail =
     !step || waiting
@@ -80,16 +82,21 @@ export function platformView(site, state, { importSince = 0, holds = {}, handle 
   const notes = [
     ...(c.held ? [t.held(c.held)] : []),
     ...Object.entries(state.failures)
+      .filter(([, f]) => !f.course)
       .slice(0, 3)
       .map(([id, f]) => t.failedSolve(state.accepted[id]?.title ?? id, f.message)),
   ];
   // The first problem it refused, to look at it there.
-  const refused = !running && Object.entries(state.failures).find(([, f]) => f.refused)?.[0];
+  const refused = !running && Object.entries(state.failures).find(([, f]) => f.refused && !f.course)?.[0];
   const page = refused && state.questions[state.accepted[refused]?.slug]?.url;
+  const course = Object.entries(state.failures)
+    .filter(([id, f]) => f.course && state.accepted[id])
+    .map(([id]) => ({ title: state.accepted[id].title, url: state.questions[state.accepted[id].slug]?.url ?? LOGIN[site] }));
   return {
     site,
     name,
     handle,
+    course,
     counts: c,
     /** Whether the whole history was read at least once. */
     read: state.fullScanDone,
@@ -170,6 +177,7 @@ export function importProgress(config, views) {
   const saved = views.reduce((n, v) => n + v.counts.github, 0);
   const left = views.reduce((n, v) => n + missing(v), 0);
   const unread = views.reduce((n, v) => n + v.counts.unread, 0);
+  const course = views.reduce((n, v) => n + v.counts.course, 0);
   const failed = views.reduce((n, v) => n + v.counts.failed, 0) - unread;
   const allRead = views.every((v) => v.read);
   const running = views.some((v) => v.running);
@@ -177,7 +185,13 @@ export function importProgress(config, views) {
   steps.push({
     id: 'upload',
     text: p.upload,
-    note: [total ? p.uploaded(saved, total, failed) : uploaded ? p.nothing : '', unread ? p.unread(unread) : ''].filter(Boolean).join('. '),
+    note: [
+      total ? p.uploaded(saved, total, failed) : uploaded ? p.nothing : '',
+      course ? p.course(course) : '',
+      unread ? p.unread(unread) : '',
+    ]
+      .filter(Boolean)
+      .join('. '),
     tone: uploaded ? 'done' : left && running ? 'busy' : 'todo',
     part: total ? saved / total : 0,
     fix: null,
