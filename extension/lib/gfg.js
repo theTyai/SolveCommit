@@ -13,6 +13,8 @@ import { strings } from './strings';
 const HOSTS = ['https://practiceapi.geeksforgeeks.org/api', 'https://practiceapiorigin.geeksforgeeks.org/api'];
 const LISTS = ['/vr/user/problems/submissions/', '/v1/user/problems/submissions/'];
 const GAP = 1500;
+/** Seconds two of its clocks may be apart about one submission. */
+const SAME_SOLVE = 120;
 const LANGS = {
   python3: 'python3',
   python: 'python3',
@@ -57,13 +59,21 @@ export function courseFromUrl(url) {
 
 const queryOf = ({ batch, track }) => `?${new URLSearchParams({ batch_slug: batch, ...(track && { track_slug: track }) })}`;
 
-/** Problems it gave no access to are looked at again once that course is known, or another one is. */
+/**
+ * Problems it gave no access to are looked at again once their course is known, or another one is. So are those set aside
+ * by 2.2.2, which has no `route` and didn't look where their pages lead.
+ */
 export function reopenCourses(state, courses) {
   for (const [id, f] of Object.entries(state.failures)) {
-    const course = f.course && courses[state.questions[state.accepted[id]?.slug]?.path];
-    if (course && queryOf(course) !== f.route) Object.assign(f, { course: false, nextAt: 0 });
+    if (!f.course) continue;
+    const course = courses[state.questions[state.accepted[id]?.slug]?.path];
+    if (f.route === undefined || (course && queryOf(course) !== f.route)) Object.assign(f, { course: false, nextAt: 0 });
   }
 }
+
+/** Which question got an answer, for the message. Without the problem or the person. */
+const asking = (path) =>
+  /\/submissions\/user\//.test(path) ? 'your submissions' : /\/problems\/submissions\//.test(path) ? 'your code' : 'the problem';
 
 const words = (level) => (level ? level[0].toUpperCase() + level.slice(1).toLowerCase() : 'Unrated');
 
@@ -97,6 +107,8 @@ export class GeeksforGeeks {
   paced = true;
   /** The courses problems were opened in, by the problem's name in its address: { batch, track }. */
   courses = {};
+  /** Where the pages of retired problems lead, see `movedTo`. */
+  moved = new Map();
 
   /** `conf` is { handle }. */
   constructor(fetcher, now, conf, sleep) {
@@ -129,13 +141,25 @@ export class GeeksforGeeks {
       return await this.get(path);
     } catch (e) {
       const course = this.courses[problem];
-      if (!e.course || !course) throw e;
+      if (!e.course || !course) throw e.course ? Object.assign(e, { route: '' }) : e;
       const route = queryOf(course);
       return await this.get(path + route).catch((no) => {
         // Not there either. That is GeeksforGeeks' answer, and it stands.
         throw no.refused && !no.wall ? Object.assign(no, { course: true, route }) : no;
       });
     }
+  }
+
+  /**
+   * GeeksforGeeks has retired some problems. Its API then says there is no access, while their pages lead to a public copy.
+   * This follows the page's redirect like the browser does: the problem's new name, or null when it leads nowhere else.
+   */
+  async movedTo(problem) {
+    if (this.moved.has(problem)) return this.moved.get(problem);
+    const res = await this.web.ask(`https://www.geeksforgeeks.org/problems/${encodeURIComponent(problem)}/1`);
+    const to = res.ok ? /\/problems\/([\w-]+)/.exec(new URL(res.url || 'https://x').pathname)?.[1] : null;
+    this.moved.set(problem, to && to !== problem ? to : null);
+    return this.moved.get(problem);
   }
 
   async getFrom(host, path, body) {
@@ -152,7 +176,7 @@ export class GeeksforGeeks {
       if (!answer) throw Object.assign(new Error(strings.errors.refused(this.name, res.status)), { refused: true, wall: true });
       // Its API says no to this one. The others can go on. No access to one problem is a settled answer: it may belong to a course.
       const course = /not have access to this problem/i.test(said);
-      throw Object.assign(new Error(strings.gfg.refused(said.trim().slice(0, 120), res.status)), { refused: true, course });
+      throw Object.assign(new Error(strings.gfg.refused(said.trim().slice(0, 120), res.status, asking(path))), { refused: true, course });
     }
     if (!answer || !res.ok) throw new SyncError('other', strings.errors.changed(this.name));
     return answer;
@@ -215,8 +239,12 @@ export class GeeksforGeeks {
   async question(key, known) {
     if (!known) throw new Error(strings.errors.noDetails(key.replace('geeksforgeeks:', '')));
     // Topics are nice to have. A problem whose page is gone is saved without them.
-    const page = this.getOf(known.path, `/latest/problems/${encodeURIComponent(known.path)}/`);
-    const { results } = (await page.catch((e) => (e.course ? null : ifOther(e)))) ?? {};
+    const page = (path) => this.getOf(known.path, `/latest/problems/${encodeURIComponent(path)}/`);
+    const read = page(known.path).catch(async (e) => {
+      const to = e.course && (await this.movedTo(known.path));
+      return to ? page(to) : e.course ? null : ifOther(e);
+    });
+    const { results } = (await read.catch((e) => (e.course ? null : ifOther(e)))) ?? {};
     const topics = (results?.tags?.topic_tags ?? []).filter((t) => typeof t === 'string');
     return this.questionOf(
       { problem: known.problem, slug: known.path, title: known.title, level: results?.difficulty || known.level },
@@ -225,12 +253,23 @@ export class GeeksforGeeks {
   }
 
   async solve(id, question, history = []) {
-    const path = encodeURIComponent(question.path);
-    const list = parseSubmissions(await this.getOf(question.path, `/latest/problems/${path}/submissions/user/`));
+    const submissions = (path) => this.getOf(question.path, `/latest/problems/${encodeURIComponent(path)}/submissions/user/`);
+    let to = null;
+    const answered = await submissions(question.path).catch(async (e) => {
+      to = e.course && (await this.movedTo(question.path));
+      if (!to) throw e;
+      return submissions(to);
+    });
+    const list = parseSubmissions(answered);
     if (!list) throw new SyncError('other', strings.errors.changed(this.name));
     // The one the solved list names, or else the newest accepted one.
     const asked = history.find((h) => h.id === id)?.ts;
-    const accepted = list.filter(isAccepted);
+    let accepted = list.filter(isAccepted);
+    // Several retired problems can lead to one copy, and it may have been solved itself. Only the same moment is the same solve.
+    if (to) {
+      accepted = accepted.filter((x) => asked && Math.abs(parseTime(x.subtime) - asked) <= SAME_SOLVE);
+      if (!accepted.length) throw Object.assign(new Error(strings.gfg.moved), { refused: true, course: true, route: '' });
+    }
     accepted.sort((a, b) => (parseTime(b.subtime) ?? 0) - (parseTime(a.subtime) ?? 0));
     const s = accepted.find((x) => parseTime(x.subtime) === asked) ?? accepted[0];
     if (!s?.submission_id) throw new Error(strings.gfg.noSubmission(this.conf.handle));

@@ -117,7 +117,8 @@ const server = createServer({ key: readFileSync(join(dir, 'key')), cert: readFil
       if (/^https:\/\/(cses\.fi|\w+\.geeksforgeeks\.org)\//.test(url)) {
         if (/\/submit\/result\/$/.test(url)) return json({ status: 'SUCCESS' });
         if (url.startsWith('https://www.geeksforgeeks.org/')) {
-          res.writeHead(200, { 'content-type': 'text/html' });
+          const to = gfg.copies[url.split('/')[4]]?.to;
+          res.writeHead(to ? 308 : 200, { 'content-type': 'text/html', ...(to && { location: `/problems/${to}/1` }) });
           return void res.end('<!doctype html><title>GeeksforGeeks stand-in</title>');
         }
         const r = (url.startsWith('https://cses.fi/') ? cses : gfg).handle(url, { body: Buffer.concat(chunks).toString() });
@@ -287,6 +288,9 @@ async function checkPlatforms(setup, base) {
   // One of a course, which GeeksforGeeks doesn't show. It holds nothing up.
   gfg.add('705555', 'course-only', 'Course Only', 'Easy', now() - 86400 * 6);
   gfg.refuses['course-only'] = { status: 403, body: { error: { code: 403, message: 'Permission Denied.' } } };
+  // A retired one: its page redirects to a public copy, and the old submission is listed there.
+  gfg.add('878194', 'old-name', 'Old Name', 'Basic', now() - 86400 * 8);
+  gfg.copies['old-name'] = { to: 'new-name', keeps: true };
   gfg.add('700001', 'start-here', 'Start Here', 'Basic', now() - 86400 * 7);
   gfg.courses['start-here'] = { batch: 'cpp-basics', track: 'intro' };
   chef.add(10, 'BEAUTY_SUM');
@@ -331,7 +335,8 @@ async function checkPlatforms(setup, base) {
   await setup.goto(`${base}/options.html`);
   await setup.reload();
   await until('the import: one problem GeeksforGeeks refuses is named, not red', () => setup.isVisible('[data-step=upload].done'), 10);
-  assert.match(await setup.textContent('[data-step=upload]'), /5 of 6.*1 problem couldn't be read/);
+  assert.ok(has('878194')(), 'a retired problem is read where its page redirects to');
+  assert.match(await setup.textContent('[data-step=upload]'), /6 of 7.*1 problem couldn't be read/);
   assert.equal(await setup.locator('.progress .bad').count(), 0);
   await both(setup, 'import-refused');
   await onboarded(true);
@@ -418,7 +423,7 @@ async function checkPlatforms(setup, base) {
   await popup.click('.handle-form button');
   await until(
     'and the right one again: nothing is lost',
-    async () => (await popup.textContent('[data-site=geeksforgeeks] .count')) === '3 of 4',
+    async () => (await popup.textContent('[data-site=geeksforgeeks] .count')) === '4 of 5',
     30,
   );
 

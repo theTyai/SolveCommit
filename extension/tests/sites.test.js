@@ -97,6 +97,7 @@ const fetcher = async (input, init) => {
     'cses.fi': cs,
     'practiceapi.geeksforgeeks.org': gg,
     'practiceapiorigin.geeksforgeeks.org': gg,
+    'www.geeksforgeeks.org': gg,
   }[host];
   if (site) {
     const r = wall ? { status: 403, html: '<title>Just a moment...</title>' } : site.handle(url, init);
@@ -875,7 +876,7 @@ describe('when a platform is having a bad day', () => {
     const view = platformView('geeksforgeeks', state, { now: clock, clock: String });
     expect(view).toMatchObject({ tone: 'ok', notes: [], fix: null, text: expect.stringMatching(/access to 9 problems/) });
     expect(view.counts).toMatchObject({ github: 14, leetcode: 14, failed: 0, unread: 0, course: 9 });
-    expect(view.course[0]).toEqual({ title: 'Problem 1', url: 'https://www.geeksforgeeks.org/problems/p1/1' });
+    expect(view.course[0]).toMatchObject({ title: 'Problem 1', url: 'https://www.geeksforgeeks.org/problems/p1/1' });
     expect(importProgress({ repo: 'a/b', site: { state: 'current' } }, [view])).toMatchObject({ done: true, stuck: false, total: 14 });
     clock += 30 * 86400;
     gg.log = [];
@@ -936,6 +937,41 @@ describe('when a platform is having a bad day', () => {
     reopenCourses(state, courses);
     await run('geeksforgeeks', state, {}, courses);
     expect(gg.log.length).toBe(1);
+  });
+
+  // Yash's nine, as the site had them on 30 December 2026: their pages redirect to a public copy, several to the same one.
+  it('GeeksforGeeks: a retired problem is read at the address its page redirects to', async () => {
+    many(4);
+    gg.copies = { p1: { to: 'while-loop', keeps: true }, p2: { to: 'while-loop', keeps: true }, p3: { to: 'start-coding-1' } };
+    // Another solve on the copy itself must not be taken for the old one.
+    gg.add('704474', 'start-coding-1', 'Start Coding', 'Basic', T0 - 50);
+    const state = siteState();
+    await run('geeksforgeeks', state);
+    const code = (n) => Object.entries(w.files()).find(([p]) => p.includes(`/${n}-`) && /\.cpp$/.test(p))?.[1];
+    expect(state.error).toBeNull();
+    expect(code(700001)).toContain('gfg 700001');
+    expect(code(700002)).toContain('gfg 700002');
+    expect(code(700003)).toBeUndefined();
+    expect(code(704474)).toContain('gfg 704474');
+    const view = platformView('geeksforgeeks', state, { now: clock, clock: String });
+    expect([view.tone, view.course.length]).toEqual(['ok', 1]);
+    expect(view.course[0].why).toMatch(/moved/);
+    // Looked for once, not on every sync.
+    gg.log = [];
+    reopenCourses(state, {});
+    await run('geeksforgeeks', state);
+    expect(gg.log.length).toBe(1);
+  });
+
+  it('GeeksforGeeks: what 2.2.2 set aside is looked at once more', async () => {
+    many(2);
+    gg.copies = { p1: { to: 'p1-new', keeps: true } };
+    const state = siteState();
+    await run('geeksforgeeks', { ...state });
+    const id = Number(Object.keys(state.accepted)[0]);
+    state.failures[id] = { tries: 1, nextAt: 0, message: 'm', unread: true, refused: true, course: true };
+    reopenCourses(state, {});
+    expect(state.failures[id].course).toBe(false);
   });
 
   it('GeeksforGeeks: only a course page names a course', () => {

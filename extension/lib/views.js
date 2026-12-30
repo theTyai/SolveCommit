@@ -91,7 +91,11 @@ export function platformView(site, state, { importSince = 0, holds = {}, handle 
   const page = refused && state.questions[state.accepted[refused]?.slug]?.url;
   const course = Object.entries(state.failures)
     .filter(([id, f]) => f.course && state.accepted[id])
-    .map(([id]) => ({ title: state.accepted[id].title, url: state.questions[state.accepted[id].slug]?.url ?? LOGIN[site] }));
+    .map(([id, f]) => ({
+      title: state.accepted[id].title,
+      why: f.message,
+      url: state.questions[state.accepted[id].slug]?.url ?? LOGIN[site],
+    }));
   return {
     site,
     name,

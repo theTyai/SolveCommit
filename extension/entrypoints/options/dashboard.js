@@ -48,7 +48,18 @@ function platformRow(v) {
           { className: 'course' },
           el('summary', { textContent: t.course(v.course.length) }),
           el('p', { className: 'hint', textContent: t.courseHint }),
-          el('ul', {}, ...v.course.map((c) => el('li', {}, el('a', { href: c.url, textContent: c.title, ...outside })))),
+          el(
+            'ul',
+            {},
+            ...v.course.map((c) =>
+              el(
+                'li',
+                {},
+                el('a', { href: c.url, textContent: c.title, ...outside }),
+                el('span', { className: 'hint', textContent: c.why }),
+              ),
+            ),
+          ),
           el('button', {
             type: 'button',
             className: 'small',

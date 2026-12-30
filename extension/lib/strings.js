@@ -84,8 +84,11 @@ export const strings = {
     signIn: (handle) => `Sign in to GeeksforGeeks in this browser as "${handle}". Nothing is lost: missed solves are picked up after that.`,
     otherUser: (user, handle) =>
       `You are signed in to GeeksforGeeks as "${user}", but your settings say "${handle}". Sign in as "${handle}", or change the username in settings.`,
-    refused: (said, status) =>
-      said ? `GeeksforGeeks answered "${said}" (${status})` : `GeeksforGeeks doesn't show your submissions to this problem (${status})`,
+    refused: (said, status, asked) =>
+      said
+        ? `GeeksforGeeks answered "${said}" (${status}, asked for ${asked})`
+        : `GeeksforGeeks doesn't show your submissions to this problem (${status})`,
+    moved: "GeeksforGeeks moved this problem to a new address, and your old solution isn't listed there",
     noSubmission: (handle) => `GeeksforGeeks showed no accepted submission. Check that you're signed in as ${handle}`,
   },
 
@@ -425,7 +428,7 @@ export const strings = {
       issue: 'Needs your attention',
       course: (n) => `GeeksforGeeks doesn't give access (${n})`,
       courseHint:
-        'You solved these, but GeeksforGeeks answers "You do not have access to this problem". They are not asked for again on their own. If you solved one in a course, open it there and SolveCommit looks again.',
+        "You solved these, but GeeksforGeeks doesn't show your old solution. They are not asked for again on their own. Open one and submit it again, and the new solution is saved.",
       tryAgain: 'Try again',
       import: (n) => `Import ${n} older ${n === 1 ? 'problem' : 'problems'}`,
     },

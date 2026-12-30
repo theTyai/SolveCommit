@@ -93,6 +93,8 @@ export class GfgStandIn {
   refuses = {};
   /** Problems of a course, by slug: { batch, track }. Shown only to requests that name it, as the course's own pages do. */
   courses = {};
+  /** Retired problems, by slug: { to, keeps }. Their page redirects to a public copy, which may list the old submission. */
+  copies = {};
   problems = [];
   log = [];
   add(problem, slug, title, level, ts, extra = {}) {
@@ -117,6 +119,11 @@ export class GfgStandIn {
       const c = this.courses[slug];
       return c && (searchParams.get('batch_slug') !== c.batch || searchParams.get('track_slug') !== c.track);
     };
+    if (host.startsWith('www.')) {
+      let at = pathname.split('/')[2];
+      while (this.copies[at]) at = this.copies[at].to;
+      return { status: 200, html: '<title>Practice</title>', url: `https://${host}/problems/${at}/1` };
+    }
     if (host.startsWith(`${this.down}.`) || this.outages-- > 0) return { status: 502, html: 'Bad gateway' };
     const ended = { status: 403, body: { error: { code: 403, message: 'Session Expired' } } };
     let m;
@@ -131,15 +138,15 @@ export class GfgStandIn {
     if ((m = /^\/api\/latest\/problems\/submissions\/([^/]+)\/$/.exec(pathname))) {
       if (!this.signedIn) return ended;
       const p = this.problems.find((x) => x.sub === m[1]);
-      if (kept(p.slug)) return outside;
+      if (kept(p.slug) || (this.copies[p.slug] && !this.copies[p.slug].keeps)) return outside;
       return ok({ results: { user_code: p.code, language: 'cpp', handle: p.owner ?? 'grinder' } });
     }
     if ((m = /^\/api\/latest\/problems\/([^/]+)\/submissions\/user\/$/.exec(pathname))) {
       if (!this.signedIn) return ended;
       if (this.refuses[m[1]]) return this.refuses[m[1]];
-      if (kept(m[1])) return outside;
+      if (kept(m[1]) || this.copies[m[1]]) return outside;
       const Items = this.problems
-        .filter((x) => x.slug === m[1])
+        .filter((x) => x.slug === m[1] || (this.copies[x.slug]?.to === m[1] && this.copies[x.slug].keeps))
         .flatMap((p) => [
           { submission_id: 'wrong', subtime: time(p.ts + 60, 5.5), exec_status: '0', exec_status_text: 'Wrong', lang: 'cpp' },
           { submission_id: p.sub, subtime: time(p.ts || 1797280000, 5.5), exec_status: '1', exec_status_text: 'Correct', lang: 'cpp' },
